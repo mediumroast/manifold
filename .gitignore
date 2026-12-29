@@ -12,6 +12,7 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+tmp/
 
 # Local settings and secrets: the service script writes these with a generated token.
 docker/.env.dev
