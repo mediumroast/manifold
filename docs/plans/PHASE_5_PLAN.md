@@ -93,8 +93,8 @@ All seven are answered and the tasks follow the answers. Each answer quotes the 
 
 ## Prerequisites
 
-- [ ] Pull request 44 (bundle 0.3.1) is merged into `main` and this branch contains it. It edits `docs/plans/PHASE_4_PLAN.md` and `.manifold/manifest.json`, which Tasks 21 and 23 also edit; building on top of it avoids the conflict, and Task 23 marks the tasks its round 10 declares abandoned.
-- [ ] A virtual environment as in `AGENTS.md` "Project commands" (none exists in this worktree).
+- [x] Pull request 44 (bundle 0.3.1) is merged into `main` and this branch contains it. Checked Dec 29, 2026: `gh pr view 44 --json state,mergeCommit` shows `MERGED`, `641202e`, and `git merge-base --is-ancestor 641202e HEAD` succeeds. It edits `docs/plans/PHASE_4_PLAN.md` and `.manifold/manifest.json`, which Tasks 21 and 23 also edit; building on top of it avoids the conflict, and Task 23 marks the tasks its round 10 declares abandoned.
+- [x] A virtual environment as in `AGENTS.md` "Project commands". Created Dec 29, 2026 in this worktree with the owner's approval ("Yes, create it", in chat) and the documented install; `skills-ref` is not installed (not approved).
 
 ## File inventory
 
@@ -133,71 +133,85 @@ Existing tests: the owner allows the coder to change expected file-name and stat
 
 ### Task 1 — Write the lifecycle document
 
+Note: created `process/ARTIFACT_LIFECYCLE.md` and added it to `PROCESS_PATHS`. `python3 bundles/base/tools/build.py --check` printed `lint ok`; after `git fetch --all`, the document's `for-each-ref` and `ls-tree` commands listed the intents, 37 on this branch, matching `ls intent/INT-*.md`.
+
 **Files:** `bundles/base/process/ARTIFACT_LIFECYCLE.md`, `bundles/base/tools/build.py`
 **Action:** CREATE
 **Change:** Create the document from "Names and states" above, with these sections: `## Names` (table, and "Older files keep their names and stay valid"), `## States`, `## Fields`, `## Who changes a state`, `## Ending work` (numbered steps for implemented, abandoned in full, abandoned in part, superseded: abandoning a whole plan marks every open task `[-]`; superseding writes both links in one commit; nothing is deleted), and `## Claiming an intent number` (run `git fetch --all`, then `git for-each-ref --format='%(refname)' refs/heads refs/remotes` and, for each ref, `git ls-tree --name-only <ref> intent/ docs/plans/`; take the highest `INT-<n>` plus one; check the new plan name is on no ref; ask the owner's go-ahead to commit and push the new intent early; an agent with no shell asks the person to run these). Add it to `PROCESS_PATHS` in `build.py` (installed at `docs/process/ARTIFACT_LIFECYCLE.md`, `ALL_PROFILES`), following the `BREACH_PROCEDURE.md` entry.
 **Acceptance:** `python3 bundles/base/tools/build.py --check` prints `lint ok`; the git commands in the document, run here, list this branch's intents.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 2 — Test that the lifecycle document ships
 
+Note: both tests are written in `test_bundle.py`. `bt -k artifact_lifecycle`: 4 passed, 2110 deselected.
+
 **Files:** `bundles/base/tests/test_bundle.py`
 **Action:** MODIFY
 **Change:** Add `test_artifact_lifecycle_is_installed_in_every_profile_and_uninstalls_cleanly` (copy the shape of `test_t34_howto_is_installed_in_every_profile_and_uninstalls_cleanly`) and `test_artifact_lifecycle_names_every_state_and_name_form` (the six states, `closed`, every name form in the table).
 **Acceptance:** `bt -k artifact_lifecycle` passes.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 3 — Add the state fields to the intent template
 
+Note: the comment in `INTENT_TEMPLATE.md` now has the states, the optional keys, the claim step and the document path; frontmatter unchanged. `bt -k intent_template`: 2 passed, 2112 deselected. `build.py --check` printed `lint ok`.
+
 **Files:** `bundles/base/templates/INTENT_TEMPLATE.md`
 **Action:** MODIFY
 **Change:** Keep `status: draft` and `accepted_by`. In the comment, replace `Status: draft | accepted | closed. Only a human changes the status` with the six states, "`closed` in older files stays valid", "Only a human changes the status to accepted", the optional frontmatter keys from the Fields table (quote a value that contains a colon), the "claim the number" step, and a link to `docs/process/ARTIFACT_LIFECYCLE.md`. Keep the phrase "Only a human changes the status".
 **Acceptance:** `bt -k intent_template` passes.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 4 — Add the status line and dropped marker to the plan template
 
+Note: new title and copy comment, `**Status:** draft`, `[-]` in the coder instructions and task comment, `<review file>` in the amendment. The `grep -c` acceptance command printed `1`.
+
 **Files:** `bundles/base/templates/PHASE_PLAN_TEMPLATE.md`
 **Action:** MODIFY
 **Change:** Change the title and copy comment to `INT-<n>_PLAN.md` (naming the other forms by link). Add `**Status:** draft` directly after the **Instructions** line of the header, with a comment listing the other header lines from the Fields table. Add `[-]` (dropped, with reason) to the coder instructions block and to the task block comment. Replace `REVIEW_PLAN_<N>.md` by `<review file>` in the amendment section (`**Source:** `<review file> F<id>``).
 **Acceptance:** `grep -c '^\*\*Status:\*\* draft' bundles/base/templates/PHASE_PLAN_TEMPLATE.md` prints `1`.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 5 — Rename the file references in the other templates
 
+Note: new names in the four templates; the pull request Plan comment asks for Status and Delivered by. The `grep` acceptance command showed five lines, each calling the form older (one of them in the plan template).
+
 **Files:** `bundles/base/templates/PHASE_TEST_PLAN_TEMPLATE.md`, `REVIEW_PLAN_TEMPLATE.md`, `PULL_REQUEST_TEMPLATE.md`, `WT_TEMPLATE.md`
 **Action:** MODIFY
 **Change:** Write the new name for each of `PHASE_<N>_PLAN.md`, `PHASE_<N>_TEST_PLAN.md` and `REVIEW_PLAN_<N>.md`, saying once per file that the older form stays valid. In the pull request template add to the **Plan** line's comment: the plan's **Status** and, when implemented, its **Delivered by**.
 **Acceptance:** `grep -n 'PHASE_<N>\|REVIEW_PLAN_<N>' bundles/base/templates/*.md` shows only lines that call the form older.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 6 — Name the new document in the installed guides
 
+Note: new names and the document path in `HOWTO.md`, `README.md` and `render_instructions_block`; the new human gate is in the HOWTO. `bt -k "howto or readme or instructions"`: 21 passed, 2093 deselected. `build.py --check` printed `lint ok`.
+
 **Files:** `bundles/base/HOWTO.md`, `bundles/base/README.md`, `bundles/base/tools/build.py`
 **Action:** MODIFY
 **Change:** Use the new names in HOWTO.md and README.md, add `docs/process/ARTIFACT_LIFECYCLE.md` to the README "What gets installed" table and to the HOWTO's human gates ("decide that work is abandoned or replaced"). In `render_instructions_block`, replace the "Plans live in" and "Each review leaves" lines with the new names and add one line pointing to the lifecycle document for every profile.
 **Acceptance:** `bt -k "howto or readme or instructions"` passes.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 7 — Align the template tests
 
+Note: changed two expected file-name strings, approved by the owner in open question 5: `REVIEW_PLAN_<N>.md F<id>` to `<review file> F<id>`, and `# REVIEW_PLAN_<N>.md` to `# INT-<n>_REVIEW.md`. Added `test_templates_carry_the_state_fields_and_new_names`. `bt`: 2113 passed, 1 skipped (`skills_ref` not installed), 0 failed; `build.py --check` printed `lint ok` (CP1 Verification).
+
 **Files:** `bundles/base/tests/test_bundle.py`
 **Action:** MODIFY
 **Change:** Change the old-name strings in `test_plan_template_carries_intent_concerns_and_cross_repository_lines` (`REVIEW_PLAN_<N>.md F<id>`) and `test_review_plan_template_has_every_section_of_the_review_document` (`# REVIEW_PLAN_<N>.md`). Add `test_templates_carry_the_state_fields_and_new_names` (`**Status:** draft`, `[-]`, `delivered_by`, `INT-<n>_PLAN`). Record each changed assertion in the note.
 **Acceptance:** `bt` passes.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 

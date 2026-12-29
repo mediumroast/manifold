@@ -1,14 +1,25 @@
-# PHASE_<N>_PLAN.md
+# INT-<n>_PLAN.md
 <!--
   Template for the planner agent.
-  Copy this file to docs/plans/PHASE_<N>_PLAN.md, fill it in, and delete these
-  comments before the plan is reviewed. Keep it short and complete: link to
+  Copy this file to docs/plans/INT-<n>_PLAN.md, fill it in, and delete these
+  comments before the plan is reviewed. For a second plan of an intent, a plan
+  with no intent and the older form, which stays valid, see the names table in
+  `docs/process/ARTIFACT_LIFECYCLE.md`. Keep it short and complete: link to
   existing documents instead of restating them, and add no sections beyond
   these.
 -->
 
 **Approved by:** <Insert Name of approver on Date of approval, ex. M. Kusanagi on Jan-01-2027>
 **Instructions:** read the whole plan, then replace the whole slug above, brackets included, with your name and the date. An agent leaves it as it is; the coder will not start while it holds a slug.
+**Status:** draft
+<!--
+  States: draft | accepted | in progress | implemented | abandoned | superseded.
+  Add these lines below Status when the state needs them (see
+  `docs/process/ARTIFACT_LIFECYCLE.md`): "Status by" (abandoned, superseded),
+  "Delivered by" (implemented), "Replaces" / "Replaced by" (superseded, on both
+  files), "Built" and "Left to clean up" (abandoned). Each is written as a bold
+  label like the Status line.
+-->
 **Source intent:** <!-- INT-<n> and its path, or "none" -->
 
 ## Objective
@@ -62,8 +73,9 @@
 > the command run, the result. At the end of a checkpoint run its Verification,
 > report the gates with command and real counts, and stop until told to
 > continue. If a task is blocked, mark it `[~]` with a note and surface it
-> immediately; do not skip ahead. When all tasks are complete, fill in the
-> completion summary under the Completion checklist.
+> immediately; do not skip ahead. A task marked `[-]` is dropped: do not start
+> it. When all tasks are complete, fill in the completion summary under the
+> Completion checklist.
 
 <!--
   Group the tasks into numbered checkpoints, in dependency order, every task in
@@ -93,6 +105,10 @@
 ---
 
 <!-- Copy the task block above for each additional task. Put a test task next to the code task it verifies. -->
+<!--
+  A dropped task keeps its text and is marked
+  `**Todo:** [-] dropped: <why> (<who>, <date>)`, only after the owner's yes.
+-->
 
 **Verification:** <!-- A demonstrable result that ends this checkpoint: a command and the output that shows it. -->
 
@@ -126,14 +142,14 @@
 -->
 
 ## Review amendment (round <n>)
-**Source:** <!-- `docs/plans/REVIEW_PLAN_<N>.md`, revision <r> -->
+**Source:** <!-- the review file, `docs/plans/INT-<n>_REVIEW.md` (the older form `REVIEW_PLAN_<N>.md` stays valid), revision <r> -->
 **Amendment approved by:** <Insert Name of approver on Date of approval, ex. M. Kusanagi on Jan-01-2027> <!-- human only: the planner never fills in this line -->
 **Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is; the coder will not run the repair checkpoint while it holds a slug.
 
 ### CP<n> — Repairs from review round <n>
 
 ### Task <n> — <imperative short title>
-**Source:** `REVIEW_PLAN_<N>.md F<id>`
+**Source:** `<review file> F<id>`
 **Files:**
 **Action:** CREATE | MODIFY | DELETE
 **Change:**

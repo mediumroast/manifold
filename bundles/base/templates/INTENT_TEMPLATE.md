@@ -14,8 +14,16 @@ accepted_by: "<Insert Name of acceptor on Date of acceptance, ex. M. Kusanagi on
 <!--
   Template for an intent (a PRD in the originator's own words).
   Copy this file to intent/INT-<n>-<slug>.md. Delete these comments when you are done.
-  Status: draft | accepted | closed. Only a human changes the status; an AI may draft
-  and suggest, but never accepts. On acceptance, replace the whole slug on "accepted_by" with your name and the date (YYYY-MM-DD).
+  Status: draft | accepted | in progress | implemented | abandoned | superseded
+  ("closed" in older files stays valid).
+  Only a human changes the status to accepted; an AI may draft and suggest, but never accepts.
+  On acceptance, replace the whole slug on "accepted_by" with your name and the date (YYYY-MM-DD).
+  Optional frontmatter keys, added when the state needs them (quote a value that contains a colon):
+    status_by (abandoned, superseded), delivered_by (implemented),
+    replaces / replaced_by (superseded, on both files),
+    built and left_to_clean_up (abandoned; "none" if nothing).
+  Claim the number before you write the intent: see "Claiming an intent number".
+  Names, states and who changes them: `docs/process/ARTIFACT_LIFECYCLE.md`.
   "affects" lists the repositories or components that will need to change.
   "drafted_with" lists the models or tools that helped, if any.
 -->

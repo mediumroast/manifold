@@ -1304,8 +1304,21 @@ def test_plan_template_carries_intent_concerns_and_cross_repository_lines():
     # T24 (INT-21): checkpoints, the amendment skeleton and the two completion-summary lines
     for needle in ("### CP1", "**Verification:**", "a plan without checkpoints is one checkpoint",
                    "## Review amendment (round <n>)", "**Amendment approved by:**", "**Source:**",
-                   "REVIEW_PLAN_<N>.md F<id>", "Rule exceptions", "Gates run"):
+                   "<review file> F<id>", "Rule exceptions", "Gates run"):
         assert needle in t, needle
+
+
+def test_templates_carry_the_state_fields_and_new_names():
+    """INT-30: the plan and intent templates carry the states; the other templates use the new names."""
+    plan = (ROOT / "templates" / "PHASE_PLAN_TEMPLATE.md").read_text()
+    for needle in ("**Status:** draft", "[-]", "INT-<n>_PLAN"):
+        assert needle in plan, needle
+    intent = (ROOT / "templates" / "INTENT_TEMPLATE.md").read_text()
+    for needle in ("delivered_by", "in progress", "implemented", "abandoned", "superseded"):
+        assert needle in intent, needle
+    for name, needle in (("PHASE_TEST_PLAN_TEMPLATE.md", "INT-<n>_TEST_PLAN.md"), ("REVIEW_PLAN_TEMPLATE.md", "INT-<n>_REVIEW.md"),
+                         ("PULL_REQUEST_TEMPLATE.md", "INT-<n>_REVIEW.md"), ("WT_TEMPLATE.md", "INT-<n>_PLAN.md")):
+        assert needle in (ROOT / "templates" / name).read_text(), name
 
 
 def test_plan_template_puts_checkpoints_under_tasks_and_the_amendment_after_the_checklist():
@@ -1476,7 +1489,7 @@ def test_review_template_is_the_optional_policy_and_has_no_human_threshold():
 def test_review_plan_template_has_every_section_of_the_review_document():
     """T19 (INT-21 S1, S6): the per-phase review document; a re-review revises it in place."""
     t = (ROOT / "templates" / "REVIEW_PLAN_TEMPLATE.md").read_text()
-    for needle in ("# REVIEW_PLAN_<N>.md", "**Phase:**", "**Intent:**", "**Commit reviewed:**", "**Plan version:**",
+    for needle in ("# INT-<n>_REVIEW.md", "**Phase:**", "**Intent:**", "**Commit reviewed:**", "**Plan version:**",
                    "**Policy used:**", "**Revision:**", "## Revision log", "## Counts by severity", "## Findings",
                    "### Bugs", "### Security", "### Compliance", "### Tests", "### Context files",
                    "**State:**", "`open`", "`repaired`", "`deferred`", "`rejected`",
@@ -2098,6 +2111,27 @@ def test_t34_howto_is_installed_in_every_profile_and_uninstalls_cleanly(bundle_d
     assert (repo / "docs/process/HOWTO.md").read_bytes() == (ROOT / "HOWTO.md").read_bytes()
     assert run(bundle_dir, repo, "--uninstall", "--apply")[0] == 0
     assert tree(repo) == []
+
+
+@pytest.mark.parametrize("profile", ["build", "quality", "single"])
+def test_artifact_lifecycle_is_installed_in_every_profile_and_uninstalls_cleanly(bundle_dir, repo, profile):
+    assert run(bundle_dir, repo, "--profile", profile, "--apply")[0] == 0
+    assert (repo / "docs/process/ARTIFACT_LIFECYCLE.md").read_bytes() == (ROOT / "process" / "ARTIFACT_LIFECYCLE.md").read_bytes()
+    assert run(bundle_dir, repo, "--uninstall", "--apply")[0] == 0
+    assert tree(repo) == []
+
+
+def test_artifact_lifecycle_names_every_state_and_name_form():
+    """INT-30: the one home of the names and states."""
+    t = _doc("process/ARTIFACT_LIFECYCLE.md")
+    states = t.split("\n## States\n")[1].split("\n## ")[0]
+    for state in ("draft", "accepted", "in progress", "implemented", "abandoned", "superseded", "closed"):
+        assert "`%s`" % state in states, state
+    names = t.split("\n## Names\n")[1].split("\n## ")[0]
+    for name in ("INT-<n>_PLAN.md", "INT-<n>_PLAN_<suffix>.md", "PLAN_<slug>.md", "PHASE_<N>_PLAN.md",
+                 "INT-<n>_TEST_PLAN.md", "INT-<n>_TEST_PLAN_<suffix>.md", "TEST_PLAN_<slug>.md", "PHASE_<N>_TEST_PLAN.md",
+                 "INT-<n>_REVIEW.md", "INT-<n>_REVIEW_<suffix>.md", "REVIEW_<slug>.md", "REVIEW_PLAN_<N>.md"):
+        assert "`%s`" % name in names, name
 
 
 def test_t34_lint_requires_the_howto(tmp_path):

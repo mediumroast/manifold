@@ -72,6 +72,7 @@ TEMPLATE_PATHS = {
 PROCESS_PATHS = {
     "process/REVIEW_CYCLE.md": ("docs/process/REVIEW_CYCLE.md", ALL_PROFILES),
     "process/BREACH_PROCEDURE.md": ("docs/process/BREACH_PROCEDURE.md", ALL_PROFILES),
+    "process/ARTIFACT_LIFECYCLE.md": ("docs/process/ARTIFACT_LIFECYCLE.md", ALL_PROFILES),
     # The guide lives at the bundle root (it is also copied to the zip root, like the README) and installs next to the procedures.
     "HOWTO.md": ("docs/process/HOWTO.md", ALL_PROFILES),
 }
@@ -436,14 +437,15 @@ def render_instructions_block(agents: dict, rules, style: str = "agents", profil
                 role, SKILL_NAMES[role], first_sentence(role_description(agents, role, "claude"))))
     docs = ["- Intents (what and why, with scenario seeds) follow `docs/templates/INTENT_TEMPLATE.md`."]
     if profile in ("build", "single"):
-        docs += ["- Plans live in `docs/plans/PHASE_<N>_PLAN.md`. Start from `docs/templates/PHASE_PLAN_TEMPLATE.md`; the coder records its completion summary in the plan.",
+        docs += ["- Plans live in `docs/plans/INT-<n>_PLAN.md` (`PLAN_<slug>.md` with no intent; older `PHASE_<N>_PLAN.md` files stay valid). Start from `docs/templates/PHASE_PLAN_TEMPLATE.md`; the coder records its completion summary in the plan.",
                  "- Review: the passes and severity defaults are built into the `reviewer`; `REVIEW.md` (from `docs/templates/REVIEW_TEMPLATE.md`) is optional and adds repository-specific passes or exclusions; who approves is stated in the `Review process` section below.",
-                 "- Each review leaves `docs/plans/REVIEW_PLAN_<N>.md`, written from `docs/templates/REVIEW_PLAN_TEMPLATE.md`.",
+                 "- Each review leaves `docs/plans/INT-<n>_REVIEW.md` (`REVIEW_<slug>.md` for a plan with no intent; older `REVIEW_PLAN_<N>.md` files stay valid), written from `docs/templates/REVIEW_PLAN_TEMPLATE.md`.",
                  "- Pull requests follow `docs/templates/PULL_REQUEST_TEMPLATE.md`; only a human moves a pull request out of draft."]
     if style in ("skills", "both"):
         docs += ["- Phase status: ask the agent to run `%s <N>` and show the output unedited; the script only reads files, and no slash command is shipped for skills (unverified that an agent runs it as asked)." % PHASE_STATUS_RUN]
     docs += ["- The review-to-repair loop (who does each step, how it ends, the ready check) is written in `docs/process/REVIEW_CYCLE.md`; `docs/process/HOWTO.md` is the guide to the whole cycle.",
              "- Test plans follow `docs/templates/PHASE_TEST_PLAN_TEMPLATE.md`.",
+             "- File names and states of intents and plans, and how work is ended, are in `docs/process/ARTIFACT_LIFECYCLE.md`.",
              "- Manual walkthrough notes (`WT_<NNN>_<slug>.md`) follow `docs/templates/WT_TEMPLATE.md`; deferred feature gaps go to `FEATURE_GAPS.md`.",
              "- Rule breaches by agents are recorded from `docs/templates/AGENT_FAILURES_TEMPLATE.md` by the procedure in `docs/process/BREACH_PROCEDURE.md`."]
     if profile in ("quality", "single"):

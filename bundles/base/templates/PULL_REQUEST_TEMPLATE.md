@@ -14,14 +14,14 @@
 <!-- Two or three sentences: the change and the reason for it. -->
 
 ## Plan and intent
-**Plan:** <!-- docs/plans/PHASE_<N>_PLAN.md and its Approved by line (name and date), and any Amendment approved by line -->
+**Plan:** <!-- docs/plans/INT-<n>_PLAN.md and its Approved by line (name and date), and any Amendment approved by line; the plan's Status and, when implemented, its Delivered by -->
 **Intent:** <!-- INT-<n> and its path, or "none" -->
 
 ## Checkpoints done
 <!-- One line per checkpoint: its name, done or not done, and the commit that finished it. -->
 
 ## Review state and findings
-**Review:** <!-- `docs/plans/REVIEW_PLAN_<N>.md`, the revision number, or "no review yet" -->
+**Review:** <!-- `docs/plans/INT-<n>_REVIEW.md`, the revision number, or "no review yet". The older forms `REVIEW_PLAN_<N>.md` and `PHASE_<N>_PLAN.md` stay valid. -->
 **Commit reviewed:** <!-- full commit hash named by that revision -->
 
 | Severity | Open | Repaired | Deferred | Rejected |
