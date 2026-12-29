@@ -221,51 +221,61 @@ Note: changed two expected file-name strings, approved by the owner in open ques
 
 ### Task 8 — Let `phase_status.py` take the new names
 
+Note: added `files_for(key)`; `report` and `main` take any key, and usage and docstring are updated. `phase_status.py 4 --root .` printed `Phase 4 status` (exit 0); the keys `nope` and `99` exited 2.
+
 **Files:** `bundles/base/scripts/phase_status.py`
 **Action:** MODIFY
 **Change:** Add `files_for(key)` returning the plan, test plan and review paths for a key: digits (`PHASE_<N>` forms), `INT-<n>` with optional `_<suffix>`, or `PLAN_<slug>`. Make `report` and `main` use it (an `int` argument to `report` still works); update the usage text and module docstring. A numbered key prints exactly what it prints today except the lines Task 9 adds.
 **Acceptance:** `python3 bundles/base/scripts/phase_status.py 4 --root .` prints `Phase 4 status`; an unknown key exits 2.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 9 — Report the plan's state and dropped tasks
 
+Note: added `read_state`, a `Status:` line, the `Dropped tasks ([-])` count (printed when 0 too) and the stopped-plan `Level:` line; the two "cannot tell from files" lines still follow it. Covered by Task 11: `test_phase_status.py`, 83 passed.
+
 **Files:** `bundles/base/scripts/phase_status.py`
 **Action:** MODIFY
 **Change:** Add `read_state(lines, is_intent)` returning the fields of the Fields table from an intent's frontmatter or a plan's header lines (before the first `## `). A missing state is `not recorded`; a plan `draft` with a filled **Approved by** is `accepted`. In `report`, print `Status: <state>` under the heading, count `[-]` tasks as `Dropped tasks ([-])`, and for `abandoned` or `superseded` print `Level: not applicable (plan <state>); do not start its tasks`.
 **Acceptance:** covered by Task 11.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 10 — Add `--list`
 
+Note: added `list_report` and `--list`. A plan belongs to an intent, for problem (c), by its file name or by any `INT-<n>` on its **Source intent** line. `phase_status.py --list --root .` listed 37 of 37 intents and 5 of 5 plans, `Problems: none`, exit 0.
+
 **Files:** `bundles/base/scripts/phase_status.py`
 **Action:** MODIFY
 **Change:** Add `list_report(root)` and the `--list` flag: a section `Intents` (every `intent/INT-*.md`, in number order), a section `Plans` (every plan file of any form), each line `<key> <state> <path>` plus `delivered by ...` or `replaced by ...`, then a section `Problems` (or `Problems: none`): (a) `implemented` with a task `[ ]` or `[~]`, shown in its own line as `implemented, NOT COMPLETE (<n> open)`; (b) `implemented` without delivered by; (c) an intent `implemented` while one of its plans is `draft`, `accepted` or `in progress`; (d) `superseded` without replaced by; (e) a replaced-by or replaces link with no matching link back, or to a missing file; (f) `abandoned` without status by, built or left to clean up; (g) an unknown state. Read only; standard library only.
 **Acceptance:** `python3 bundles/base/scripts/phase_status.py --list --root .` lists every file in `intent/` and every plan in `docs/plans/`, exit 0.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 11 — Test the keys, states and list
 
+Note: added 43 cases on temporary repositories; no existing case changed. `.venv/bin/python -m pytest bundles/base/tests/test_phase_status.py -q`: 83 passed.
+
 **Files:** `bundles/base/tests/test_phase_status.py`
 **Action:** MODIFY
 **Change:** Add cases on temporary repositories: each name form resolves to its three files; `INT-30_PLAN_naming` is separate from `INT-30_PLAN`; status `not recorded`, derived `accepted`, `closed`; an abandoned plan shows the dropped count and the "do not start" line; one case for each problem (a) to (g); a consistent superseded pair reports no problem; the script writes nothing (reuse the existing read-only check's approach). Existing cases stay unchanged.
 **Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_phase_status.py -q` passes.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 12 — Describe the list in the command files
 
+Note: new usage in both files; "does not read intent files" is now said of the key forms only, and `--list` of the current branch. `build.py --check` printed `lint ok`; `bt -k phase_status`: 96 passed, 2061 deselected. CP2 Verification: `--list` showed 37 intents and 5 plans with a state; `bt`: 2156 passed, 1 skipped (`skills_ref` not installed), 0 failed.
+
 **Files:** `bundles/base/commands/phase-status.md`, `phase-status.prompt.md`
 **Action:** MODIFY
 **Change:** Set the usage in `description` and `argument-hint` to `<phase number | INT-<n> | PLAN_<slug> | --list> [--pr-body <file>]`; say that `--list` reads intents and plans on the current branch only. Keep the `allowed-tools` line and the inline run form that `lint` requires.
 **Acceptance:** `python3 bundles/base/tools/build.py --check` prints `lint ok`; `bt -k phase_status` passes.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
