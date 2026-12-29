@@ -1484,9 +1484,11 @@ One pull request, branch `claude/release-0-3-1`. Tasks 78 and 38 only.
 - [ ] **Task 78: Say in the setup guide that the token step is not run.** Edit only `docs/megaroast-setup.md`: directly under the Step 8 list item, add one indented line: "Not run: dropped on Dec 29, 2026 (Phase 4 plan, round 10)."
   - **Files:** `docs/megaroast-setup.md` (MODIFY).
   - **Acceptance:** `grep -c "Not run: dropped on Dec 29, 2026" docs/megaroast-setup.md` prints `1`; `git diff --numstat docs/megaroast-setup.md` shows only added lines.
-  - **Todo:** [ ]
+  - **Todo:** [x]
+  - **Note (Dec 29, 2026, main session at the owner's request, not the `coder`):** line added in commit `6c623e8`; the `grep` prints `1`.
 - [ ] **Task 38: Release 0.3.1 (sub-steps 1 to 3).** As written in round 9, except that it does not wait on Tasks 32 to 37 or 77.
-  - **Todo:** [ ] sub-step 1 (coder: bump), [ ] sub-step 2 (coder: refresh this install, separate commit), [ ] sub-step 3 (owner: tag `v0.3.1` after merge).
+  - **Todo:** [x] sub-step 1 (coder: bump), [x] sub-step 2 (coder: refresh this install, separate commit), [ ] sub-step 3 (owner: tag `v0.3.1` after merge).
+  - **Note (Dec 29, 2026, main session at the owner's request, not the `coder`):** version bumped; install refreshed with the built 0.3.1 bundle, `--status` reports every file ok, only `.manifold/manifest.json` changed. `build.py --check`: `lint ok`; bundle tests: 2108 passed, 1 skipped; server tests: 1146 passed, 5 xfailed (run with an existing virtual environment from another worktree).
 
 **Verification (CP13):** `cd server && ../.venv/bin/python -m pytest -q` passes; `python3 bundles/base/tools/build.py --check` prints `lint ok`; `.venv/bin/python -m pytest bundles/base/tests -q` passes; counts written down. `cat bundles/base/VERSION` prints `0.3.1` and `.manifold/manifest.json` reads `"version": "0.3.1"`. `git diff --stat origin/main` lists only `docs/megaroast-setup.md`, `bundles/base/VERSION`, `.manifold/manifest.json` and this plan (and any file `install.py --status` requires, named in the note).
 
