@@ -1,0 +1,400 @@
+# PHASE_5_PLAN.md
+
+**Approved by:** Michael Hay on Dec 29, 2026
+**Instructions:** read the whole plan and answer the open questions under "Concerns flagged", then replace the whole slug above, brackets included, with your name and the date. An agent leaves it as it is; the coder will not start while it holds a slug.
+**Source intent:** INT-30, `intent/INT-30-artifact-lifecycle.md` (accepted by the owner on Dec 29, 2026, with six owner answers that this plan treats as decisions)
+
+## Objective
+
+Every intent and plan says at the top what state it is in and why; one command lists them all; ending work as implemented, abandoned or superseded is a short written step; and new plan, test plan and review files are named by intent, so two branches do not create the same file.
+
+## Scope
+
+**In scope:**
+
+- The names and states, written once in a new process document and followed by the templates, agents, `/phase-status`, the guard and the installer.
+- Refreshing this repository's own install and marking its existing intents and plans, each state confirmed by the owner.
+
+Constraints: A human decides that work is abandoned or replaced. An agent may propose it. History is kept: nothing is deleted, and earlier text is not rewritten. Existing links and `INT-<n>` references keep working, and existing files stay valid without renaming. Works with the files alone, with no server.
+
+**Out of scope:**
+
+- Publishing state to the server or a web interface; rewriting the history of earlier phases (both from the intent).
+- Renaming any existing file, including the templates (`PHASE_PLAN_TEMPLATE.md`, `REVIEW_PLAN_TEMPLATE.md` keep their names).
+- A committed index file (it would itself conflict on merge).
+- Names of walkthrough files (`WT_<NNN>_<slug>.md`), which are also numbered in sequence.
+- Bumping `bundles/base/VERSION` or releasing 0.4.0.
+- INT-28, INT-29 and INT-31 to INT-37.
+- `phase_status.py` reading only the first box of a `**Todo:**` line with several boxes, and not reading a `- **Todo:**` list line (the form used in Phase 4 round 10).
+
+**Needs from other repositories:** None.
+
+**Provides to other repositories:** Every repository that installs the bundle gets the states, the names and the list command at its next install. Its numbered files stay as they are and show "not recorded" until a state line is added.
+
+### Names and states (the specification the tasks use)
+
+New file names, all in `docs/plans/`. `<suffix>` and `<slug>` are lowercase letters, digits and single hyphens. A plan that covers several intents takes the first one named in **Source intent**.
+
+| Document  | From an intent         | A second one for that intent    | With no intent        | Older form, still valid  |
+| --------- | ---------------------- | ------------------------------- | --------------------- | ------------------------ |
+| Plan      | `INT-<n>_PLAN.md`      | `INT-<n>_PLAN_<suffix>.md`      | `PLAN_<slug>.md`      | `PHASE_<N>_PLAN.md`      |
+| Test plan | `INT-<n>_TEST_PLAN.md` | `INT-<n>_TEST_PLAN_<suffix>.md` | `TEST_PLAN_<slug>.md` | `PHASE_<N>_TEST_PLAN.md` |
+| Review    | `INT-<n>_REVIEW.md`    | `INT-<n>_REVIEW_<suffix>.md`    | `REVIEW_<slug>.md`    | `REVIEW_PLAN_<N>.md`     |
+
+States: `draft`, `accepted`, `in progress`, `implemented`, `abandoned`, `superseded`. `closed` stays readable in old intents. Test plans and reviews have no state of their own; they follow their plan.
+
+| Field                                   | Intent (frontmatter key)     | Plan (line under **Approved by**)    | Needed when                   |
+| --------------------------------------- | ---------------------------- | ------------------------------------ | ----------------------------- |
+| State                                   | `status:`                    | `**Status:**`                        | always (new files)            |
+| Who, when, why                          | `status_by:`                 | `**Status by:**`                     | abandoned, superseded         |
+| Delivered by (pull request or release)  | `delivered_by:`              | `**Delivered by:**`                  | implemented                   |
+| Replaces / replaced by (path)           | `replaces:` / `replaced_by:` | `**Replaces:**` / `**Replaced by:**` | superseded, on both files     |
+| Already built                           | `built:`                     | `**Built:**`                         | abandoned                     |
+| Left to clean up outside the repository | `left_to_clean_up:`          | `**Left to clean up:**`              | abandoned ("none" if nothing) |
+
+A dropped task keeps its text and is marked `**Todo:** [-] dropped: <why> (<who>, <date>)`.
+
+| Change of state                  | Who writes it                                                                                                                      |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `draft`                          | the drafter of the file                                                                                                            |
+| `accepted`                       | a human (intents). A plan with status `draft` and a filled **Approved by** is shown as `accepted`; no extra act is asked.          |
+| `in progress`                    | the `coder`, when it starts the first task, on the plan and on its intent                                                          |
+| `implemented`                    | the `coordinator`, in the final pull request; it counts only when the owner merges                                                 |
+| `abandoned`, `superseded`, `[-]` | the owner decides; an agent may propose, and writes it only after the owner's explicit yes, recording "the owner, in chat, <date>" |
+
+## Concerns flagged
+
+- **A stopped plan is refused by instruction only.** The guard sees tool calls, not which task an agent is starting. The `coder` text is the only control on "Never let an agent start a task of an abandoned plan". Decider: the owner, by approving.
+- **Contradicting documents.** The command can find a missing or one-way replacement link. It cannot judge whether two live documents say opposite things; review does that.
+- **Intent numbers are still best effort.** The branch check does not see another person's unpushed branch. This is the owner's chosen method ("Check branches, claim early").
+- **GitHub Copilot cannot be tested** (no subscription). Its prompt file and agent text change; the new `coordinator` write allowance is built for Claude Code only, so under Copilot the guard keeps refusing it.
+- **Same files as INT-28 and INT-29.** Both change the plan template, `coder`, `coordinator` and `REVIEW_CYCLE.md`. The owner chose this first; INT-28 and INT-29 are then planned against its result.
+- **This plan keeps the old name** (`PHASE_5_PLAN.md`): the installed `planner` and guard know only that form until this work is merged.
+- **The new agent text and guard take effect after the merge**, when the main checkout holds them; Claude Code loads them from there, not from this worktree.
+
+### Open questions for the owner
+
+All seven are answered and the tasks follow the answers. Each answer quotes the owner, then says what it means here.
+
+1. **What are review and test plan files called under the new naming, and a second plan?** Why it matters: the names go into the guard, the command and every agent, and are hard to change after use. Recommendation: the table above (`INT-30_REVIEW.md`, `INT-30_TEST_PLAN.md`, and a short word such as `INT-30_PLAN_naming.md`). A word is used and not `_2`, because two branches would both pick `_2`.
+   Answer: "Intent number first": `INT-30_PLAN.md`, `INT-30_REVIEW.md`, `INT-30_TEST_PLAN.md`, a second plan with a short word (the owner, in chat, Dec 29, 2026).
+2. **What is a plan with no intent called (a bug report or a direct request)?** Why: keeping `PHASE_<N>` for these keeps the merge collision. Recommendation: `PLAN_<slug>.md`, for example `PLAN_login-timeout.md`.
+   Answer: "A short name": `PLAN_<short-name>.md` (the owner, in chat, Dec 29, 2026).
+3. **May the guard let the `coordinator` change the status line of an existing intent or plan?** Why: you decided the `coordinator` marks "implemented", but today the guard refuses every write it makes to those files. Consequence of yes: a narrow new permission, limited to an edit that turns "in progress" into "implemented" and adds the "delivered by" line. Consequence of no: the `coordinator` can only propose the lines and someone else types them. Recommendation: yes, narrow as written (Task 13).
+   Answer: "Allow just that change": "in progress" to "implemented" plus the "delivered by" line, nothing else (the owner, in chat, Dec 29, 2026).
+4. **Marking "implemented" adds a commit after the last review. Does that commit need another review?** Why: the ready check requires a review of the final commit. Recommendation: no, when `git diff <reviewed commit>..HEAD` shows only status and "delivered by" lines; CI of the final commit is still read and ticked. Consequence of no other review: one rule of the ready check gets this stated exception. Otherwise every finished pull request needs one more review run.
+   Answer: "No extra review": only when status and "delivered by" lines are the sole changes since the review; CI is still read and confirmed by the owner (the owner, in chat, Dec 29, 2026).
+5. **May the coder change the file names that existing bundle tests expect?** Why: rule "Tests under fix" says an existing test is edited only with your yes. The tests are those that require the old names in the plan template, the review template, the `reviewer`, `planner` and `coordinator` text and the review cycle document (named in Tasks 7, 14 to 19). Recommendation: yes for the file-name and state strings only; any other failing assertion stops the coder and comes back to you.
+   Answer: "Yes, names and states": the coder may change expected file-name and state strings only; any other failing test stops it (the owner, in chat, Dec 29, 2026).
+6. **Should this repository's existing intents and plans get a state line now?** Why: without it the list shows "not recorded" for the plans and "accepted" for finished intents, so it does not yet answer "what is done". Recommendation: yes, from a table you confirm first (Tasks 22 and 23), with the dropped Phase 4 token-test tasks as the first abandoned case.
+   Answer: "Yes, confirm a table": an agent proposes, the owner confirms before any file changes (the owner, in chat, Dec 29, 2026).
+7. **Build this before the lighter process (INT-28) and the friction intent (INT-29)?** Why: the 0.4.0 working map lists those two first, and all three edit the same files. Recommendation: this first, as you named it first; INT-28 is then planned on top of it.
+   Answer: "This first": INT-30 before INT-28 and INT-29 (the owner, in chat, Dec 29, 2026).
+
+## Prerequisites
+
+- [ ] Pull request 44 (bundle 0.3.1) is merged into `main` and this branch contains it. It edits `docs/plans/PHASE_4_PLAN.md` and `.manifold/manifest.json`, which Tasks 21 and 23 also edit; building on top of it avoids the conflict, and Task 23 marks the tasks its round 10 declares abandoned.
+- [ ] A virtual environment as in `AGENTS.md` "Project commands" (none exists in this worktree).
+
+## File inventory
+
+| Path                                                                                                 | Action | Reason                                       |
+| ---------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------- |
+| `bundles/base/process/ARTIFACT_LIFECYCLE.md`                                                         | CREATE | the one home of names and states             |
+| `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/HOWTO.md`, `bundles/base/README.md`            | MODIFY | new names, state steps                       |
+| `bundles/base/templates/{INTENT,PHASE_PLAN,PHASE_TEST_PLAN,REVIEW_PLAN,PULL_REQUEST,WT}_TEMPLATE.md` | MODIFY | state fields and names                       |
+| `bundles/base/scripts/phase_status.py`, `bundles/base/commands/phase-status{,.prompt}.md`            | MODIFY | new keys and the list                        |
+| `bundles/base/hooks/guard.py`                                                                        | MODIFY | new review names, coordinator status edit    |
+| `bundles/base/agents/{planner,coder,coordinator,reviewer,test-planner,test-coder}.agent.md`          | MODIFY | behavior                                     |
+| `bundles/base/tools/build.py`                                                                        | MODIFY | install the new document, instructions block |
+| `bundles/base/tests/{test_bundle,test_guard,test_phase_status}.py`                                   | MODIFY | checks                                       |
+| `docs/plans/README.md`                                                                               | MODIFY | naming convention of this repository         |
+| `.claude/`, `.manifold/`, `docs/process/`, `docs/templates/`, `AGENTS.md`                            | MODIFY | refresh by the installer                     |
+| `intent/*.md`, `docs/plans/PHASE_*_PLAN.md`                                                          | MODIFY | state lines the owner confirms               |
+
+## Tasks
+
+> **Instructions for the coder:**
+> Work one checkpoint at a time, tasks in the order listed. For each task: read
+> the named files first, implement the described change, run the verify command
+> and the task's acceptance check, then update the todo marker `[ ]` → `[x]` and
+> add a one-line completion note directly beneath the task header: what changed,
+> the command run, the result. At the end of a checkpoint run its Verification,
+> report the gates with command and real counts, and stop until told to
+> continue. If a task is blocked, mark it `[~]` with a note and surface it
+> immediately; do not skip ahead. When all tasks are complete, fill in the
+> completion summary under the Completion checklist.
+
+In the acceptance lines, `bt` means `.venv/bin/python -m pytest bundles/base/tests -q`. "Both formats" means the rendered Claude and Copilot agents, as the existing `_both_flavors` helper in `test_bundle.py` renders them.
+
+Existing tests: the owner allows the coder to change expected file-name and state strings only (open question 5). Any other failing existing test, in any task, stops the coder, who asks. Record each changed assertion and this approval in the task note.
+
+### CP1 — Names and states written down
+
+### Task 1 — Write the lifecycle document
+
+**Files:** `bundles/base/process/ARTIFACT_LIFECYCLE.md`, `bundles/base/tools/build.py`
+**Action:** CREATE
+**Change:** Create the document from "Names and states" above, with these sections: `## Names` (table, and "Older files keep their names and stay valid"), `## States`, `## Fields`, `## Who changes a state`, `## Ending work` (numbered steps for implemented, abandoned in full, abandoned in part, superseded: abandoning a whole plan marks every open task `[-]`; superseding writes both links in one commit; nothing is deleted), and `## Claiming an intent number` (run `git fetch --all`, then `git for-each-ref --format='%(refname)' refs/heads refs/remotes` and, for each ref, `git ls-tree --name-only <ref> intent/ docs/plans/`; take the highest `INT-<n>` plus one; check the new plan name is on no ref; ask the owner's go-ahead to commit and push the new intent early; an agent with no shell asks the person to run these). Add it to `PROCESS_PATHS` in `build.py` (installed at `docs/process/ARTIFACT_LIFECYCLE.md`, `ALL_PROFILES`), following the `BREACH_PROCEDURE.md` entry.
+**Acceptance:** `python3 bundles/base/tools/build.py --check` prints `lint ok`; the git commands in the document, run here, list this branch's intents.
+**Todo:** [ ]
+
+---
+
+### Task 2 — Test that the lifecycle document ships
+
+**Files:** `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Add `test_artifact_lifecycle_is_installed_in_every_profile_and_uninstalls_cleanly` (copy the shape of `test_t34_howto_is_installed_in_every_profile_and_uninstalls_cleanly`) and `test_artifact_lifecycle_names_every_state_and_name_form` (the six states, `closed`, every name form in the table).
+**Acceptance:** `bt -k artifact_lifecycle` passes.
+**Todo:** [ ]
+
+---
+
+### Task 3 — Add the state fields to the intent template
+
+**Files:** `bundles/base/templates/INTENT_TEMPLATE.md`
+**Action:** MODIFY
+**Change:** Keep `status: draft` and `accepted_by`. In the comment, replace `Status: draft | accepted | closed. Only a human changes the status` with the six states, "`closed` in older files stays valid", "Only a human changes the status to accepted", the optional frontmatter keys from the Fields table (quote a value that contains a colon), the "claim the number" step, and a link to `docs/process/ARTIFACT_LIFECYCLE.md`. Keep the phrase "Only a human changes the status".
+**Acceptance:** `bt -k intent_template` passes.
+**Todo:** [ ]
+
+---
+
+### Task 4 — Add the status line and dropped marker to the plan template
+
+**Files:** `bundles/base/templates/PHASE_PLAN_TEMPLATE.md`
+**Action:** MODIFY
+**Change:** Change the title and copy comment to `INT-<n>_PLAN.md` (naming the other forms by link). Add `**Status:** draft` directly after the **Instructions** line of the header, with a comment listing the other header lines from the Fields table. Add `[-]` (dropped, with reason) to the coder instructions block and to the task block comment. Replace `REVIEW_PLAN_<N>.md` by `<review file>` in the amendment section (`**Source:** `<review file> F<id>``).
+**Acceptance:** `grep -c '^\*\*Status:\*\* draft' bundles/base/templates/PHASE_PLAN_TEMPLATE.md` prints `1`.
+**Todo:** [ ]
+
+---
+
+### Task 5 — Rename the file references in the other templates
+
+**Files:** `bundles/base/templates/PHASE_TEST_PLAN_TEMPLATE.md`, `REVIEW_PLAN_TEMPLATE.md`, `PULL_REQUEST_TEMPLATE.md`, `WT_TEMPLATE.md`
+**Action:** MODIFY
+**Change:** Write the new name for each of `PHASE_<N>_PLAN.md`, `PHASE_<N>_TEST_PLAN.md` and `REVIEW_PLAN_<N>.md`, saying once per file that the older form stays valid. In the pull request template add to the **Plan** line's comment: the plan's **Status** and, when implemented, its **Delivered by**.
+**Acceptance:** `grep -n 'PHASE_<N>\|REVIEW_PLAN_<N>' bundles/base/templates/*.md` shows only lines that call the form older.
+**Todo:** [ ]
+
+---
+
+### Task 6 — Name the new document in the installed guides
+
+**Files:** `bundles/base/HOWTO.md`, `bundles/base/README.md`, `bundles/base/tools/build.py`
+**Action:** MODIFY
+**Change:** Use the new names in HOWTO.md and README.md, add `docs/process/ARTIFACT_LIFECYCLE.md` to the README "What gets installed" table and to the HOWTO's human gates ("decide that work is abandoned or replaced"). In `render_instructions_block`, replace the "Plans live in" and "Each review leaves" lines with the new names and add one line pointing to the lifecycle document for every profile.
+**Acceptance:** `bt -k "howto or readme or instructions"` passes.
+**Todo:** [ ]
+
+---
+
+### Task 7 — Align the template tests
+
+**Files:** `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Change the old-name strings in `test_plan_template_carries_intent_concerns_and_cross_repository_lines` (`REVIEW_PLAN_<N>.md F<id>`) and `test_review_plan_template_has_every_section_of_the_review_document` (`# REVIEW_PLAN_<N>.md`). Add `test_templates_carry_the_state_fields_and_new_names` (`**Status:** draft`, `[-]`, `delivered_by`, `INT-<n>_PLAN`). Record each changed assertion in the note.
+**Acceptance:** `bt` passes.
+**Todo:** [ ]
+
+---
+
+**Verification:** `python3 bundles/base/tools/build.py --check` prints `lint ok` and `bt` passes, with counts.
+
+### CP2 — One command lists every state
+
+### Task 8 — Let `phase_status.py` take the new names
+
+**Files:** `bundles/base/scripts/phase_status.py`
+**Action:** MODIFY
+**Change:** Add `files_for(key)` returning the plan, test plan and review paths for a key: digits (`PHASE_<N>` forms), `INT-<n>` with optional `_<suffix>`, or `PLAN_<slug>`. Make `report` and `main` use it (an `int` argument to `report` still works); update the usage text and module docstring. A numbered key prints exactly what it prints today except the lines Task 9 adds.
+**Acceptance:** `python3 bundles/base/scripts/phase_status.py 4 --root .` prints `Phase 4 status`; an unknown key exits 2.
+**Todo:** [ ]
+
+---
+
+### Task 9 — Report the plan's state and dropped tasks
+
+**Files:** `bundles/base/scripts/phase_status.py`
+**Action:** MODIFY
+**Change:** Add `read_state(lines, is_intent)` returning the fields of the Fields table from an intent's frontmatter or a plan's header lines (before the first `## `). A missing state is `not recorded`; a plan `draft` with a filled **Approved by** is `accepted`. In `report`, print `Status: <state>` under the heading, count `[-]` tasks as `Dropped tasks ([-])`, and for `abandoned` or `superseded` print `Level: not applicable (plan <state>); do not start its tasks`.
+**Acceptance:** covered by Task 11.
+**Todo:** [ ]
+
+---
+
+### Task 10 — Add `--list`
+
+**Files:** `bundles/base/scripts/phase_status.py`
+**Action:** MODIFY
+**Change:** Add `list_report(root)` and the `--list` flag: a section `Intents` (every `intent/INT-*.md`, in number order), a section `Plans` (every plan file of any form), each line `<key> <state> <path>` plus `delivered by ...` or `replaced by ...`, then a section `Problems` (or `Problems: none`): (a) `implemented` with a task `[ ]` or `[~]`, shown in its own line as `implemented, NOT COMPLETE (<n> open)`; (b) `implemented` without delivered by; (c) an intent `implemented` while one of its plans is `draft`, `accepted` or `in progress`; (d) `superseded` without replaced by; (e) a replaced-by or replaces link with no matching link back, or to a missing file; (f) `abandoned` without status by, built or left to clean up; (g) an unknown state. Read only; standard library only.
+**Acceptance:** `python3 bundles/base/scripts/phase_status.py --list --root .` lists every file in `intent/` and every plan in `docs/plans/`, exit 0.
+**Todo:** [ ]
+
+---
+
+### Task 11 — Test the keys, states and list
+
+**Files:** `bundles/base/tests/test_phase_status.py`
+**Action:** MODIFY
+**Change:** Add cases on temporary repositories: each name form resolves to its three files; `INT-30_PLAN_naming` is separate from `INT-30_PLAN`; status `not recorded`, derived `accepted`, `closed`; an abandoned plan shows the dropped count and the "do not start" line; one case for each problem (a) to (g); a consistent superseded pair reports no problem; the script writes nothing (reuse the existing read-only check's approach). Existing cases stay unchanged.
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_phase_status.py -q` passes.
+**Todo:** [ ]
+
+---
+
+### Task 12 — Describe the list in the command files
+
+**Files:** `bundles/base/commands/phase-status.md`, `phase-status.prompt.md`
+**Action:** MODIFY
+**Change:** Set the usage in `description` and `argument-hint` to `<phase number | INT-<n> | PLAN_<slug> | --list> [--pr-body <file>]`; say that `--list` reads intents and plans on the current branch only. Keep the `allowed-tools` line and the inline run form that `lint` requires.
+**Acceptance:** `python3 bundles/base/tools/build.py --check` prints `lint ok`; `bt -k phase_status` passes.
+**Todo:** [ ]
+
+---
+
+**Verification:** `python3 bundles/base/scripts/phase_status.py --list --root .` shows every intent and plan of this repository with a state, and `bt` passes, with counts.
+
+### CP3 — The guard allows what the roles must write
+
+### Task 13 — Let the reviewer and the coordinator write what the new rules ask
+
+**Files:** `bundles/base/hooks/guard.py`
+**Action:** MODIFY
+**Change:** (1) Widen `REVIEW_FILE_RE` to the three review forms of the name table. (2) Add `delivery_edit(args, full)` and call it in `run` when a `coordinator` write is refused by the allowlist rule, for Claude's `Edit` only. It returns true when all hold: `replace_all` is not true; the path is `intent/INT-*.md` or a plan file; `old_string` covers whole lines and occurs exactly once in the file; exactly one line is removed, `status: in progress` or `**Status:** in progress`; exactly one matching `status: implemented` or `**Status:** implemented` line is added, with at most one `delivered_by:` / `**Delivered by:**` line and nothing else. Protected-file and definition refusals are unchanged. Update the header docstring and the allowlist message.
+**Acceptance:** covered by Task 14.
+**Todo:** [ ]
+
+---
+
+### Task 14 — Test the two allowances
+
+**Files:** `bundles/base/tests/test_guard.py`
+**Action:** MODIFY
+**Change:** Allowed for `reviewer`: `INT-30_REVIEW.md`, `INT-30_REVIEW_naming.md`, `REVIEW_login-timeout.md`, the existing numbered ones. Refused: `INT-30_PLAN.md`, `INT-30_review.md`. Allowed for `coordinator`: the status edit on an intent and on a plan. Refused: `draft` to `implemented`, `accepted_by` or **Approved by** in the same edit, a changed task line, `replace_all`, `Write` of an existing plan, `abandoned` as the new value, a "delivered by" line added with no status change. Existing cases stay unchanged.
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_guard.py -q` passes.
+**Todo:** [ ]
+
+---
+
+**Verification:** `bt` passes, with counts, and the coder reports the new refused cases by name.
+
+### CP4 — The agents follow the rules
+
+### Task 15 — Teach the planner the names, numbers and states
+
+**Files:** `bundles/base/agents/planner.agent.md`
+**Action:** MODIFY
+**Change:** In `description`, `## Writing the plan` and `## Amending a plan from a review`, use the new names (amend the older file under its own name). Replace "scanning for `PHASE_*_PLAN.md` and incrementing" by: name by intent, check every ref as the lifecycle document says, add a suffix when the name is taken. Add: write `**Status:** draft`; claim an intent number before writing a new intent; before planning, say so if the intent or an existing plan is `abandoned` or `superseded` and do not plan it without the owner's yes; propose abandonment or replacement, and write it (with both links and the `[-]` marks) only after the owner's explicit yes. Change `REVIEW_PLAN_<N>.md F<id>` to `<review file> F<id>`.
+**Acceptance:** `bt -k planner` passes after Task 19.
+**Todo:** [ ]
+
+---
+
+### Task 16 — Make the coder mark the start and refuse stopped work
+
+**Files:** `bundles/base/agents/coder.agent.md`
+**Action:** MODIFY
+**Change:** In `### On startup`, before the **Approved by** check: read **Status** and the intent's `status`; if either is `abandoned` or `superseded`, start no task, say which and why, and point to the replacement; an approval or an instruction to execute does not override this. Never start a task marked `[-]`. When it starts the first task, set the plan's status and its intent's `status` to `in progress` (add the plan line if an older plan has none). It never sets `implemented`, `abandoned` or `superseded` on its own.
+**Acceptance:** `bt -k coder` passes.
+**Todo:** [ ]
+
+---
+
+### Task 17 — Give the coordinator the closing step
+
+**Files:** `bundles/base/agents/coordinator.agent.md`, `bundles/base/process/REVIEW_CYCLE.md`
+**Action:** MODIFY
+**Change:** Coordinator: a `## Closing work` section: when the cycle has ended and every task is `[x]` or `[-]`, set the plan to `implemented` with **Delivered by** (the pull request read with `gh pr view`); set the intent only when none of its plans is still open; run `python3 .manifold/phase_status.py --list` and report its Problems; with an open task, do not mark, say which; commit and push only with the owner's go-ahead; the owner's merge confirms. Add the number check to `## Process gaps`. Use the new review names. In `REVIEW_CYCLE.md` use the new names, add the state steps to the sequence by linking the lifecycle document, and add to ready-check line 1, in both files, this exception: no further review is needed when the only changes since the reviewed commit are status and "delivered by" lines (`git diff <reviewed commit>..HEAD` shows no other line); CI of the final commit is still read and confirmed by the owner.
+**Acceptance:** `bt -k "coordinator or review_cycle"` passes after Task 19.
+**Todo:** [ ]
+
+---
+
+### Task 18 — Give the reviewer and the test agents the new names
+
+**Files:** `bundles/base/agents/reviewer.agent.md`, `test-planner.agent.md`, `test-coder.agent.md`
+**Action:** MODIFY
+**Change:** Use the new names, the review file taking the plan's key. `test-planner` and `test-coder` stop on an `abandoned` or `superseded` plan and skip `[-]` tasks. `reviewer`: report under **Compliance** a plan or intent marked `implemented` with an open task, a state changed to `abandoned` or `superseded` with no recorded owner decision, and, when a change departs from a live document, a contradiction between two live ones.
+**Acceptance:** `bt -k "reviewer or test_planner or int25"` passes after Task 19.
+**Todo:** [ ]
+
+---
+
+### Task 19 — Test the agent behavior text
+
+**Files:** `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Change the old-name strings in: `test_reviewer_is_read_only_and_never_approves`, `test_planner_groups_tasks_into_checkpoints_and_amends_a_plan_from_a_review`, `COORDINATOR_DUTIES["runs the loop in the written order"]`, `CYCLE_STEPS` and `test_int25_reviewer_checks_a_test_plan_for_reflection_inside_the_tests_pass_and_never_approves_it`. Add `test_agents_follow_the_artifact_lifecycle` over both formats: the planner's ref check and owner-only abandon; the coder's stop on `abandoned` and `superseded` and its `in progress`; the coordinator's `implemented` and "Delivered by"; the test agents' stop. Record each changed assertion in the note; stop and ask for any other failure.
+**Acceptance:** `bt` passes.
+**Todo:** [ ]
+
+---
+
+**Verification:** `python3 bundles/base/tools/build.py --check` prints `lint ok` and `bt` passes, with counts.
+
+### CP5 — This repository uses it
+
+### Task 20 — Write this repository's naming convention
+
+**Files:** `docs/plans/README.md`
+**Action:** MODIFY
+**Change:** Replace the `PHASE_<N>_PLAN.md` bullet with the new plan name, one sentence that the numbered files keep their names, and a link to `../process/ARTIFACT_LIFECYCLE.md`. Replace the outdated sentence "The first ones will appear when this repository starts to use its own agents."
+**Acceptance:** `cd server && ../.venv/bin/python -m pytest -q` passes (its link checks included); the new link resolves.
+**Todo:** [ ]
+
+---
+
+### Task 21 — Refresh this repository's own install
+
+**Files:** `.claude/`, `.manifold/`, `docs/process/`, `docs/templates/`, `AGENTS.md` (all written by the installer)
+**Action:** MODIFY
+**Change:** Build with `python3 bundles/base/tools/build.py --out .manifold/scratch/dist`, unzip there, run that folder's `install.py --target <this worktree>` as a dry run, then with `--apply` and without `--force`. A file reported as modified by a person stops the task: show the diff and ask. Commit apart from the source changes.
+**Acceptance:** `install.py --status` reports no modified file; `git diff --stat` lists only installer-managed files; `AGENTS.md` changes only inside the managed block.
+**Todo:** [ ]
+
+---
+
+### Task 22 — Propose a state for every existing intent and plan
+
+**Files:** none
+**Action:** none (a table in chat)
+**Change:** Change no file in this task. Give one table: file, proposed state, evidence (merged pull request or release from `git log`, ticked tasks), open tasks with the proposed `[-]` reason. Propose `implemented` only with that evidence; intents and plans with partial delivery stay `accepted` or `in progress`. Stop for the owner's answer.
+**Acceptance:** the owner answers the table in chat.
+**Todo:** [ ]
+
+---
+
+### Task 23 — Write the confirmed states
+
+**Files:** `intent/*.md`, `docs/plans/PHASE_*_PLAN.md`
+**Action:** MODIFY
+**Change:** Add exactly the confirmed state fields, and `[-]` marks on the confirmed tasks, including the Phase 4 round 10 abandoned tasks. Change no other text and no human field.
+**Acceptance:** `git diff` shows only state fields, `status:` values and `**Todo:**` markers; `python3 .manifold/phase_status.py --list` shows the confirmed states and `Problems: none`, or each problem is one the owner accepted in chat.
+**Rollback:** `git revert` of this task's commit.
+**Todo:** [ ]
+
+---
+
+### Task 24 — Show that two branches merge cleanly
+
+**Files:** `bundles/base/tests/test_phase_status.py`
+**Action:** MODIFY
+**Change:** Add `test_two_branches_with_their_own_plan_and_review_merge_without_conflict`: in a temporary git repository (local identity set in that repository only, signing off there), create `INT-1_PLAN.md` with `INT-1_REVIEW.md` on one branch and `INT-2_PLAN.md` with `INT-2_REVIEW.md` on another; merging both succeeds and `--list` shows two plans. Skip if `git` is absent.
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_phase_status.py -q -k merge` passes.
+**Todo:** [ ]
+
+---
+
+**Verification:** `python3 .manifold/phase_status.py --list` prints every intent and plan with the state the owner confirmed, and `bt` passes, with counts.
+
+## Completion checklist
+
+- [ ] All tasks marked [x] by the coder
+- [ ] `python3 bundles/base/tools/build.py --check` passes clean
+- [ ] `.venv/bin/python -m pytest bundles/base/tests -q` and `cd server && ../.venv/bin/python -m pytest -q` pass clean (no regressions)
+- [ ] No [~] blocked items outstanding
+- [ ] Level aimed at: mergeable (see "Definition of done" in `docs/process/REVIEW_CYCLE.md`)
+- [ ] Summary note added by the coder below this line
