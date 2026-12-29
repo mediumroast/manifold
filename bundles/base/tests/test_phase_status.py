@@ -449,6 +449,16 @@ def test_problem_c_an_implemented_intent_with_an_open_plan(tmp_path, capsys, rel
     assert problems(listed(tmp_path, capsys)) == ["intent/INT-3-a.md: implemented, but its plan %s is %s" % (rel, state)]
 
 
+def test_an_implemented_intent_with_a_plan_that_has_no_state_line_and_open_tasks(tmp_path, capsys):
+    write(tmp_path, "intent/INT-3-a.md", intent_text("implemented", "delivered_by: 1.0\n"))
+    source = "**Source intent:** INT-3\n"
+    write(tmp_path, "docs/plans/PHASE_7_PLAN.md", plan_text(extra=source, body="### Task 1 - x\n**Todo:** [ ]\n"))
+    write(tmp_path, "docs/plans/PHASE_8_PLAN.md", plan_text(extra=source))
+    assert problems(listed(tmp_path, capsys)) == [
+        "intent/INT-3-a.md: implemented, but its plan docs/plans/PHASE_7_PLAN.md has no state line "
+        "and 1 task(s) still [ ] or [~]"]
+
+
 def test_problem_d_superseded_without_replaced_by(tmp_path, capsys):
     write(tmp_path, "docs/plans/PLAN_x.md", plan_text("superseded"))
     assert problems(listed(tmp_path, capsys)) == ["docs/plans/PLAN_x.md: superseded, but nothing says what replaced it"]

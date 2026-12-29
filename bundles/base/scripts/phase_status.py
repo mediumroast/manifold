@@ -422,9 +422,9 @@ def list_report(root: Path):
             m = SOURCE_INTENT_RE.match(line)
             if m:
                 covered |= {int(n) for n in re.findall(r"\bINT-([0-9]+)", m.group(1))}
-        for number in covered:
-            plans_of.setdefault(number, []).append((rel, state))
         still_open = len(open_tasks(lines))
+        for number in covered:
+            plans_of.setdefault(number, []).append((rel, state, still_open))
         shown = state
         if state == "implemented" and still_open:
             shown = "implemented, NOT COMPLETE (%d open)" % still_open
@@ -456,9 +456,12 @@ def list_report(root: Path):
 
     for number, _, rel, state in intents:
         if state == "implemented":
-            for plan_rel, plan_state in plans_of.get(number, []):
+            for plan_rel, plan_state, count in plans_of.get(number, []):
                 if plan_state in ("draft", "accepted", "in progress"):
                     problems.append((rel, "implemented, but its plan %s is %s" % (plan_rel, plan_state)))
+                elif plan_state == NOT_RECORDED and count:  # an older plan: no state line, work visibly left
+                    problems.append((rel, "implemented, but its plan %s has no state line and %d task(s) still [ ] or [~]"
+                                     % (plan_rel, count)))
 
     def row(key, state, rel):
         parts = ["  %s %s %s" % (key, state, rel)]

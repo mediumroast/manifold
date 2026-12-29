@@ -289,25 +289,31 @@ Note: new usage in both files; "does not read intent files" is now said of the k
 
 ### Task 13 — Let the reviewer and the coordinator write what the new rules ask
 
+Note: widened `REVIEW_FILE_RE` and added `delivery_edit`. It takes a third argument, the repository path the allowlists judge (so worktrees and symlinks are judged as before). It is narrower than the Change line in three ways: both lines must be in the frontmatter or plan header; the "delivered by" value may not hold a line break or an HTML comment mark; in frontmatter the added line must be followed by a key, a comment or `---`. `build.py --check` printed `lint ok`; the installed guard was not touched (Task 21).
+
 **Files:** `bundles/base/hooks/guard.py`
 **Action:** MODIFY
 **Change:** (1) Widen `REVIEW_FILE_RE` to the three review forms of the name table. (2) Add `delivery_edit(args, full)` and call it in `run` when a `coordinator` write is refused by the allowlist rule, for Claude's `Edit` only. It returns true when all hold: `replace_all` is not true; the path is `intent/INT-*.md` or a plan file; `old_string` covers whole lines and occurs exactly once in the file; exactly one line is removed, `status: in progress` or `**Status:** in progress`; exactly one matching `status: implemented` or `**Status:** implemented` line is added, with at most one `delivered_by:` / `**Delivered by:**` line and nothing else. Protected-file and definition refusals are unchanged. Update the header docstring and the allowlist message.
 **Acceptance:** covered by Task 14.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 14 — Test the two allowances
 
+Note: added 70 `test_int30_*` cases; no existing case changed. `.venv/bin/python -m pytest bundles/base/tests/test_guard.py -q`: 1769 passed. CP3 Verification: `bt` 2227 passed, 1 skipped (`skills_ref` not installed), 0 failed.
+
 **Files:** `bundles/base/tests/test_guard.py`
 **Action:** MODIFY
 **Change:** Allowed for `reviewer`: `INT-30_REVIEW.md`, `INT-30_REVIEW_naming.md`, `REVIEW_login-timeout.md`, the existing numbered ones. Refused: `INT-30_PLAN.md`, `INT-30_review.md`. Allowed for `coordinator`: the status edit on an intent and on a plan. Refused: `draft` to `implemented`, `accepted_by` or **Approved by** in the same edit, a changed task line, `replace_all`, `Write` of an existing plan, `abandoned` as the new value, a "delivered by" line added with no status change. Existing cases stay unchanged.
 **Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_guard.py -q` passes.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 25 — Flag an implemented intent whose plan has no state line and open tasks
+
+Note: `plans_of` now keeps each plan's open-task count and `list_report` adds the problem. `phase_status.py --list --root .`: 38 intents, 5 plans, `Problems: none`, exit 0.
 
 Added after CP2 from open question 8: the owner, in chat, Dec 29, 2026.
 
@@ -315,11 +321,13 @@ Added after CP2 from open question 8: the owner, in chat, Dec 29, 2026.
 **Action:** MODIFY
 **Change:** In `list_report`, keep each plan's open-task count (`still_open`) with its path and state in `plans_of`. In the loop over implemented intents, when a plan's state is `NOT_RECORDED` and its count is above 0, add a problem on the intent: `implemented, but its plan <path> has no state line and <n> task(s) still [ ] or [~]`. A plan with no state line and no open task is not a problem. Problem (c) for `draft`, `accepted` and `in progress` plans stays as it is, and a `closed` intent is not checked.
 **Acceptance:** covered by Task 26.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 26 — Test the flag for a plan with no state line
+
+Note: added the named test; `test_phase_status.py`: 84 passed (the new test: 1 passed).
 
 Added after CP2 from open question 8: the owner, in chat, Dec 29, 2026.
 
@@ -327,7 +335,7 @@ Added after CP2 from open question 8: the owner, in chat, Dec 29, 2026.
 **Action:** MODIFY
 **Change:** Add one test, `test_an_implemented_intent_with_a_plan_that_has_no_state_line_and_open_tasks`: an `implemented` intent with "delivered by", one plan naming it on its **Source intent** line with no **Status** line and one `[ ]` task, and a second such plan with all tasks `[x]`. `--list` reports exactly one problem, for the first plan. Existing cases stay unchanged.
 **Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_phase_status.py -q` passes; `python3 bundles/base/scripts/phase_status.py --list --root .` exits 0.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 

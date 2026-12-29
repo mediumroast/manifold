@@ -1273,3 +1273,167 @@ def test_wt_sibling_the_exception_file_and_the_log_stay_the_project_directorys_o
     p = run_main(wt_a, _write_payload("reviewer", wt_b / "server" / "app.py"))
     assert p.returncode == 2
     assert len(log_lines(wt_a)) == 1 and not (wt_b / ".manifold" / "guard-log.jsonl").exists()
+
+
+# ---- INT-30: the review names by intent, and the coordinator's "delivered" edit of an intent's or a plan's status.
+
+@pytest.mark.parametrize("path", [
+    "docs/plans/INT-30_REVIEW.md", "docs/plans/INT-30_REVIEW_naming.md", "docs/plans/REVIEW_login-timeout.md",
+    "docs/plans/REVIEW_PLAN_1.md", "docs/plans/REVIEW_PLAN_12.md",
+])
+def test_int30_the_reviewer_may_write_every_review_name_form(path):
+    for exists in (True, False):
+        assert guard.classify_write("reviewer", path, exists) == (True, "")
+
+
+@pytest.mark.parametrize("path", [
+    "docs/plans/INT-30_PLAN.md", "docs/plans/INT-30_review.md", "docs/plans/INT-30_TEST_PLAN.md",
+    "docs/plans/INT-30_REVIEW_.md", "docs/plans/INT-30_REVIEW_Naming.md", "docs/plans/INT-30_REVIEW_a_b.md",
+    "docs/plans/INT-_REVIEW.md", "docs/plans/REVIEW_.md", "docs/plans/REVIEW_a--b.md", "docs/plans/sub/INT-30_REVIEW.md",
+    "docs/plans/INT-30_REVIEW.md.bak", "docs/plans/INT-30_REVIEW.md\n", "intent/INT-30_REVIEW.md",
+])
+def test_int30_the_reviewer_is_refused_anything_that_only_looks_like_a_review_name(path):
+    allowed, message = guard.classify_write("reviewer", path, True)
+    assert allowed is False
+    assert "REVIEW_PLAN_" in message and "INT-<n>_REVIEW" in message
+
+
+INTENT_DOC = ("---\nid: INT-30\nstatus: in progress\naccepted_by: <slug>\n---\n\n# Intent\n\n"
+              "status: in progress\n")
+PLAN_DOC = ("# plan\n\n**Approved by:** Pat on 2026-01-02\n**Status:** in progress\n\n## Tasks\n\n"
+            "### Task 1 - x\n**Todo:** [ ]\n\n**Status:** in progress\n")
+INTENT_REL, PLAN_REL = "intent/INT-30-x.md", "docs/plans/INT-30_PLAN.md"
+
+
+def _edit(tmp_path, rel, old, new, content=None, agent="coordinator", tool="Edit", client="claude", **more):
+    """Run the hook on an Edit of `rel`, which holds `content` (the intent or plan document by default)."""
+    path = tmp_path / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content if content is not None else (INTENT_DOC if rel.startswith("intent/") else PLAN_DOC),
+                    encoding="utf-8", newline="")
+    tool_input = dict({"file_path": str(path), "old_string": old, "new_string": new}, **more)
+    return run_hook(tmp_path, {"tool_name": tool, "agent_type": agent, "tool_input": tool_input}, client=client)
+
+
+INTENT_OLD = "status: in progress\naccepted_by: <slug>\n"
+PLAN_OLD = "**Approved by:** Pat on 2026-01-02\n**Status:** in progress\n"
+
+
+@pytest.mark.parametrize("rel, old, new", [
+    (INTENT_REL, INTENT_OLD, "status: implemented\naccepted_by: <slug>\n"),
+    (INTENT_REL, INTENT_OLD, "status: implemented\ndelivered_by: pull request 45\naccepted_by: <slug>\n"),
+    (PLAN_REL, PLAN_OLD, "**Approved by:** Pat on 2026-01-02\n**Status:** implemented\n"),
+    (PLAN_REL, PLAN_OLD, "**Approved by:** Pat on 2026-01-02\n**Status:** implemented\n**Delivered by:** #45\n"),
+    (PLAN_REL, PLAN_OLD, "**Delivered by:** #45\n**Approved by:** Pat on 2026-01-02\n**Status:** implemented\n"),
+    ("docs/plans/PHASE_7_PLAN.md", PLAN_OLD, PLAN_OLD.replace("in progress", "implemented")),
+    ("docs/plans/PLAN_login-timeout.md", PLAN_OLD, PLAN_OLD.replace("in progress", "implemented")),
+    ("docs/plans/INT-30_PLAN_naming.md", PLAN_OLD, PLAN_OLD.replace("in progress", "implemented")),
+])
+def test_int30_the_coordinator_may_mark_an_intent_or_a_plan_delivered(tmp_path, rel, old, new):
+    p = _edit(tmp_path, rel, old, new)
+    assert (p.returncode, p.stderr) == (0, "")
+    assert log_lines(tmp_path) == []
+
+
+def _done(old):
+    return old.replace("in progress", "implemented")
+
+
+REFUSED_DELIVERY = {
+    "draft to implemented": (PLAN_REL, "**Status:** draft\n", "**Status:** implemented\n",
+                             PLAN_DOC.replace("**Status:** in progress", "**Status:** draft", 1)),
+    "accepted_by changed too": (INTENT_REL, INTENT_OLD, "status: implemented\naccepted_by: Pat\n", None),
+    "Approved by changed too": (PLAN_REL, PLAN_OLD, _done(PLAN_OLD).replace("Pat", "Sam"), None),
+    "a task line changed": (PLAN_REL, PLAN_DOC, _done(PLAN_DOC).replace("[ ]", "[x]"), None),
+    "abandoned as the new value": (PLAN_REL, PLAN_OLD, PLAN_OLD.replace("in progress", "abandoned"), None),
+    "delivered by with no status change": (PLAN_REL, PLAN_OLD, PLAN_OLD + "**Delivered by:** #45\n", None),
+    "two delivered by lines": (PLAN_REL, PLAN_OLD, _done(PLAN_OLD) + "**Delivered by:** #45\n**Delivered by:** #46\n", None),
+    "an empty delivered by": (PLAN_REL, PLAN_OLD, _done(PLAN_OLD) + "**Delivered by:** \n", None),
+    "another added line": (PLAN_REL, PLAN_OLD, _done(PLAN_OLD) + "**Built:** all\n", None),
+    "the intent key in a plan": (PLAN_REL, PLAN_OLD, _done(PLAN_OLD) + "delivered_by: #45\n", None),
+    "the plan key in an intent": (INTENT_REL, INTENT_OLD, _done(INTENT_OLD) + "**Delivered by:** #45\n", None),
+    "a removed line": (PLAN_REL, PLAN_OLD, "**Status:** implemented\n", None),
+    "a lone CR hides a second line": (INTENT_REL, INTENT_OLD,
+                                      "status: implemented\ndelivered_by: x\raccepted_by: Pat\naccepted_by: <slug>\n", None),
+    "a comment opened in delivered by": (PLAN_REL, PLAN_OLD, _done(PLAN_OLD) + "**Delivered by:** #45 <!--\n", None),
+    "delivered by inside a frontmatter list": (
+        INTENT_REL, "status: in progress\naffects:\n  - a\n",
+        "status: implemented\naffects:\ndelivered_by: x\n  - a\n",
+        "---\nstatus: in progress\naffects:\n  - a\n---\n"),
+    "delivered by below the header": (PLAN_REL, PLAN_DOC,
+                                      PLAN_DOC.replace("in progress", "implemented", 1) + "**Delivered by:** #45\n", None),
+    "a status line in a plan's body": (PLAN_REL, "[ ]\n\n**Status:** in progress\n",
+                                       "[ ]\n\n**Status:** implemented\n", None),
+    "a status line in an intent's body": (INTENT_REL, "# Intent\n\nstatus: in progress\n",
+                                          "# Intent\n\nstatus: implemented\n", None),
+    "old_string is part of a line": (PLAN_REL, "** in progress\n\n## Tasks", "** implemented\n\n## Tasks", None),
+    "old_string ends inside a line": (PLAN_REL, "**Status:** in progress\n\n## Ta",
+                                      "**Status:** implemented\n\n## Ta", None),
+    "old_string occurs twice": (PLAN_REL, "**Status:** in progress\n", "**Status:** implemented\n", None),
+    "old_string is not in the file": (PLAN_REL, "**Status:** in progress \n", "**Status:** implemented\n", None),
+    "an empty old_string": (PLAN_REL, "", "**Status:** implemented\n", None),
+    "a test plan": ("docs/plans/INT-30_TEST_PLAN.md", PLAN_OLD, _done(PLAN_OLD), None),
+    "a numbered test plan": ("docs/plans/PHASE_7_TEST_PLAN.md", PLAN_OLD, _done(PLAN_OLD), None),
+    "a review file": ("docs/plans/INT-30_REVIEW.md", PLAN_OLD, _done(PLAN_OLD), None),
+    "a document in a subfolder": ("docs/plans/sub/INT-30_PLAN.md", PLAN_OLD, _done(PLAN_OLD), None),
+    "source code": ("server/app.py", PLAN_OLD, _done(PLAN_OLD), None),
+}
+
+
+@pytest.mark.parametrize("case", sorted(REFUSED_DELIVERY))
+def test_int30_the_coordinator_is_refused_any_other_edit(tmp_path, case):
+    rel, old, new, content = REFUSED_DELIVERY[case]
+    p = _edit(tmp_path, rel, old, new, content=content)
+    assert p.returncode == 2 and "coordinator" in p.stderr, case
+    assert log_lines(tmp_path)[-1]["rule"] == "write-allowlist"
+
+
+@pytest.mark.parametrize("value", [True, "true", 1])
+def test_int30_the_delivery_edit_is_refused_with_replace_all(tmp_path, value):
+    assert _edit(tmp_path, PLAN_REL, PLAN_OLD, _done(PLAN_OLD), replace_all=value).returncode == 2
+    assert _edit(tmp_path, PLAN_REL, PLAN_OLD, _done(PLAN_OLD), replace_all=False).returncode == 0
+
+
+@pytest.mark.parametrize("tool", ["Write", "MultiEdit", "str_replace_editor", "NotebookEdit"])
+@pytest.mark.parametrize("rel", [PLAN_REL, INTENT_REL])
+def test_int30_only_the_edit_tool_may_make_the_delivery_edit(tmp_path, tool, rel):
+    old = INTENT_OLD if rel == INTENT_REL else PLAN_OLD
+    assert _edit(tmp_path, rel, old, _done(old), tool=tool, content=None).returncode == 2
+
+
+def test_int30_the_delivery_edit_is_not_built_for_copilot(tmp_path):
+    p = _edit(tmp_path, PLAN_REL, PLAN_OLD, _done(PLAN_OLD), client="copilot")
+    assert json.loads(p.stdout)["permissionDecision"] == "deny"
+
+
+def test_int30_the_delivery_edit_gives_the_reviewer_nothing(tmp_path):
+    assert _edit(tmp_path, PLAN_REL, PLAN_OLD, _done(PLAN_OLD), agent="reviewer").returncode == 2
+
+
+def test_int30_an_unreadable_or_missing_document_is_refused_as_an_allowlist_refusal(tmp_path):
+    (tmp_path / "docs" / "plans").mkdir(parents=True)
+    (tmp_path / "docs" / "plans" / "INT-30_PLAN.md").write_bytes(b"\xff\xfe**Status:** in progress\n")
+    for rel in (PLAN_REL, "docs/plans/INT-31_PLAN.md"):
+        tool_input = {"file_path": str(tmp_path / rel), "old_string": "**Status:** in progress\n",
+                      "new_string": "**Status:** implemented\n"}
+        p = run_hook(tmp_path, {"tool_name": "Edit", "agent_type": "coordinator", "tool_input": tool_input})
+        assert p.returncode == 2 and "write-allowlist" in p.stderr, rel
+
+
+def test_int30_the_delivery_edit_works_in_a_worktree_and_not_through_a_symlink_to_another_file(tmp_path):
+    main, wt, _ = _main_with_worktrees(tmp_path)
+    (wt / "docs" / "plans" / "INT-30_PLAN.md").write_text(PLAN_DOC, encoding="utf-8")
+    (wt / "server.md").write_text(PLAN_DOC, encoding="utf-8")
+    (wt / "docs" / "plans" / "INT-31_PLAN.md").symlink_to(wt / "server.md")
+    for name, expected in (("INT-30_PLAN.md", 0), ("INT-31_PLAN.md", 2)):
+        payload = {"tool_name": "Edit", "agent_type": "coordinator", "tool_input": {
+            "file_path": str(wt / "docs" / "plans" / name), "old_string": PLAN_OLD, "new_string": _done(PLAN_OLD)}}
+        p = run_main(main, payload)
+        assert p.returncode == expected, (name, p.stderr)
+
+
+def test_int30_a_delivery_edit_logs_no_exception_use_when_an_unrelated_exception_exists(tmp_path):
+    (tmp_path / ".manifold").mkdir()
+    (tmp_path / ".manifold" / "guard-allow.json").write_text(json.dumps([ENTRY]))
+    assert _edit(tmp_path, PLAN_REL, PLAN_OLD, _done(PLAN_OLD)).returncode == 0
+    assert log_lines(tmp_path) == []

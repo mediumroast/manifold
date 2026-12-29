@@ -12,9 +12,13 @@ standard input. The guard enforces three rules and refuses the call when one is 
    write to `/tmp` or `/private/tmp`. The refusal
    names the sanctioned route: create or edit with the Write or Edit tool, or write a snippet
    with Write to `.manifold/scratch/` and run the file.
-2. Write allowlist (rules `write-allowlist` and `protected-file`): the `reviewer` may write only
-   `docs/plans/REVIEW_PLAN_<N>.md`; the `coordinator` may write `docs/agents/*-failures.md`
-   and create (not replace) `intent/INT-*.md`. The identity is normalised (`Reviewer`,
+2. Write allowlist (rules `write-allowlist` and `protected-file`): the `reviewer` may write only a review
+   file in `docs/plans/` (`INT-<n>_REVIEW.md`, `INT-<n>_REVIEW_<suffix>.md`, `REVIEW_<slug>.md` or
+   `REVIEW_PLAN_<N>.md`); the `coordinator` may write `docs/agents/*-failures.md`
+   and create (not replace) `intent/INT-*.md`. In Claude Code only, with Edit only, the `coordinator` may also
+   mark an existing intent or plan delivered: the one header line `status: in progress` or `**Status:** in progress`
+   becomes `implemented`, with at most one added `delivered_by:` or `**Delivered by:**` line and no other change
+   (see delivery_edit). The identity is normalised (`Reviewer`,
    `manifold:reviewer` are `reviewer`). A file inside any checkout (the main checkout or a linked worktree, wherever
    it sits on disk) of the same git repository as the project directory is judged for these two allowlists relative
    to that checkout's root, because the hook's project directory can be the main checkout or one worktree while the
@@ -81,6 +85,9 @@ Residual gaps (stated, not fixed), one per line:
 - a `cd` in an earlier call followed by a bare file name;
 - worktrees: a checkout counts as part of the project's repository only when its `.git` proves it (a `.git` directory, or a `.git` file whose git directory sits in the common directory's `worktrees/` folder, holds `commondir` and points back at that `.git` file); a checkout of another repository, a forged or unreadable `.git`, or a path in no checkout is judged as a path outside the project and matches no allowlist; whoever can write inside the repository's own `.git` directory can forge that proof; `.manifold/guard-allow.json` and `.manifold/guard-log.jsonl` are always the project directory's own, never another checkout's, so every checkout that can be a project directory needs its own installed guard;
 - tools the guard does not look at;
+- the coordinator's delivery edit is judged on the lines only: the guard does not check that the work was
+  delivered, that the plan has no open task, or what the "delivered by" value says (for example an unclosed
+  quote in it can break a YAML reading of an intent's frontmatter);
 - clients and sessions the hook does not cover: the main session under per-agent hooks, plugin agents, and
   Copilot, where enforcement is unverified;
 - Copilot agent identity is unverified, so the reviewer and coordinator allowlists may not apply there, while
@@ -195,9 +202,13 @@ PROTECTED_DIRS = (".manifold", ".manifold/hooks", ".claude", ".claude/agents", "
 # stays writable; `.github/hooks` and `.github/agents` are in PROTECTED_DIRS).
 EXACT_PROTECTED_DIRS = (".github",)
 DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})\Z")  # \Z, not $: "2026-11-07\n" is not a date
-REVIEW_FILE_RE = re.compile(r"^docs/plans/REVIEW_PLAN_[0-9]+\.md$")
+# The names are those of docs/process/ARTIFACT_LIFECYCLE.md; NAME is a <suffix> or <slug>.
+NAME = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+REVIEW_FILE_RE = re.compile(r"^docs/plans/(?:INT-[0-9]+_REVIEW(?:_%s)?|REVIEW_%s|REVIEW_PLAN_[0-9]+)\.md\Z" % (NAME, NAME))
+PLAN_FILE_RE = re.compile(r"^docs/plans/(?:INT-[0-9]+_PLAN(?:_%s)?|PLAN_%s|PHASE_[0-9]+_PLAN)\.md\Z" % (NAME, NAME))
 FAILURES_RE = re.compile(r"^docs/agents/[^/]+-failures\.md$")
 INTENT_RE = re.compile(r"^intent/INT-[^/]+\.md$")
+FRONT_NEXT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*:|#|---\s*$")  # what may follow an added frontmatter line
 MAX_DEPTH = 5
 
 BASH_TOOLS = {"bash", "shell", "powershell", "terminal", "runinterminal", "run_in_terminal", "execute"}
@@ -971,12 +982,16 @@ def judge_write(agent_type, path, exists, allow=None, checkout_path=None):
         refusal = definition_message(norm)
     elif agent == "reviewer":
         if not REVIEW_FILE_RE.match(listed):
-            refusal = allowlist_message("reviewer", "docs/plans/REVIEW_PLAN_<N>.md", listed)
+            refusal = allowlist_message(
+                "reviewer", "a review file: docs/plans/INT-<n>_REVIEW.md, INT-<n>_REVIEW_<suffix>.md, "
+                "REVIEW_<slug>.md or REVIEW_PLAN_<N>.md", listed)
             norm = listed
     elif agent == "coordinator":
         if not (FAILURES_RE.match(listed) or (INTENT_RE.match(listed) and not exists)):
             refusal = allowlist_message(
-                "coordinator", "docs/agents/<harness>-failures.md, or a new intent/INT-*.md draft (never an existing one)", listed)
+                "coordinator", "docs/agents/<harness>-failures.md, a new intent/INT-*.md draft (never replacing an "
+                "existing one), or (Claude Code Edit only) the status of an intent or plan from in progress to "
+                "implemented with its delivered by line", listed)
             norm = listed
     if refusal is None:
         return True, ""
@@ -992,6 +1007,63 @@ def classify_write(agent_type, path, exists, allow=None, checkout_path=None):
     `allow` is the list of human exceptions; only entries with `"scope": "path"` and a valid `expires` apply.
     `checkout_path` is the path relative to the worktree that holds the file (see judge_write)."""
     return judge_write(agent_type, path, exists, allow, checkout_path)
+
+
+# ------------------------------------------------------- the delivery edit
+
+def header_end(lines, is_intent):
+    """How many of `lines` hold the state fields: an intent's frontmatter, or a plan's lines before the first '## '."""
+    if not is_intent:
+        return next((k for k, line in enumerate(lines) if line.startswith("## ")), len(lines))
+    if not lines or lines[0].lstrip("\ufeff").strip() != "---":
+        return 0
+    return next((k for k in range(1, len(lines)) if lines[k].strip() == "---"), 0)
+
+
+def delivery_edit(args, full, listed):
+    """True when the Claude Edit call `args` on the file `full` (judged as the repository path `listed`) only marks an
+    intent or a plan delivered: `old_string` is whole lines found exactly once, the header's one `in progress` status
+    line becomes `implemented`, at most one "delivered by" line is added to the header, and nothing else changes."""
+    if not isinstance(args, dict) or args.get("replace_all") not in (None, False):
+        return False
+    is_intent = bool(INTENT_RE.match(listed))
+    if not is_intent and not PLAN_FILE_RE.match(listed):
+        return False
+    status, delivered = ("status: ", "delivered_by: ") if is_intent else ("**Status:** ", "**Delivered by:** ")
+    old, new = args.get("old_string"), args.get("new_string")
+    if not isinstance(old, str) or not isinstance(new, str) or not old:
+        return False
+    try:
+        with open(os.path.abspath(full), encoding="utf-8") as fh:
+            text = fh.read()
+    except (OSError, UnicodeDecodeError):  # nothing to compare with: the allowlist refusal stands
+        return False
+    if text.count(old) != 1:
+        return False
+    start = text.index(old)
+    end = start + len(old)
+    if start and text[start - 1] != "\n":
+        return False
+    if not (old.endswith("\n") or end == len(text) or text[end] == "\n"):
+        return False
+    before = text.split("\n")
+    after = (text[:start] + new + text[end:]).split("\n")
+    hits = [k for k in range(header_end(before, is_intent)) if before[k] == status + "in progress"]
+    if len(hits) != 1:
+        return False
+    expected = list(before)
+    expected[hits[0]] = status + "implemented"
+    if after == expected:
+        return True
+    for k in range(header_end(after, is_intent)):
+        line = after[k]
+        # one line by every reader's rule (a lone CR or U+2028 would start a second), and no comment that hides others
+        if (line.startswith(delivered) and line[len(delivered):].strip() and line.splitlines() == [line]
+                and "<!--" not in line and "-->" not in line and after[:k] + after[k + 1:] == expected
+                # in frontmatter, only before a key, a comment or the end: elsewhere it takes over a value's next lines
+                and (not is_intent or FRONT_NEXT_RE.match(after[k + 1]))):
+            return True
+    return False
 
 
 # ------------------------------------------------------------------------ main
@@ -1104,10 +1176,14 @@ def run(args):
         for shown, local in write_spellings(project_dir, path, agent_type):
             allowed, message = classify_write(agent_type, shown, exists, allow, local)
             if not allowed:
-                if problem:
-                    message += " (" + problem + ")"
                 norm = normalise_path(shown)
                 rule = RULE_PROTECTED if PROTECTED_RE.search(norm) or is_definition(norm) else RULE_ALLOWLIST
+                if (rule == RULE_ALLOWLIST and args.client == "claude" and tool == "Edit"
+                        and normalise_agent(agent_type) == "coordinator"
+                        and delivery_edit(data.get("tool_input"), full, normalise_path(local or shown))):
+                    continue
+                if problem:
+                    message += " (" + problem + ")"
                 log_refusal(project_dir, rule, tool, agent_type, shown)
                 return refuse(args.client, message)
             if allow and not classify_write(agent_type, shown, exists, None, local)[0]:
