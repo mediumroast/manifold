@@ -17,8 +17,8 @@ standard input. The guard enforces three rules and refuses the call when one is 
    `REVIEW_PLAN_<N>.md`); the `coordinator` may write `docs/agents/*-failures.md`
    and create (not replace) `intent/INT-*.md`. In Claude Code only, with Edit only, the `coordinator` may also
    mark an existing intent or plan delivered: the one header line `status: in progress` or `**Status:** in progress`
-   becomes `implemented`, with at most one added `delivered_by:` or `**Delivered by:**` line and no other change
-   (see delivery_edit). The identity is normalised (`Reviewer`,
+   becomes `implemented`, with at most one added `delivered_by:` or `**Delivered by:**` line (none when the header
+   already has one) and no other change (see delivery_edit). The identity is normalised (`Reviewer`,
    `manifold:reviewer` are `reviewer`). A file inside any checkout (the main checkout or a linked worktree, wherever
    it sits on disk) of the same git repository as the project directory is judged for these two allowlists relative
    to that checkout's root, because the hook's project directory can be the main checkout or one worktree while the
@@ -1023,7 +1023,8 @@ def header_end(lines, is_intent):
 def delivery_edit(args, full, listed):
     """True when the Claude Edit call `args` on the file `full` (judged as the repository path `listed`) only marks an
     intent or a plan delivered: `old_string` is whole lines found exactly once, the header's one `in progress` status
-    line becomes `implemented`, at most one "delivered by" line is added to the header, and nothing else changes."""
+    line becomes `implemented`, at most one "delivered by" line is added to the header, and nothing else changes. No
+    line is added when the header already has one, even an empty or placeholder one."""
     if not isinstance(args, dict) or args.get("replace_all") not in (None, False):
         return False
     is_intent = bool(INTENT_RE.match(listed))
@@ -1055,6 +1056,8 @@ def delivery_edit(args, full, listed):
     expected[hits[0]] = status + "implemented"
     if after == expected:
         return True
+    if any(line.startswith(delivered.rstrip()) for line in before[:header_end(before, is_intent)]):
+        return False
     for k in range(header_end(after, is_intent)):
         line = after[k]
         # one line by every reader's rule (a lone CR or U+2028 would start a second), and no comment that hides others

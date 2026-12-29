@@ -1339,7 +1339,28 @@ def _done(old):
     return old.replace("in progress", "implemented")
 
 
+def _plan_with(line):
+    return PLAN_DOC.replace("**Status:** in progress\n", "**Status:** in progress\n" + line + "\n", 1)
+
+
+def _intent_with(line):
+    return INTENT_DOC.replace("accepted_by: <slug>\n", "accepted_by: <slug>\n" + line + "\n", 1)
+
+
 REFUSED_DELIVERY = {
+    "a second delivered by line in a plan": (
+        PLAN_REL, PLAN_OLD, _done(PLAN_OLD) + "**Delivered by:** #45\n", _plan_with("**Delivered by:** #44")),
+    "a second delivered by line in an intent": (
+        INTENT_REL, INTENT_OLD, "status: implemented\ndelivered_by: pull request 45\naccepted_by: <slug>\n",
+        _intent_with("delivered_by: pull request 44")),
+    "a delivered by line beside an empty one in a plan": (
+        PLAN_REL, PLAN_OLD, _done(PLAN_OLD) + "**Delivered by:** #45\n", _plan_with("**Delivered by:**")),
+    "a delivered by line beside an empty one in an intent": (
+        INTENT_REL, INTENT_OLD, "status: implemented\ndelivered_by: pull request 45\naccepted_by: <slug>\n",
+        _intent_with("delivered_by:")),
+    "a delivered by line beside a placeholder": (
+        INTENT_REL, INTENT_OLD, "status: implemented\ndelivered_by: pull request 45\naccepted_by: <slug>\n",
+        _intent_with('delivered_by: "<pull request>"')),
     "draft to implemented": (PLAN_REL, "**Status:** draft\n", "**Status:** implemented\n",
                              PLAN_DOC.replace("**Status:** in progress", "**Status:** draft", 1)),
     "accepted_by changed too": (INTENT_REL, INTENT_OLD, "status: implemented\naccepted_by: Pat\n", None),
@@ -1386,6 +1407,21 @@ def test_int30_the_coordinator_is_refused_any_other_edit(tmp_path, case):
     p = _edit(tmp_path, rel, old, new, content=content)
     assert p.returncode == 2 and "coordinator" in p.stderr, case
     assert log_lines(tmp_path)[-1]["rule"] == "write-allowlist"
+
+
+@pytest.mark.parametrize("rel, old, content", [
+    (PLAN_REL, PLAN_OLD, _plan_with("**Delivered by:** #44")),
+    (INTENT_REL, INTENT_OLD, _intent_with("delivered_by: pull request 44")),
+])
+def test_int30_an_existing_delivered_by_line_does_not_stop_the_status_edit(tmp_path, rel, old, content):
+    p = _edit(tmp_path, rel, old, _done(old), content=content)
+    assert (p.returncode, p.stderr) == (0, "")
+
+
+def test_int30_a_delivered_by_line_below_the_header_does_not_count(tmp_path):
+    content = PLAN_DOC + "**Delivered by:** #44\n"
+    p = _edit(tmp_path, PLAN_REL, PLAN_OLD, _done(PLAN_OLD) + "**Delivered by:** #45\n", content=content)
+    assert (p.returncode, p.stderr) == (0, "")
 
 
 @pytest.mark.parametrize("value", [True, "true", 1])

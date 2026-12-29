@@ -94,6 +94,8 @@ All seven are answered and the tasks follow the answers. Each answer quotes the 
    Answer: "Flag it": `--list` reports it as a problem, with a small change in `list_report` and one test (the owner, in chat, Dec 29, 2026). Tasks 25 and 26, in checkpoint 3.
 9. **May the how-to guide mention the list command?** Asked after checkpoint 2.
    Answer: "Add the sentence": one sentence in `bundles/base/HOWTO.md`, in checkpoint 4 (the owner, in chat, Dec 29, 2026). Task 27.
+10. **May the `coordinator` add a "delivered by" line when the header already has one?** Asked after checkpoint 3. The guard allows it, and `--list` then shows the later value.
+   Answer: "Commit it and refuse the second \"delivered by\" line for the coordinator" (the owner, in chat, Dec 29, 2026). The guard refuses the added line. Tasks 28 and 29, in checkpoint 4.
 
 ## Prerequisites
 
@@ -345,6 +347,34 @@ Added after CP2 from open question 8: the owner, in chat, Dec 29, 2026.
 
 ### CP4 — The agents follow the rules
 
+### Task 28 — Refuse a second "delivered by" line in the coordinator's edit
+
+Note: added the header check to `delivery_edit` and the two docstring sentences. Failing first, with the Task 29 tests and the unchanged guard, `.venv/bin/python -m pytest bundles/base/tests/test_guard.py -q`: 5 failed, 1772 passed; after the change: 1777 passed. `build.py --check`: `lint ok`. Installed guard not touched.
+
+Added after CP3 from open question 10: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/hooks/guard.py`
+**Action:** MODIFY
+**Change:** In `delivery_edit`, after the status-only return (`after == expected`) and before the loop that accepts an added line, return `False` when a header line of the file as it is now (`before[:header_end(before, is_intent)]`) starts with `delivered_by:` (intent) or `**Delivered by:**` (plan), with no trailing space required. An empty or placeholder value counts as a line. The status-only edit stays allowed on such a file, and a line of that form below the header does not count. Say this in the `delivery_edit` docstring and in the module docstring's sentence on the delivery edit. Change nothing else: no other allowance, no refusal message. The existing path exception route is unchanged.
+**Acceptance:** covered by Task 29.
+**Todo:** [x]
+
+---
+
+### Task 29 — Test the refusal of a second "delivered by" line
+
+Note: added the five refused cases and the two named tests (14 selected delivery tests pass); no existing case changed. `.venv/bin/python -m pytest bundles/base/tests/test_guard.py -q`: 1777 passed. Verification of Tasks 28 and 29: `bt` 2235 passed, 1 skipped (`skills_ref` not installed), 0 failed.
+
+Added after CP3 from open question 10: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/tests/test_guard.py`
+**Action:** MODIFY
+**Change:** Add to `REFUSED_DELIVERY`, each with a `content` whose header already has the line and an edit that changes the status and adds another: "a second delivered by line in a plan", "a second delivered by line in an intent", "a delivered by line beside an empty one in a plan" (`**Delivered by:**`), "a delivered by line beside an empty one in an intent" (`delivered_by:`) and "a delivered by line beside a placeholder" (`delivered_by: "<pull request>"`). Add `test_int30_an_existing_delivered_by_line_does_not_stop_the_status_edit`: for a plan and an intent that have the line, the status-only edit exits 0. Add `test_int30_a_delivered_by_line_below_the_header_does_not_count`: a plan with the line after `## Tasks` still takes one added header line. Existing cases stay unchanged.
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_guard.py -q` passes.
+**Todo:** [x]
+
+---
+
 ### Task 15 — Teach the planner the names, numbers and states
 
 **Files:** `bundles/base/agents/planner.agent.md`
@@ -408,6 +438,8 @@ Added after CP2 from open question 9: the owner, in chat, Dec 29, 2026.
 ---
 
 **Verification:** `python3 bundles/base/tools/build.py --check` prints `lint ok` and `bt` passes, with counts.
+
+**Verification of Tasks 28 and 29:** the coder reports the new refused cases and tests by name with their results.
 
 ### CP5 — This repository uses it
 
