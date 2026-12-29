@@ -1456,3 +1456,43 @@ Six tasks, one pull request, branch `claude/phase-4-cp12`. Same scope, constrain
    Answer: Yes (the owner's answer in chat, Nov 27, 2026).
 5. Close Task 22 and Task 55 as accepted deferrals? What: both stay `[~]` with their reasons (Task 22: the conformance suite cannot send a bearer token; Task 55: the owner's preview showed the slug visible), and so does the CP2 check "change one field name and see one test fail" that the owner has not done. Why: the Completion checklist says "No [~] blocked items outstanding". Consequence: yes means the final summary lists them as accepted deferrals and the checklist line is read with that exception; no means they stay open and block "done". Recommendation and default: yes.
    Answer: Yes (the owner's answer in chat, Nov 27, 2026).
+
+---
+
+## Review amendment (round 10, drop the token test and release 0.3.1)
+
+**Source:** the owner's decisions in chat on Dec 29, 2026: the GitHub App token test is not to be run, and 0.3.1 goes ahead. Not a review finding.
+**Amendment approved by:** Michael Hay on Dec 29, 2026
+**Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is. The `coder` does not start CP13 before you have signed it.
+
+**Abandoned (not done, not to be started; their text above stays as history):**
+
+| Task                         | What it was                                                 | Why it is dropped                                                        |
+| ---------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------ |
+| 32                           | Read GitHub's App and token documentation                   | Served Task 33 only                                                      |
+| 33, sub-step 3 (old Task 35) | Mint a token and see it refused after an hour               | The owner's decision                                                     |
+| 36                           | Teach the scan to flag private keys and installation tokens | Planned for the token test; the secret-rule work moves to INT-32 (draft) |
+| 37                           | Record the App facts in the datasets README                 | No token fact to record                                                  |
+| 77                           | Point guide Steps 6 to 8 at Task 33; guide wording nits     | Replaced by Task 78; nits F34 to F36 and F38 to F41 are deferred         |
+
+Sub-steps 1 and 2 of Task 33 were carried out: the owner reported in chat that the App was created (under a fallback name) and installed on three repositories. They are not confirmed against Task 33's acceptance. Keeping or deleting the App and its key is the owner's choice and is outside this repository. INT-7 stays accepted; only this thin slice of it is dropped.
+
+### CP13: Release 0.3.1 (replaces CP12)
+
+One pull request, branch `claude/release-0-3-1`. Tasks 78 and 38 only.
+
+- [ ] **Task 78: Say in the setup guide that the token step is not run.** Edit only `docs/megaroast-setup.md`: directly under the Step 8 list item, add one indented line: "Not run: dropped on Dec 29, 2026 (Phase 4 plan, round 10)."
+  - **Files:** `docs/megaroast-setup.md` (MODIFY).
+  - **Acceptance:** `grep -c "Not run: dropped on Dec 29, 2026" docs/megaroast-setup.md` prints `1`; `git diff --numstat docs/megaroast-setup.md` shows only added lines.
+  - **Todo:** [ ]
+- [ ] **Task 38: Release 0.3.1 (sub-steps 1 to 3).** As written in round 9, except that it does not wait on Tasks 32 to 37 or 77.
+  - **Todo:** [ ] sub-step 1 (coder: bump), [ ] sub-step 2 (coder: refresh this install, separate commit), [ ] sub-step 3 (owner: tag `v0.3.1` after merge).
+
+**Verification (CP13):** `cd server && ../.venv/bin/python -m pytest -q` passes; `python3 bundles/base/tools/build.py --check` prints `lint ok`; `.venv/bin/python -m pytest bundles/base/tests -q` passes; counts written down. `cat bundles/base/VERSION` prints `0.3.1` and `.manifold/manifest.json` reads `"version": "0.3.1"`. `git diff --stat origin/main` lists only `docs/megaroast-setup.md`, `bundles/base/VERSION`, `.manifold/manifest.json` and this plan (and any file `install.py --status` requires, named in the note).
+
+**Open questions:**
+
+1. Release 0.3.1 without the lighter process (INT-28)? What: the bundle on `main` carries the INT-27 changes; no INT-28 change was found in it. Why: INT-28's owner answer was "the next release after acceptance". Consequence: yes moves INT-28 to 0.4.0; no holds 0.3.1 until INT-28 is planned and built. Recommendation and default: yes.
+   Answer: yes
+2. Carry the owner's acceptance of Task 74 and the CP4 **Verification** to this pull request's one tick (round 9, Open question 4)? Recommendation and default: yes.
+   Answer: yes
