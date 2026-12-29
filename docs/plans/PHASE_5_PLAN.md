@@ -90,6 +90,10 @@ All seven are answered and the tasks follow the answers. Each answer quotes the 
    Answer: "Yes, confirm a table": an agent proposes, the owner confirms before any file changes (the owner, in chat, Dec 29, 2026).
 7. **Build this before the lighter process (INT-28) and the friction intent (INT-29)?** Why: the 0.4.0 working map lists those two first, and all three edit the same files. Recommendation: this first, as you named it first; INT-28 is then planned on top of it.
    Answer: "This first": INT-30 before INT-28 and INT-29 (the owner, in chat, Dec 29, 2026).
+8. **Should a finished intent be flagged when an older plan of it has no state line and still has unticked tasks?** Asked after checkpoint 2. Problem (c) of Task 10 covers only a plan whose state is `draft`, `accepted` or `in progress`.
+   Answer: "Flag it": `--list` reports it as a problem, with a small change in `list_report` and one test (the owner, in chat, Dec 29, 2026). Tasks 25 and 26, in checkpoint 3.
+9. **May the how-to guide mention the list command?** Asked after checkpoint 2.
+   Answer: "Add the sentence": one sentence in `bundles/base/HOWTO.md`, in checkpoint 4 (the owner, in chat, Dec 29, 2026). Task 27.
 
 ## Prerequisites
 
@@ -303,7 +307,33 @@ Note: new usage in both files; "does not read intent files" is now said of the k
 
 ---
 
+### Task 25 — Flag an implemented intent whose plan has no state line and open tasks
+
+Added after CP2 from open question 8: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/scripts/phase_status.py`
+**Action:** MODIFY
+**Change:** In `list_report`, keep each plan's open-task count (`still_open`) with its path and state in `plans_of`. In the loop over implemented intents, when a plan's state is `NOT_RECORDED` and its count is above 0, add a problem on the intent: `implemented, but its plan <path> has no state line and <n> task(s) still [ ] or [~]`. A plan with no state line and no open task is not a problem. Problem (c) for `draft`, `accepted` and `in progress` plans stays as it is, and a `closed` intent is not checked.
+**Acceptance:** covered by Task 26.
+**Todo:** [ ]
+
+---
+
+### Task 26 — Test the flag for a plan with no state line
+
+Added after CP2 from open question 8: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/tests/test_phase_status.py`
+**Action:** MODIFY
+**Change:** Add one test, `test_an_implemented_intent_with_a_plan_that_has_no_state_line_and_open_tasks`: an `implemented` intent with "delivered by", one plan naming it on its **Source intent** line with no **Status** line and one `[ ]` task, and a second such plan with all tasks `[x]`. `--list` reports exactly one problem, for the first plan. Existing cases stay unchanged.
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_phase_status.py -q` passes; `python3 bundles/base/scripts/phase_status.py --list --root .` exits 0.
+**Todo:** [ ]
+
+---
+
 **Verification:** `bt` passes, with counts, and the coder reports the new refused cases by name.
+
+**Verification of Tasks 25 and 26:** the coder reports the new test by name with its result.
 
 ### CP4 — The agents follow the rules
 
@@ -353,6 +383,18 @@ Note: new usage in both files; "does not read intent files" is now said of the k
 **Action:** MODIFY
 **Change:** Change the old-name strings in: `test_reviewer_is_read_only_and_never_approves`, `test_planner_groups_tasks_into_checkpoints_and_amends_a_plan_from_a_review`, `COORDINATOR_DUTIES["runs the loop in the written order"]`, `CYCLE_STEPS` and `test_int25_reviewer_checks_a_test_plan_for_reflection_inside_the_tests_pass_and_never_approves_it`. Add `test_agents_follow_the_artifact_lifecycle` over both formats: the planner's ref check and owner-only abandon; the coder's stop on `abandoned` and `superseded` and its `in progress`; the coordinator's `implemented` and "Delivered by"; the test agents' stop. Record each changed assertion in the note; stop and ask for any other failure.
 **Acceptance:** `bt` passes.
+**Todo:** [ ]
+
+---
+
+### Task 27 — Name the list command in the how-to guide
+
+Added after CP2 from open question 9: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/HOWTO.md`
+**Action:** MODIFY
+**Change:** At the end of item 6 under `## How to start`, add this one sentence: "To see the state of every intent and plan on the current branch, run `/phase-status --list`, or ask the agent to run `python3 .manifold/phase_status.py --list`." Change nothing else; `docs/process/HOWTO.md` is refreshed by Task 21.
+**Acceptance:** `grep -c 'phase_status.py --list' bundles/base/HOWTO.md` prints `1`; `bt -k howto` passes.
 **Todo:** [ ]
 
 ---
