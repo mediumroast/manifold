@@ -1,15 +1,16 @@
-# REVIEW_PLAN_<N>.md
+# INT-<n>_REVIEW.md
 <!--
   Template for the reviewer agent.
-  Copy this file to docs/plans/REVIEW_PLAN_<N>.md (the same <N> as the plan), fill it in, and delete
-  these comments. It is the only file the reviewer writes. A re-review updates this same file in place:
+  Copy this file to docs/plans/INT-<n>_REVIEW.md (the same key as the plan), fill it in, and delete
+  these comments. The older form `REVIEW_PLAN_<N>.md`, for a plan `PHASE_<N>_PLAN.md`, stays valid;
+  all names are in `docs/process/ARTIFACT_LIFECYCLE.md`. It is the only file the reviewer writes. A re-review updates this same file in place:
   raise the Revision number, add a row to the revision log, and change the State of each earlier
   finding with its evidence; new findings get the next ids. Never delete an earlier finding.
   The reviewer does not approve or block a change and never fills in an approval line.
   Keep it short: link to files and lines instead of copying them.
 -->
 
-**Phase:** <!-- PHASE_<N>_PLAN.md and the checkpoint reviewed, or "whole plan" -->
+**Phase:** <!-- INT-<n>_PLAN.md and the checkpoint reviewed, or "whole plan" -->
 **Intent:** <!-- INT-<n> and its path, or "none" -->
 **Commit reviewed:** <!-- full commit hash and branch -->
 **Plan version:** <!-- the plan's last commit hash, or its Approved by line and any Amendment approved by line -->

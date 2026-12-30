@@ -3,23 +3,24 @@
 
 Installed by the Manifold base bundle. Invoke an agent by asking for it by name (in Claude Code, `@agent-<name>` also works) or pick it from your tool's agent list.
 
-- **planner**: Turns an intent, request, issue or bug report into a prescriptive, sequenced implementation plan saved in docs/plans/ as PHASE_<N>_PLAN.md.
+- **planner**: Turns an intent, request, issue or bug report into a prescriptive, sequenced implementation plan saved in docs/plans/ as INT-<n>_PLAN.md (PLAN_<slug>.md when there is no intent).
 - **coder**: Implements a plan from docs/plans/ one task at a time, verifying each step and recording evidence as it goes.
 - **bug-coder**: Triages and fixes bugs by finding the root cause first.
 - **reviewer**: Reviews a change (a diff, branch or pull request) against the approved plan, the intent it came from and the review policy, and reports findings by pass and severity.
 - **test-planner**: Writes a test plan with every manual and automated quality gate.
-- **test-coder**: Implements the automated cases (A<N>) of a PHASE_<N>_TEST_PLAN.md as test code, one case at a time, checking each off as it is written and verified.
+- **test-coder**: Implements the automated cases (A<N>) of a test plan (INT-<n>_TEST_PLAN.md) as test code, one case at a time, checking each off as it is written and verified.
 - **coordinator**: Runs the review-to-repair cycle for a change by starting the other agents with named inputs, relays their results, stops where a human must decide, and checks the ready conditions of the pull request.
 
 ## Plans and templates
 
 - Intents (what and why, with scenario seeds) follow `docs/templates/INTENT_TEMPLATE.md`.
-- Plans live in `docs/plans/PHASE_<N>_PLAN.md`. Start from `docs/templates/PHASE_PLAN_TEMPLATE.md`; the coder records its completion summary in the plan.
+- Plans live in `docs/plans/INT-<n>_PLAN.md` (`PLAN_<slug>.md` with no intent; older `PHASE_<N>_PLAN.md` files stay valid). Start from `docs/templates/PHASE_PLAN_TEMPLATE.md`; the coder records its completion summary in the plan.
 - Review: the passes and severity defaults are built into the `reviewer`; `REVIEW.md` (from `docs/templates/REVIEW_TEMPLATE.md`) is optional and adds repository-specific passes or exclusions; who approves is stated in the `Review process` section below.
-- Each review leaves `docs/plans/REVIEW_PLAN_<N>.md`, written from `docs/templates/REVIEW_PLAN_TEMPLATE.md`.
+- Each review leaves `docs/plans/INT-<n>_REVIEW.md` (`REVIEW_<slug>.md` for a plan with no intent; older `REVIEW_PLAN_<N>.md` files stay valid), written from `docs/templates/REVIEW_PLAN_TEMPLATE.md`.
 - Pull requests follow `docs/templates/PULL_REQUEST_TEMPLATE.md`; only a human moves a pull request out of draft.
 - The review-to-repair loop (who does each step, how it ends, the ready check) is written in `docs/process/REVIEW_CYCLE.md`; `docs/process/HOWTO.md` is the guide to the whole cycle.
 - Test plans follow `docs/templates/PHASE_TEST_PLAN_TEMPLATE.md`.
+- File names and states of intents and plans, and how work is ended, are in `docs/process/ARTIFACT_LIFECYCLE.md`.
 - Manual walkthrough notes (`WT_<NNN>_<slug>.md`) follow `docs/templates/WT_TEMPLATE.md`; deferred feature gaps go to `FEATURE_GAPS.md`.
 - Rule breaches by agents are recorded from `docs/templates/AGENT_FAILURES_TEMPLATE.md` by the procedure in `docs/process/BREACH_PROCEDURE.md`.
 

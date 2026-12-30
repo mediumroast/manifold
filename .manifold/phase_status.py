@@ -1,19 +1,29 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Mediumroast, Inc.
-"""Print what is still open in one phase. Read-only, standard library only.
+"""Print what is still open in one plan, or the state of every intent and plan. Read-only, standard library only.
 
-    python3 .manifold/phase_status.py <N> [--root <repository>] [--pr-body <file>]
+    python3 .manifold/phase_status.py <key> [--root <repository>] [--pr-body <file>]
+    python3 .manifold/phase_status.py --list [--root <repository>]
 
-Reads docs/plans/PHASE_<N>_PLAN.md (required), PHASE_<N>_TEST_PLAN.md and
-REVIEW_PLAN_<N>.md (both optional) under the root (default: the current
-directory). It opens files for reading only and writes nothing. The output is
-sorted and is the same on every run over the same files.
+A key names one plan in docs/plans/ under the root (default: the current
+directory), with its optional test plan and review:
+
+    <N>                PHASE_<N>_PLAN.md, PHASE_<N>_TEST_PLAN.md, REVIEW_PLAN_<N>.md
+    INT-<n>            INT-<n>_PLAN.md, INT-<n>_TEST_PLAN.md, INT-<n>_REVIEW.md
+    INT-<n>_<suffix>   INT-<n>_PLAN_<suffix>.md, INT-<n>_TEST_PLAN_<suffix>.md, INT-<n>_REVIEW_<suffix>.md
+    PLAN_<slug>        PLAN_<slug>.md, TEST_PLAN_<slug>.md, REVIEW_<slug>.md
+
+--list shows every intent/INT-*.md and every plan file on the current branch with
+its state, then the problems found in those states and links. It opens files for
+reading only and writes nothing. The output is sorted and is the same on every
+run over the same files.
 
 Exit codes: 0 printed, 2 bad argument or missing plan.
 """
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -33,6 +43,23 @@ HUMAN_LABELS = frozenset({"Approved by", "Amendment approved by", "Confirmed by"
 # A line's start: optional quote, table and list markers, then the label (asterisks around it allowed), then a colon, a table border or a space.
 MARKER_RE = re.compile(r"^[\s>|]*(?:(?:[-*]|[0-9]+\.)\s+)?[\s>|]*")
 LABEL_RE = re.compile(r"^\**\s*(%s)\**\s*(?::|\||\s|$)" % "|".join(re.escape(x) for x in sorted(HUMAN_LABELS, key=len, reverse=True)))
+
+# Names, states and fields: docs/process/ARTIFACT_LIFECYCLE.md is their one home.
+NAME = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+KEY_RE = re.compile(r"(?:(?P<phase>[0-9]+)|INT-(?P<intent>[0-9]+)(?:_(?P<suffix>%s))?|PLAN_(?P<slug>%s))" % (NAME, NAME))
+PLAN_FILE_RE = re.compile(r"(?:PHASE_(?P<phase>[0-9]+)_PLAN|INT-(?P<intent>[0-9]+)_PLAN(?:_(?P<suffix>%s))?|PLAN_(?P<slug>%s))\.md"
+                          % (NAME, NAME))
+INTENT_FILE_RE = re.compile(r"INT-([0-9]+)(?![0-9]).*\.md")
+STATES = ("draft", "accepted", "in progress", "implemented", "abandoned", "superseded")
+STOPPED = ("abandoned", "superseded")
+NOT_RECORDED = "not recorded"
+FIELDS = {"state": "Status", "status_by": "Status by", "delivered_by": "Delivered by", "replaces": "Replaces",
+          "replaced_by": "Replaced by", "built": "Built", "left_to_clean_up": "Left to clean up"}
+PLAN_FIELD_RE = re.compile(r"^\*\*(%s):\*\*(.*)$" % "|".join(FIELDS.values()))
+FRONT_FIELD_RE = re.compile(r"^([a-z_]+):(.*)$")
+SOURCE_INTENT_RE = re.compile(r"^\*\*Source intents?:\*\*(.*)$")
+DROPPED_RE = re.compile(r"^\s*\*\*Todo:\*\*\s*\[-\]")
+MD_LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
 
 
 def blank_comments(text: str) -> str:
@@ -92,18 +119,96 @@ def approvals(lines, rel):
     return rows
 
 
-def open_tasks(lines):
-    """(line, marker, title) for each task whose Todo is [ ] or [~]."""
-    title, rows = "(before the first task)", []
+def tasks(lines):
+    """(line number, title of the task above, line) for every line, so a Todo line can be matched to its task."""
+    title = "(before the first task)"
     for number, line in enumerate(lines, 1):
         m = TASK_RE.match(line)
         if m:
             title = m.group(1).strip()
             continue
+        yield number, title, line
+
+
+def open_tasks(lines):
+    """(line, marker, title) for each task whose Todo is [ ] or [~]."""
+    rows = []
+    for number, title, line in tasks(lines):
         m = TODO_RE.match(line)
         if m and m.group(1) in (" ", "~"):
             rows.append((number, "[ ]" if m.group(1) == " " else "[~]", title))
     return rows
+
+
+def dropped_tasks(lines):
+    """(line, title) for each task whose Todo is [-]."""
+    return [(number, title) for number, title, line in tasks(lines) if DROPPED_RE.match(line)]
+
+
+def header(lines):
+    """The lines before the first '## ' heading."""
+    for index, line in enumerate(lines):
+        if line.startswith("## "):
+            return lines[:index]
+    return lines
+
+
+def field_value(value: str) -> str:
+    """The value of a state field; empty for nothing, a template placeholder or an unreplaced slug."""
+    value = value.strip()
+    if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'":
+        value = value[1:-1].strip()
+    placeholder = value.startswith("<") and value.endswith(">") and "://" not in value
+    return "" if placeholder or SLUG_RE.search(value) else value
+
+
+def read_state(lines, is_intent: bool):
+    """The fields of an intent (frontmatter) or a plan (header lines) as a dict; a field not found is ''.
+
+    'state' is 'not recorded' when there is none. A plan that says draft and has a filled Approved by is accepted.
+    """
+    found = dict.fromkeys(FIELDS, "")
+    if is_intent:
+        if lines and lines[0].lstrip("\ufeff").strip() == "---":
+            for line in lines[1:]:
+                if line.strip() == "---":
+                    break
+                m = FRONT_FIELD_RE.match(line)
+                if not m:
+                    continue
+                key, value = "state" if m.group(1) == "status" else m.group(1), m.group(2)
+                if key == "state":  # only here is ' #' read as a YAML comment: elsewhere it may be a pull request number
+                    value = re.sub(r"\s+#.*$", "", value)
+                if key in found:
+                    found[key] = field_value(value)
+    else:
+        labels = {label: key for key, label in FIELDS.items()}
+        for line in header(lines):
+            m = PLAN_FIELD_RE.match(line)
+            if m:
+                found[labels[m.group(1)]] = field_value(m.group(2))
+    found["state"] = " ".join(found["state"].lower().split()) or NOT_RECORDED
+    if not is_intent and found["state"] == "draft":
+        if any(label == "Approved by" and filled for _, label, filled in approvals(header(lines), "")):
+            found["state"] = "accepted"
+    return found
+
+
+def files_for(key):
+    """(plan, test plan, review) paths for a key (see the module docstring), or None if it is not a key."""
+    m = KEY_RE.fullmatch(str(key))
+    if not m:
+        return None
+    if m.group("phase"):
+        number = int(m.group("phase"))
+        names = ("PHASE_%d_PLAN" % number, "PHASE_%d_TEST_PLAN" % number, "REVIEW_PLAN_%d" % number)
+    elif m.group("intent"):
+        intent, suffix = "INT-" + m.group("intent"), "_" + m.group("suffix") if m.group("suffix") else ""
+        names = (intent + "_PLAN" + suffix, intent + "_TEST_PLAN" + suffix, intent + "_REVIEW" + suffix)
+    else:
+        slug = m.group("slug")
+        names = ("PLAN_" + slug, "TEST_PLAN_" + slug, "REVIEW_" + slug)
+    return tuple("docs/plans/%s.md" % name for name in names)
 
 
 def checklist_open(lines):
@@ -147,18 +252,21 @@ def review_state(lines):
     return revision, open_ids, unknown
 
 
-def report(number: int, root: Path, pr_body: Path | None = None):
+def report(key, root: Path, pr_body: Path | None = None):
     """Return (lines of output, error message or None). pr_body is a saved copy of the pull request description."""
-    plan_rel = "docs/plans/PHASE_%d_PLAN.md" % number
-    test_rel = "docs/plans/PHASE_%d_TEST_PLAN.md" % number
-    review_rel = "docs/plans/REVIEW_PLAN_%d.md" % number
+    paths = files_for(key)
+    if paths is None:
+        return [], "phase_status: not a phase number, INT-<n> or PLAN_<slug>: %s" % key
+    plan_rel, test_rel, review_rel = paths
     plan_path = root / plan_rel
     if not plan_path.is_file():
         return [], "phase_status: %s not found under %s" % (plan_rel, root)
-    out = ["Phase %d status" % number, ""]
+    plan = read_lines(plan_path)
+    state = read_state(plan, False)["state"]
+    title = "Phase %d" % int(str(key)) if str(key).isdigit() else str(key)
+    out = ["%s status" % title, "Status: %s" % state, ""]
     reasons = []
 
-    plan = read_lines(plan_path)
     test_path, review_path = root / test_rel, root / review_rel
     test = read_lines(test_path) if test_path.is_file() else None
     review = read_lines(review_path) if review_path.is_file() else None
@@ -202,6 +310,9 @@ def report(number: int, root: Path, pr_body: Path | None = None):
     out += ["  %s:%d %s" % row for row in sorted(unticked)]
     out.append("Blocked tasks ([~]): %d" % len(blocked))
     out += ["  %s:%d %s" % row for row in sorted(blocked)]
+    dropped = [(rel, line, title) for rel, lines in sources for line, title in dropped_tasks(lines)]
+    out.append("Dropped tasks ([-]): %d" % len(dropped))
+    out += ["  %s:%d %s" % row for row in sorted(dropped)]
     out.append("")
     if unticked:
         reasons.append("%d unticked task(s)" % len(unticked))
@@ -228,13 +339,148 @@ def report(number: int, root: Path, pr_body: Path | None = None):
         out.append("  A decision to defer or reject a finding is recorded in the pull request, not in this file.")
     out.append("")
 
-    if reasons:
+    if state in STOPPED:
+        out.append("Level: not applicable (plan %s); do not start its tasks" % state)
+    elif reasons:
         out.append("Level: below mergeable (%s)" % "; ".join(reasons))
     else:
         out.append("Level: the files support mergeable")
     out.append("  CI of the exact commit and the human tick: cannot tell from files (they live in the pull request)")
     out.append("  releasable and done: cannot tell from files (the merge, the version and the closure are not in them)")
     return out, None
+
+
+def link_targets(value: str, source: str, root: Path):
+    """The repository paths named by a Replaces or Replaced by value of the file at `source` (repository-relative).
+
+    A value holds one path or several separated by commas, as plain text, in backticks or as Markdown links.
+    A plain path is read from the repository root, or else from the folder of the file that names it.
+    """
+    found = MD_LINK_RE.findall(value)
+    items = found or [x.strip(" `\"'") for x in value.strip("[]").split(",")]
+    targets = []
+    for item in items:
+        item = item.split("#", 1)[0]
+        if not item:
+            continue
+        beside = os.path.normpath(os.path.join(os.path.dirname(source), item))
+        direct = os.path.normpath(item)
+        if found or (not (root / direct).is_file() and (root / beside).is_file()):
+            direct = beside
+        targets.append(Path(direct).as_posix())
+    return targets
+
+
+def inside(rel: str) -> bool:
+    return not os.path.isabs(rel) and rel.split("/", 1)[0] != ".."
+
+
+def intent_files(root: Path):
+    """(number, repository path) for each intent, in number order."""
+    rows = []
+    for path in (root / "intent").glob("INT-*.md"):
+        m = INTENT_FILE_RE.fullmatch(path.name)
+        if m and path.is_file():
+            rows.append((int(m.group(1)), "intent/" + path.name))
+    return sorted(rows)
+
+
+def plan_files(root: Path):
+    """(sort key, key, repository path, intent number in the name or None) for each plan file of any form."""
+    rows = []
+    for path in (root / "docs" / "plans").glob("*.md"):
+        m = PLAN_FILE_RE.fullmatch(path.name)
+        if not m or not path.is_file():
+            continue
+        intent = None
+        if m.group("phase"):
+            key, order = m.group("phase"), (0, int(m.group("phase")), "")
+        elif m.group("intent"):
+            intent, suffix = int(m.group("intent")), m.group("suffix") or ""
+            key, order = "INT-%s%s" % (m.group("intent"), "_" + suffix if suffix else ""), (1, intent, suffix)
+        else:
+            key, order = "PLAN_" + m.group("slug"), (2, 0, m.group("slug"))
+        rows.append((order, key, "docs/plans/" + path.name, intent))
+    return sorted(rows)
+
+
+def list_report(root: Path):
+    """The lines of --list: every intent, every plan, then what is wrong with their states and links."""
+    docs, problems, plans_of = {}, [], {}
+    intents, plans = [], []
+
+    for number, rel in intent_files(root):
+        docs[rel] = read_state(read_lines(root / rel), True)
+        intents.append((number, "INT-%d" % number, rel, docs[rel]["state"]))
+
+    for _, key, rel, named in plan_files(root):
+        lines = read_lines(root / rel)
+        docs[rel] = read_state(lines, False)
+        state = docs[rel]["state"]
+        covered = {named} if named is not None else set()
+        for line in header(lines):  # an older plan names its intents only in its Source intent line
+            m = SOURCE_INTENT_RE.match(line)
+            if m:
+                covered |= {int(n) for n in re.findall(r"\bINT-([0-9]+)", m.group(1))}
+        still_open = len(open_tasks(lines))
+        for number in covered:
+            plans_of.setdefault(number, []).append((rel, state, still_open))
+        shown = state
+        if state == "implemented" and still_open:
+            shown = "implemented, NOT COMPLETE (%d open)" % still_open
+            problems.append((rel, "implemented, but %d task(s) are still [ ] or [~]" % still_open))
+        plans.append((key, rel, shown))
+
+    for rel, fields in docs.items():
+        state = fields["state"]
+        known = STATES + (NOT_RECORDED,) + (("closed",) if rel.startswith("intent/") else ())
+        if state not in known:
+            problems.append((rel, "unknown state: %s" % state))
+        if state == "implemented" and not fields["delivered_by"]:
+            problems.append((rel, "implemented, but nothing says what delivered it"))
+        if state == "superseded" and not fields["replaced_by"]:
+            problems.append((rel, "superseded, but nothing says what replaced it"))
+        if state == "abandoned":
+            missing = [FIELDS[k] for k in ("status_by", "built", "left_to_clean_up") if not fields[k]]
+            if missing:
+                problems.append((rel, "abandoned, but missing: %s" % ", ".join(missing)))
+        for here, there in (("replaces", "replaced_by"), ("replaced_by", "replaces")):
+            for target in link_targets(fields[here], rel, root):
+                path = root / target
+                if not inside(target) or not path.is_file():
+                    problems.append((rel, "%s names a missing file: %s" % (FIELDS[here], target)))
+                    continue
+                other = docs.get(target) or read_state(read_lines(path), target.startswith("intent/"))
+                if rel not in link_targets(other[there], target, root):
+                    problems.append((rel, "%s names %s, which has no %s link back" % (FIELDS[here], target, FIELDS[there])))
+
+    for number, _, rel, state in intents:
+        if state == "implemented":
+            for plan_rel, plan_state, count in plans_of.get(number, []):
+                if plan_state in ("draft", "accepted", "in progress"):
+                    problems.append((rel, "implemented, but its plan %s is %s" % (plan_rel, plan_state)))
+                elif plan_state == "implemented" and count:
+                    problems.append((rel, "implemented, but its plan %s has %d task(s) still [ ] or [~]"
+                                     % (plan_rel, count)))
+                elif plan_state == NOT_RECORDED and count:  # an older plan: no state line, work visibly left
+                    problems.append((rel, "implemented, but its plan %s has no state line and %d task(s) still [ ] or [~]"
+                                     % (plan_rel, count)))
+
+    def row(key, state, rel):
+        parts = ["  %s %s %s" % (key, state, rel)]
+        for field, label in (("delivered_by", "delivered by"), ("replaced_by", "replaced by")):
+            if docs[rel][field]:
+                parts.append("%s %s" % (label, docs[rel][field]))
+        return " ".join(parts)
+
+    out = ["Intents"]
+    out += [row(key, state, rel) for _, key, rel, state in intents] or ["  none"]
+    out += ["", "Plans"]
+    out += [row(key, state, rel) for key, rel, state in plans] or ["  none"]
+    out.append("")
+    if not problems:
+        return out + ["Problems: none"]
+    return out + ["Problems"] + ["  %s: %s" % problem for problem in sorted(problems)]
 
 
 def main(argv=None) -> int:
@@ -255,10 +501,14 @@ def main(argv=None) -> int:
             return 2
         pr_body = Path(args[i + 1])
         del args[i:i + 2]
-    if len(args) != 1 or not re.fullmatch(r"[0-9]+", args[0]):
-        print("usage: phase_status.py <phase number> [--root <repository>] [--pr-body <file>]", file=sys.stderr)
+    if args == ["--list"] and pr_body is None:
+        print("\n".join(list_report(root)))
+        return 0
+    if len(args) != 1 or files_for(args[0]) is None:
+        print("usage: phase_status.py <phase number | INT-<n> | PLAN_<slug>> [--root <repository>] [--pr-body <file>]\n"
+              "       phase_status.py --list [--root <repository>]", file=sys.stderr)
         return 2
-    lines, error = report(int(args[0]), root, pr_body)
+    lines, error = report(args[0], root, pr_body)
     if error:
         print(error, file=sys.stderr)
         return 2

@@ -1304,8 +1304,21 @@ def test_plan_template_carries_intent_concerns_and_cross_repository_lines():
     # T24 (INT-21): checkpoints, the amendment skeleton and the two completion-summary lines
     for needle in ("### CP1", "**Verification:**", "a plan without checkpoints is one checkpoint",
                    "## Review amendment (round <n>)", "**Amendment approved by:**", "**Source:**",
-                   "REVIEW_PLAN_<N>.md F<id>", "Rule exceptions", "Gates run"):
+                   "<review file> F<id>", "Rule exceptions", "Gates run"):
         assert needle in t, needle
+
+
+def test_templates_carry_the_state_fields_and_new_names():
+    """INT-30: the plan and intent templates carry the states; the other templates use the new names."""
+    plan = (ROOT / "templates" / "PHASE_PLAN_TEMPLATE.md").read_text()
+    for needle in ("**Status:** draft", "[-]", "INT-<n>_PLAN"):
+        assert needle in plan, needle
+    intent = (ROOT / "templates" / "INTENT_TEMPLATE.md").read_text()
+    for needle in ("delivered_by", "in progress", "implemented", "abandoned", "superseded"):
+        assert needle in intent, needle
+    for name, needle in (("PHASE_TEST_PLAN_TEMPLATE.md", "INT-<n>_TEST_PLAN.md"), ("REVIEW_PLAN_TEMPLATE.md", "INT-<n>_REVIEW.md"),
+                         ("PULL_REQUEST_TEMPLATE.md", "INT-<n>_REVIEW.md"), ("WT_TEMPLATE.md", "INT-<n>_PLAN.md")):
+        assert needle in (ROOT / "templates" / name).read_text(), name
 
 
 def test_plan_template_puts_checkpoints_under_tasks_and_the_amendment_after_the_checklist():
@@ -1335,7 +1348,7 @@ def test_reviewer_is_read_only_and_never_approves():
     assert "must not review its own change" in t
     assert "you do **not approve or block** anything" in t
     assert "REVIEW.md" in t
-    assert "You edit only `docs/plans/REVIEW_PLAN_<N>.md`" in t
+    assert "You edit only `docs/plans/INT-<n>_REVIEW.md`" in t
     assert "never edit code or the plan" in t
     assert "Read-only, by role" not in t
 
@@ -1476,7 +1489,7 @@ def test_review_template_is_the_optional_policy_and_has_no_human_threshold():
 def test_review_plan_template_has_every_section_of_the_review_document():
     """T19 (INT-21 S1, S6): the per-phase review document; a re-review revises it in place."""
     t = (ROOT / "templates" / "REVIEW_PLAN_TEMPLATE.md").read_text()
-    for needle in ("# REVIEW_PLAN_<N>.md", "**Phase:**", "**Intent:**", "**Commit reviewed:**", "**Plan version:**",
+    for needle in ("# INT-<n>_REVIEW.md", "**Phase:**", "**Intent:**", "**Commit reviewed:**", "**Plan version:**",
                    "**Policy used:**", "**Revision:**", "## Revision log", "## Counts by severity", "## Findings",
                    "### Bugs", "### Security", "### Compliance", "### Tests", "### Context files",
                    "**State:**", "`open`", "`repaired`", "`deferred`", "`rejected`",
@@ -1663,7 +1676,7 @@ def test_planner_groups_tasks_into_checkpoints_and_amends_a_plan_from_a_review()
         assert "no task outside a checkpoint" in out and "dependency order" in out
         assert "## Amending a plan from a review" in out
         assert "REVIEW_PLAN_<N>.md" in out and "## Review amendment (round <n>)" in out
-        assert "**Source:**" in out and "`REVIEW_PLAN_<N>.md F<id>`" in out
+        assert "**Source:**" in out and "`<review file> F<id>`" in out
         assert "one task per Important finding" in out
         assert "deferred and rejected" in out and "open questions" in out
         assert "completed tasks" in out and "original acceptance lines" in out
@@ -1747,7 +1760,7 @@ def test_models_page_ships_in_the_zip(tmp_path):
 
 # The one-line sequence of docs/process/REVIEW_CYCLE.md: each step name must be in the document and in the
 # reviewer and the coordinator (T33), in both flavors.
-CYCLE_STEPS = ("review", "REVIEW_PLAN_<N>.md", "planner amendment", "human approval", "repair checkpoint", "re-review")
+CYCLE_STEPS = ("review", "INT-<n>_REVIEW.md", "planner amendment", "human approval", "repair checkpoint", "re-review")
 
 
 def _review_cycle():
@@ -2018,7 +2031,7 @@ def test_t33_coordinator_is_one_source_for_both_flavors_and_uses_no_role_referen
 
 # every duty of INT-22 (Proposed outcome items 1 to 8) and the owner's decisions, as phrases the agent must carry
 COORDINATOR_DUTIES = {
-    "runs the loop in the written order": ("review -> `docs/plans/REVIEW_PLAN_<N>.md` -> planner amendment -> human approval",
+    "runs the loop in the written order": ("review -> `docs/plans/INT-<n>_REVIEW.md` -> planner amendment -> human approval",
                                            "docs/process/REVIEW_CYCLE.md", "own session", "Amendment approved by"),
     "does no one's work": ("no code, no plan and no review", "do not commit unless asked"),
     "a human decides": ("never moves a PR out of draft", "never merges", "never accepts an intent",
@@ -2046,6 +2059,111 @@ def test_t33_coordinator_carries_every_intent_duty_and_the_owner_decisions(fmt):
             assert needle in out, (fmt, duty, needle)
     assert "REVIEW_PLAN_" in out and "Rule exceptions" in out
     assert out.index("## When you finish") < out.index("- **Rule exceptions:** `none` or each exception (command, file, reason).")
+
+
+@pytest.mark.parametrize("fmt", ["claude", "copilot"])
+def test_int30_coordinator_leaves_an_existing_delivered_by_line(fmt):
+    out = _coordinator(fmt)
+    for needle in ('already has a "Delivered by" line', "even an empty or placeholder one",
+                   "change only its status and report the existing line"):
+        assert needle in out, (fmt, needle)
+
+
+def test_agents_follow_the_artifact_lifecycle():
+    """INT-30: the planner checks every branch and leaves stopping to the owner; the coder and the test agents do not
+    start stopped work; only the coordinator writes implemented."""
+    needles = {
+        "planner": ("every local and remote branch", "**Status:** draft", "Write it only after the owner's explicit yes",
+                    "do not plan it without the owner's yes"),
+        "coder": ("If either is `abandoned` or `superseded`, start no task", "Never start a task marked `[-]`",
+                  "set the plan's **Status** and its intent's `status` to `in progress`",
+                  "You never set `implemented`"),
+        "coordinator": ("to `implemented` and add **Delivered by**", "none of its plans is still open",
+                        "do not mark anything", "phase_status.py --list"),
+        "test-planner": ("`abandoned` or `superseded`", "task marked `[-]`"),
+        "test-coder": ("`abandoned` or `superseded`, stop", "marked `[-]`"),
+        "reviewer": ("marked `implemented` with an open task", "no recorded owner decision",
+                     "contradiction between two live ones"),
+    }
+    for role, wanted in needles.items():
+        for out in _both_flavors(role):
+            for needle in wanted:
+                assert needle in out, (role, needle)
+
+
+def _lifecycle_section(heading):
+    """The text under one heading of process/ARTIFACT_LIFECYCLE.md, up to the next heading of that level or higher."""
+    level = heading.split(" ")[0]
+    after = _doc("process/ARTIFACT_LIFECYCLE.md").split("\n%s\n" % heading)[1]
+    return re.split(r"\n#{2,%d} " % len(level), after)[0]
+
+
+def test_int30_coder_moves_an_intent_to_in_progress_only_from_accepted():
+    for out in _both_flavors("coder"):
+        assert "only when it is `accepted` or already `in progress`" in out
+        assert "change nothing on the intent and report it" in out
+    assert "only when it is `accepted` or already `in progress`" in _lifecycle_section("## Who changes a state")
+
+
+def test_int30_coder_sets_a_plan_to_in_progress_only_from_an_unfinished_status():
+    needle = "only when its status line is missing, `draft`, `accepted` or `in progress`"
+    for out in _both_flavors("coder"):
+        assert needle in out
+        assert "leave the line and report it" in out
+    assert needle in _lifecycle_section("## Who changes a state")
+
+
+def test_int30_intent_is_implemented_only_when_every_other_plan_is_finished():
+    needle = "every other plan of the intent is `implemented`, `abandoned` or `superseded`"
+    for out in (_coordinator("claude"), _coordinator("copilot")):
+        assert needle in out and "counts as open" in out
+    assert needle in _lifecycle_section("### Implemented")
+
+
+def test_int30_lifecycle_keeps_an_existing_delivered_by_line():
+    section = _lifecycle_section("### Implemented")
+    for needle in ('already has a "Delivered by" line', "even an empty or placeholder one",
+                   "change only its status and report the existing line"):
+        assert needle in section, needle
+
+
+def test_int30_delivery_value_is_always_quoted():
+    needle = "Always put the `delivered_by` value in double quotes."
+    assert needle in _lifecycle_section("## Fields")
+    assert needle in _doc("templates/INTENT_TEMPLATE.md")
+    for out in (_coordinator("claude"), _coordinator("copilot")):
+        assert 'with `delivered_by: "<value>"`' in out
+
+
+def test_int30_intent_coverage_is_checked_and_the_owner_asked():
+    needles = ("Before you mark the intent, compare what its plans cover",
+               "in scope, out of scope, partial scope, and tasks marked `[-]`, dropped or deferred",
+               "tell the owner what is left uncovered or that you found nothing, and ask.",
+               "Mark it only after the owner's yes.")
+    steps = [_lifecycle_section("### Implemented")]
+    steps += [_coordinator(fmt).split("\n## Closing work\n")[1].split("\n## ")[0] for fmt in ("claude", "copilot")]
+    for text in steps:
+        (step,) = [x for x in text.splitlines() if x.startswith("3. ")]
+        for needle in needles:
+            assert needle in step, needle
+
+
+def test_int30_review_exception_is_narrow_wherever_it_is_stated():
+    cycle = _doc("process/REVIEW_CYCLE.md")
+    (bullet,) = [x for x in cycle.splitlines() if x.startswith("- **What stops a pull request")]
+    places = {
+        "cycle ready check": cycle.split("\n## The ready check\n")[1].split("\n## ")[0],
+        "cycle stop bullet": bullet,
+        "cycle light path": cycle.split("\n## Light path for text fixes\n")[1].split("\n## ")[0],
+        "howto step 11": re.split(r"\n##", _howto().split("\n### 11. The ready check\n")[1])[0],
+        "pull request template": _HTML_COMMENT_RE.sub("", _pr_template()).split("\n## Ready check\n")[1].split("\n## ")[0],
+    }
+    for fmt in ("claude", "copilot"):
+        places["coordinator " + fmt] = _coordinator(fmt).split("\n## Ready check\n")[1].split("\n## ")[0]
+    for place, text in places.items():
+        for needle in ("from `in progress` to `implemented`", '"delivered by" line', "nothing else"):
+            assert needle in text, (place, needle)
+        assert 'are status and "delivered by" lines' not in text, place
 
 
 def test_t33_coordinator_leaves_no_step_of_the_pull_request_to_an_agent():
@@ -2098,6 +2216,27 @@ def test_t34_howto_is_installed_in_every_profile_and_uninstalls_cleanly(bundle_d
     assert (repo / "docs/process/HOWTO.md").read_bytes() == (ROOT / "HOWTO.md").read_bytes()
     assert run(bundle_dir, repo, "--uninstall", "--apply")[0] == 0
     assert tree(repo) == []
+
+
+@pytest.mark.parametrize("profile", ["build", "quality", "single"])
+def test_artifact_lifecycle_is_installed_in_every_profile_and_uninstalls_cleanly(bundle_dir, repo, profile):
+    assert run(bundle_dir, repo, "--profile", profile, "--apply")[0] == 0
+    assert (repo / "docs/process/ARTIFACT_LIFECYCLE.md").read_bytes() == (ROOT / "process" / "ARTIFACT_LIFECYCLE.md").read_bytes()
+    assert run(bundle_dir, repo, "--uninstall", "--apply")[0] == 0
+    assert tree(repo) == []
+
+
+def test_artifact_lifecycle_names_every_state_and_name_form():
+    """INT-30: the one home of the names and states."""
+    t = _doc("process/ARTIFACT_LIFECYCLE.md")
+    states = t.split("\n## States\n")[1].split("\n## ")[0]
+    for state in ("draft", "accepted", "in progress", "implemented", "abandoned", "superseded", "closed"):
+        assert "`%s`" % state in states, state
+    names = t.split("\n## Names\n")[1].split("\n## ")[0]
+    for name in ("INT-<n>_PLAN.md", "INT-<n>_PLAN_<suffix>.md", "PLAN_<slug>.md", "PHASE_<N>_PLAN.md",
+                 "INT-<n>_TEST_PLAN.md", "INT-<n>_TEST_PLAN_<suffix>.md", "TEST_PLAN_<slug>.md", "PHASE_<N>_TEST_PLAN.md",
+                 "INT-<n>_REVIEW.md", "INT-<n>_REVIEW_<suffix>.md", "REVIEW_<slug>.md", "REVIEW_PLAN_<N>.md"):
+        assert "`%s`" % name in names, name
 
 
 def test_t34_lint_requires_the_howto(tmp_path):
@@ -2614,7 +2753,7 @@ def test_int25_reviewer_checks_a_test_plan_for_reflection_inside_the_tests_pass_
         section = out.split("## When the change includes a test plan")[1].split("\n## ")[0]
         for sign in ("no intent cited", "every automated case pre-ticked", "no gaps", "no questions", "a case with no source"):
             assert sign in section, sign
-        assert "**Tests**" in section and "PHASE_<N>_TEST_PLAN.md" in section
+        assert "**Tests**" in section and "INT-<n>_TEST_PLAN.md" in section
         assert "never approve the test plan" in section
         assert "no new pass" in section
 

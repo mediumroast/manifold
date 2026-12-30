@@ -1,6 +1,8 @@
 # PHASE_4_PLAN.md
 
 **Approved by:** Michael Hay on Nov 14, 2026
+**Status:** implemented
+**Delivered by:** #35 to #40 and #44 (v0.3.1)
 **Source intent:** INT-27 `intent/INT-27-clear-human-instructions-in-the-pr.md`, INT-2 `intent/INT-2-test-hardening-and-contracts.md`, INT-3 `intent/INT-3-test-data-sets.md` (all three `status: accepted`, `accepted_by: Michael Hay on Nov 14, 2026`; see "Intent review"). INT-7 `intent/INT-7-github-app.md` (`status: accepted`, `accepted_by: Michael Hay 2026-11-01`) is pulled in as a thin slice only, by the owner's decision on Nov 14, 2026 (Open question 15, option (b)); see "Intent review".
 
 ## Objective
@@ -458,7 +460,7 @@ INT-7 (applies to the thin slice): least privilege, each permission listed with 
 **Action:** MODIFY
 **Change:** Only after Task 14 and the owner's go-ahead: add a job `conformance` that starts the server as the `image` job does or in-process, runs the command recorded in Task 14, and is not added to the ruleset's required checks (that is a ruleset change, the owner's act). Pin action versions by commit as the file does. If the owner says no or Task 14 finds it cannot run offline, mark this task `[~]` with the reason and add the owner's answer.
 **Acceptance:** the job passes on the pull request; `git diff --stat` shows only `server.yml`; the required checks in `docs/process/BRANCH_RULES.md` are unchanged.
-**Todo:** [~]
+**Todo:** [-] dropped: the conformance suite cannot send a bearer token; deferral accepted by the owner on Nov 27, 2026 (the owner, in chat, Dec 29, 2026)
 
 > Note: blocked, `.github/workflows/server.yml` not changed. Reason: Task 14 found no documented way to give the conformance suite a bearer token, and this server answers 401 to every unauthenticated `/mcp` request, so the suite as documented would fail at the first request; the offline behavior and the Node version are also unverified. This also needs the owner's go-ahead, which has not been given. Owner's decision (chat, relayed by the coordinator): check the package, and do this task only if the suite can send a bearer token, otherwise stop. Result: it cannot (Task 14 note: no auth option in `server --help`, none in the package source or README), so `server.yml` is left unchanged and this task stays `[~]`. INT-2 S2 (conformance run) stays an open gap; the owner can decide later whether to wrap the server with a test-only header proxy or accept the gap. Recorded in INT-2 S2 ("Status of S2") and INT-19 Open questions on 2026-11-15; the owner decides the release rule there.
 
@@ -620,7 +622,7 @@ Every task that creates the App, installs it or touches its key or a token is th
 **Action:** none (read)
 **Change:** Read GitHub's documentation and record each fact with its source, or "unverified: confirm with <source>". Read already (Nov 14, 2026): (a) an organization owner, or a person the organization lets manage all its apps, registers an App under Organization settings, Developer settings, GitHub Apps, New GitHub App; the name must be unique across GitHub, not longer than 34 characters; "Where can this GitHub App be installed?" offers "Only on this account" (private) or "Any account"; each repository permission is Read-only, Read & write or No access (registering a GitHub App). (b) An installation access token is requested with `POST /app/installations/INSTALLATION_ID/access_tokens`, authenticated with a JWT as a Bearer token; it expires after one hour; the request can narrow it to listed repositories (at most 500) and to chosen permissions, never beyond the App's (generating an installation access token). Still to read: the JWT's claims and signing algorithm (the page refers to a separate guide; unverified: confirm with GitHub's guide on generating a JWT for a GitHub App); that Metadata read is always granted to an App and what it allows; whether the installation endpoint `GET /installation/repositories` needs only Metadata; how a lost private key is revoked and replaced; whether a private App can be transferred to another organization later.
 **Acceptance:** the note lists each fact above with its source or "unverified"; the permission list in Task 33 is justified by it.
-**Todo:** [ ]
+**Todo:** [-] deferred to INT-7: only served the token test, round 10 (the owner, in chat, Dec 29, 2026)
 
 ---
 
@@ -632,7 +634,7 @@ Every task that creates the App, installs it or touches its key or a token is th
 **Who:** the owner, by the settings page of the Megaroast organization (path in Task 32). The coder and every agent do not do this, and do not see the key.
 **Change:** The owner, following these steps: (1) New GitHub App; name `manifold`. GitHub refuses the name if it is taken (documentation: unique across GitHub); the owner states it is available, and records the outcome. If refused, the owner chooses a fallback name and says so in chat before anything else is built. (2) Installability: "Only on this account" (private). (3) No webhook (uncheck Active), no callback URL, no user authorization, no device flow (none is used by this slice). (4) Permissions, only these: **Metadata: Read-only**, needed by Task 34 (checking the installed repository list and visibility) and Task 35 (the verification call that lists the repositories the token can see). No other permission, in particular no Contents, Pull requests, Issues, Administration or Secrets: no Phase 4 task needs them (Open question 21). (5) Create the App, generate one private key, and save the file outside every repository (the path in `MANIFOLD_APP_KEY_FILE`). The key is never pasted into chat, a log, a pull request or any file in a repository.
 **Acceptance:** the owner confirms in chat (a) the App exists and is private, (b) the settings page's permission list shows Metadata read-only and nothing else, (c) the name is `manifold` or the chosen fallback, (d) the key file is outside every repository. No key, App secret or token appears in chat.
-**Todo:** [ ]
+**Todo:** [x] done on the owner's report, not checked against the acceptance line (the owner, in chat, Dec 29, 2026)
 
 ---
 
@@ -644,7 +646,7 @@ Every task that creates the App, installs it or touches its key or a token is th
 **Who:** the owner.
 **Change:** The owner installs the App on the Megaroast organization with "Only select repositories", choosing the fork, the standalone GUI and the example instance, and not the holdout QA repository (Concerns 8). No organization-owner approval step is expected because the owner owns the organization; if one appears, the owner records it.
 **Acceptance:** the owner confirms the installation's repository count is 3 and the holdout QA repository is not among them; the note records the count and "permissions: Metadata read-only". No names or IDs in the note until the owner supplies repository names (Open question 18); roles only, and never an App ID or installation ID.
-**Todo:** [ ]
+**Todo:** [x] done on the owner's report, not checked against the acceptance line (the owner, in chat, Dec 29, 2026)
 
 ---
 
@@ -656,7 +658,7 @@ Every task that creates the App, installs it or touches its key or a token is th
 **Who:** the owner, on their own machine. No agent runs, reads or sees it.
 **Change:** Using the key file named by `MANIFOLD_APP_KEY_FILE`, the owner signs a JWT as GitHub's guide describes (Task 32 reads it; how to sign it with the tools on the owner's machine is unverified), exchanges it at `POST /app/installations/INSTALLATION_ID/access_tokens` (documented, Task 32) asking for `permissions` limited to Metadata read, then makes one request with the token that lists the repositories the installation can see, and discards the token. The token is never written to a file, chat or log. After one hour the owner repeats the one request and observes the refusal (the documented expiry).
 **Acceptance:** the owner confirms in chat: the exchange succeeded, the listing shows 3 repositories, and the same token is refused after one hour (HTTP status only, no token). No script is added to the repository.
-**Todo:** [ ]
+**Todo:** [-] deferred to INT-7: the owner's decision not to mint or use a token, round 10 (the owner, in chat, Dec 29, 2026)
 
 ---
 
@@ -667,7 +669,7 @@ Every task that creates the App, installs it or touches its key or a token is th
 **Action:** MODIFY
 **Change:** In `scan.py` add to the token-shape patterns of Task 26: a PEM private-key header line (`-----BEGIN` followed by any words and `PRIVATE KEY-----`), and the GitHub token prefixes `ghs_`, `ghp_`, `gho_` and `github_pat_` followed by at least 20 word characters (the prefixes are unverified: confirm with GitHub's documentation on token formats before relying on them). Add `test_scan_flags_a_private_key_header_and_github_token_shapes` that feeds `scan` a temporary file holding a fake PEM header and fake prefixed strings built in the test by string concatenation (so no real or whole-looking secret is committed), and checks `curated/` stays clean.
 **Acceptance:** `cd server && ../.venv/bin/python -m pytest tests/datasets -q -k scan` passes (counts reported); failing first, counts recorded.
-**Todo:** [ ]
+**Todo:** [-] deferred to INT-7: the scan for keys and tokens moves to INT-32, round 10 (the owner, in chat, Dec 29, 2026)
 
 ---
 
@@ -678,7 +680,7 @@ Every task that creates the App, installs it or touches its key or a token is th
 **Action:** MODIFY
 **Change:** In the "Megaroast testbed" section add a subsection "GitHub App `manifold` (Megaroast)": the App is private; its only permission is Metadata (read), with the feature that needs it (checking which repositories an installation sees); it is installed on three of the four repositories, never the holdout QA repository; installation tokens last one hour (documentation, Task 32); the private key is kept by the owner outside every repository and no agent or test reads it; and the list of INT-7 seeds not covered by this phase (copied from "Intent review"). No App ID, installation ID, key, token or repository name.
 **Acceptance:** `cd server && ../.venv/bin/python -m pytest tests/datasets -q` passes; `.venv/bin/python server/tests/datasets/scan.py server/tests/datasets` prints no finding; `grep -n "PRIVATE KEY\|ghs_\|ghp_" server/tests/datasets/README.md` prints nothing.
-**Todo:** [ ]
+**Todo:** [-] deferred to INT-7: there is no token fact to record, round 10 (the owner, in chat, Dec 29, 2026)
 
 ---
 
@@ -695,7 +697,7 @@ Placed last because the owner said to release after the work is done. Only CP1 c
 **Action:** MODIFY
 **Change:** Replace the single line `0.3.0` by `0.3.1`. Release 0.3.0 changed only `bundles/base/VERSION` and the `version` in `.manifold/manifest.json`, in two commits ("Bump the base bundle", then "Refresh this repository's own install"); do the same. The release workflow (`.github/workflows/release.yml`) fails unless the tag equals `v` plus the content of `bundles/base/VERSION`.
 **Acceptance:** `cat bundles/base/VERSION` prints `0.3.1`; `python3 bundles/base/tools/build.py --check` prints `lint ok`; `.venv/bin/python -m pytest bundles/base/tests -q` passes (counts reported).
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
@@ -706,7 +708,7 @@ Placed last because the owner said to release after the work is done. Only CP1 c
 **Action:** MODIFY
 **Change:** Run the install over this repository as in Task 13 (dry run first, then `--apply` without `--force`) from a build of the new version; do not hand-edit `.manifold/manifest.json`. Commit it separately from Task 38.
 **Acceptance:** `.manifold/manifest.json` reads `"version": "0.3.1"`; `install.py --status` reports no modified file.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
@@ -718,7 +720,7 @@ Placed last because the owner said to release after the work is done. Only CP1 c
 **Who:** the owner merges the pull request and creates the tag; the coordinator and coder do not tag and do not push a tag. The tag ruleset `protect-release-tags` exists and its rules are unverified (`docs/process/BRANCH_RULES.md`).
 **Change:** After the pull request with Tasks 38 and 39 is merged, the owner creates the tag `v0.3.1` on the merge commit and pushes it. The workflow then lints, tests, builds the ZIP and creates the release.
 **Acceptance:** the owner confirms the `release` workflow run for `v0.3.1` succeeded and the release lists `manifold-base-*.zip` and `SHA256SUMS` (names as in `release.yml`).
-**Todo:** [ ]
+**Todo:** [x] the owner tagged v0.3.1 (the tag on origin points at 641202e); the main session checked on Dec 29, 2026 that the GitHub release v0.3.1 is published (not a draft) with manifold-base-0.3.1.zip and SHA256SUMS, and that release workflow run 52668237667 for v0.3.1 succeeded (Dec 29, 2026)
 
 ---
 
@@ -992,7 +994,7 @@ F3 is a coordinator action, not a coder task: the coordinator records the two re
 **Gate (owner):** the owner pastes the template into a comment on any pull request or issue and reads the preview without posting it. Who: the owner only; no agent previews, posts or reads a comment for this. Run this task only if the preview shows the `<Insert ...>` text hidden or the line empty. If the slug is visible, mark this task `[~]` with the owner's result in the note and do nothing else.
 **Change:** Wrap each of the two slugs in a code span (backticks). Change the pattern check of the named test to accept the span (the detection regex in `phase_status.py` already finds a slug inside a code span, so no script change). Record the owner's preview result in this task's note. Same wording for the other slugs in the plan, test-plan and intent templates is not changed here: they are read as text in the repository, not in the rendered description.
 **Acceptance:** `.venv/bin/python bundles/base/scripts/phase_status.py 4 --pr-body bundles/base/templates/PULL_REQUEST_TEMPLATE.md` still lists both slugs; `.venv/bin/python -m pytest bundles/base/tests -q -k "pr_template"` passes.
-**Todo:** [~]
+**Todo:** [-] dropped: not needed, the owner's preview showed the slug visible (the owner, in chat, Dec 29, 2026)
 
 Note (2026-11-14, coordinator): not run, by the task's own gate. The owner pasted the template into an unposted comment on pull request 35 and reported "It is there"; the two screenshots show the `Human confirmation` slug rendered as plain text in the Preview. The `Confirmed by` slug has the same form and was reported present. No change to the template, tests or script.
 
@@ -1414,26 +1416,26 @@ No other open question.
 
 Six tasks, one pull request, branch `claude/phase-4-cp12`. Same scope, constraints and owner's rule as CP5 and CP6 above (no agent holds the key or a token; nothing secret in any file, chat or log). Task 33 waits on the owner while Tasks 32 and 36 are already done; the pull request stays open until Task 33 is confirmed.
 
-- [ ] **Task 32 — Read what GitHub says about creating an App and minting a token.** Unchanged: the text of Task 32 above stands.
-- [ ] **Task 36 — Teach the scan to flag private keys and installation tokens.** Unchanged text and acceptance (Task 36 above), now run before Task 33 so the scan knows the key and token shapes before a key exists.
-- [ ] **Task 33 — The owner creates the private App `manifold`, installs it and mints one token (sub-steps 1 to 3).** Who: the owner only, with their own login; one go-ahead in chat covers all three sub-steps (it replaces the per-task go-aheads in the Prerequisites line). No agent runs, reads or sees any of it.
+- [-] **Task 32 — Read what GitHub says about creating an App and minting a token.** Unchanged: the text of Task 32 above stands. [-] deferred to INT-7 (the owner, in chat, Dec 29, 2026)
+- [-] **Task 36 — Teach the scan to flag private keys and installation tokens.** Unchanged text and acceptance (Task 36 above), now run before Task 33 so the scan knows the key and token shapes before a key exists. [-] deferred to INT-7 (the owner, in chat, Dec 29, 2026)
+- [-] **Task 33 — The owner creates the private App `manifold`, installs it and mints one token (sub-steps 1 to 3).** Who: the owner only, with their own login; one go-ahead in chat covers all three sub-steps (it replaces the per-task go-aheads in the Prerequisites line). No agent runs, reads or sees any of it.
   - **Source:** INT-7 S1, S2 (token expiry) and constraints; old Tasks 33, 34, 35.
   - **Files:** none in this repository.
   - **Change:** Sub-step 1, create the App: the five steps of Task 33 above (name `manifold`, "Only on this account", no webhook, Metadata read-only and nothing else, one key saved outside every repository at the path held in `MANIFOLD_APP_KEY_FILE`). Sub-step 2, install it: the Change of Task 34 above (select repositories: the copy with history, the standalone UI and the example instance, never the holdout QA repository). Sub-step 3, mint one installation token and use it once: the Change of Task 35 above, including the one repeat after an hour that must be refused. The guide `docs/megaroast-setup.md` Steps 6 to 8 are the owner's working copy of these sub-steps.
   - **Acceptance:** one confirmation by the owner in chat, one message with: (a) the App exists, is private, shows Metadata read-only and nothing else, and the name is `manifold` or the chosen fallback; (b) the key file is outside every repository; (c) the installation's repository count is 3 and the holdout QA repository is not among them; (d) the exchange succeeded, the listing showed 3 repositories, and the same token was refused after one hour (HTTP status only). No key, App secret, token, App ID, installation ID or repository name appears in chat. The coordinator copies only these facts into this task's note, at the owner's word.
-  - **Todo:** [ ] sub-step 1, [ ] sub-step 2, [ ] sub-step 3 (the owner's, or the coordinator's at the owner's word; the coder ticks none).
-- [ ] **Task 37 — Record the App facts, without any secret, in the datasets README.** Unchanged text and acceptance (Task 37 above); runs after Task 33 so it records what the owner confirmed.
-- [ ] **Task 77 — Point guide Steps 6 to 8 at Task 33 and make the guide's wording nits.** CREATE nothing; edit only `docs/megaroast-setup.md`. (a) Change the three `Plan:` lines of Steps 6, 7 and 8 from `Plan: Task 33`, `Plan: Task 34`, `Plan: Task 35` to `Plan: Task 33, sub-step 1`, `... sub-step 2`, `... sub-step 3`; keep each step's checkbox and content. (b) Repair, as wording only, the guide nits F34, F35, F36, F38, F39, F40 and F41 of `docs/plans/REVIEW_PLAN_4.md`, each as that finding's own text says, only if Open question 3 is answered yes; if the owner answers no, do only (a) and leave the nits deferred. Edit no other file and no plan task.
+  - **Todo:** [x] sub-step 1, [x] sub-step 2 (done on the owner's report, not checked), [-] sub-step 3 deferred to INT-7 (the owner's, or the coordinator's at the owner's word; the coder ticks none).
+- [-] **Task 37 — Record the App facts, without any secret, in the datasets README.** Unchanged text and acceptance (Task 37 above); runs after Task 33 so it records what the owner confirmed. [-] deferred to INT-7 (the owner, in chat, Dec 29, 2026)
+- [-] **Task 77 — Point guide Steps 6 to 8 at Task 33 and make the guide's wording nits.** CREATE nothing; edit only `docs/megaroast-setup.md`. (a) Change the three `Plan:` lines of Steps 6, 7 and 8 from `Plan: Task 33`, `Plan: Task 34`, `Plan: Task 35` to `Plan: Task 33, sub-step 1`, `... sub-step 2`, `... sub-step 3`; keep each step's checkbox and content. (b) Repair, as wording only, the guide nits F34, F35, F36, F38, F39, F40 and F41 of `docs/plans/REVIEW_PLAN_4.md`, each as that finding's own text says, only if Open question 3 is answered yes; if the owner answers no, do only (a) and leave the nits deferred. Edit no other file and no plan task.
   - **Source:** this amendment (Task 33's merge); `REVIEW_PLAN_4.md` F34 to F36, F38 to F41 (nits, Open question 3).
   - **Files:** `docs/megaroast-setup.md` (MODIFY); this plan (the Todo and Note of Task 77 only).
   - **Acceptance:** (a) `grep -c "Plan: Task 34" docs/megaroast-setup.md` and `grep -c "Plan: Task 35" docs/megaroast-setup.md` print `0`; `grep -c "Plan: Task 33, sub-step" docs/megaroast-setup.md` prints `3`. (b) `grep -c "^- \[ \]" docs/megaroast-setup.md` prints `13` and `grep -c "^- \[x\]" docs/megaroast-setup.md` prints `0`. (c) `grep -nE "https?://|[A-Za-z0-9_.+-]+@[A-Za-z0-9-]+\." docs/megaroast-setup.md` prints nothing. (d) the note lists each nit repaired by its finding number and the line changed, and `git diff -U0 docs/megaroast-setup.md` shows no other line. (e) `cd server && ../.venv/bin/python -m pytest tests/test_docs_links.py -q` passes and `python3 bundles/base/tools/build.py --check` prints `lint ok`; counts written down.
-  - **Todo:** [ ]
-- [ ] **Task 38 — Release 0.3.1 (sub-steps 1 to 3).** Runs last, after the final review's Important findings are repaired.
+  - **Todo:** [-] deferred to INT-7: with its nits F34 to F36 and F38 to F41 of `REVIEW_PLAN_4.md` (the owner, in chat, Dec 29, 2026)
+- [x] **Task 38 — Release 0.3.1 (sub-steps 1 to 3).** Runs last, after the final review's Important findings are repaired.
   - **Source:** INT-27 owner answer ("call the release V0.3.1"); old Tasks 38, 39, 40; commit `4f8b448`.
   - **Files:** `bundles/base/VERSION`, `.manifold/manifest.json` (generated).
   - **Change:** Sub-step 1 (coder): the Change of Task 38 above, one commit. Sub-step 2 (coder): the Change of Task 39 above, a separate commit. Sub-step 3 (owner): after the pull request is merged, the owner creates and pushes the tag `v0.3.1` on the merge commit, as Task 40 above says; the coder and the coordinator do not tag.
   - **Acceptance:** the acceptance lines of Tasks 38 and 39 above for sub-steps 1 and 2; for sub-step 3, the owner confirms the `release` workflow run for `v0.3.1` succeeded and the release lists `manifold-base-*.zip` and `SHA256SUMS`. That confirmation is written into the completion summary below the Completion checklist after the merge, not in the pull request.
-  - **Todo:** [ ] sub-step 1, [ ] sub-step 2 (coder), [ ] sub-step 3 (owner).
+  - **Todo:** [x] sub-step 1, [x] sub-step 2 (coder), [x] sub-step 3 (owner; tag and release checked, see the Task 40 line).
 
 **Verification (CP12):** `cd server && ../.venv/bin/python -m pytest -q` and `cd server && ../.venv/bin/python -m pytest tests/datasets -q` pass with counts; `python3 bundles/base/tools/build.py --check` prints `lint ok` and `.venv/bin/python -m pytest bundles/base/tests -q` passes; `git grep -n "BEGIN .*PRIVATE KEY"` matches only the detection pattern in `server/tests/datasets/scan.py`; `cat bundles/base/VERSION` prints `0.3.1` and `.manifold/manifest.json` reads `"version": "0.3.1"`; `git diff --stat` lists only `server/tests/datasets/`, `docs/megaroast-setup.md`, `bundles/base/VERSION`, `.manifold/manifest.json` and this plan; the owner's one confirmation of Task 33 is in chat. After the merge and tag, `git tag` lists `v0.3.1` (run by the owner). This replaces the Verification lines of CP5 and CP6, which named the two pull requests separately.
 
@@ -1475,19 +1477,21 @@ Six tasks, one pull request, branch `claude/phase-4-cp12`. Same scope, constrain
 | 37                           | Record the App facts in the datasets README                 | No token fact to record                                                  |
 | 77                           | Point guide Steps 6 to 8 at Task 33; guide wording nits     | Replaced by Task 78; nits F34 to F36 and F38 to F41 are deferred         |
 
+Correction (Dec 29, 2026, the owner, in chat): Tasks 32, 33 sub-step 3, 36, 37 and 77 are deferred to INT-7, not dropped. The text above stays as history.
+
 Sub-steps 1 and 2 of Task 33 were carried out: the owner reported in chat that the App was created (under a fallback name) and installed on three repositories. They are not confirmed against Task 33's acceptance. Keeping or deleting the App and its key is the owner's choice and is outside this repository. INT-7 stays accepted; only this thin slice of it is dropped.
 
 ### CP13: Release 0.3.1 (replaces CP12)
 
 One pull request, branch `claude/release-0-3-1`. Tasks 78 and 38 only.
 
-- [ ] **Task 78: Say in the setup guide that the token step is not run.** Edit only `docs/megaroast-setup.md`: directly under the Step 8 list item, add one indented line: "Not run: dropped on Dec 29, 2026 (Phase 4 plan, round 10)."
+- [x] **Task 78: Say in the setup guide that the token step is not run.** Edit only `docs/megaroast-setup.md`: directly under the Step 8 list item, add one indented line: "Not run: dropped on Dec 29, 2026 (Phase 4 plan, round 10)."
   - **Files:** `docs/megaroast-setup.md` (MODIFY).
   - **Acceptance:** `grep -c "Not run: dropped on Dec 29, 2026" docs/megaroast-setup.md` prints `1`; `git diff --numstat docs/megaroast-setup.md` shows only added lines.
   - **Todo:** [x]
-  - **Note (Dec 29, 2026, main session at the owner's request, not the `coder`):** line added in commit `6c623e8`; the `grep` prints `1`.
-- [ ] **Task 38: Release 0.3.1 (sub-steps 1 to 3).** As written in round 9, except that it does not wait on Tasks 32 to 37 or 77.
-  - **Todo:** [x] sub-step 1 (coder: bump), [x] sub-step 2 (coder: refresh this install, separate commit), [ ] sub-step 3 (owner: tag `v0.3.1` after merge).
+  - **Note (Dec 29, 2026, main session at the owner's request, not the `coder`):** line added in commit `6c623e8`; the `grep` prints `1`. Wording changed to deferred on Dec 29, 2026; the grep in the acceptance line now matches `Not run: deferred to INT-7`, under Step 5 and Step 8.
+- [x] **Task 38: Release 0.3.1 (sub-steps 1 to 3).** As written in round 9, except that it does not wait on Tasks 32 to 37 or 77.
+  - **Todo:** [x] sub-step 1 (coder: bump), [x] sub-step 2 (coder: refresh this install, separate commit), [x] sub-step 3 (owner: tag `v0.3.1` after merge; tag and release checked, see the Task 40 line).
   - **Note (Dec 29, 2026, main session at the owner's request, not the `coder`):** version bumped; install refreshed with the built 0.3.1 bundle, `--status` reports every file ok, only `.manifold/manifest.json` changed. `build.py --check`: `lint ok`; bundle tests: 2108 passed, 1 skipped; server tests: 1146 passed, 5 xfailed (run with an existing virtual environment from another worktree).
 
 **Verification (CP13):** `cd server && ../.venv/bin/python -m pytest -q` passes; `python3 bundles/base/tools/build.py --check` prints `lint ok`; `.venv/bin/python -m pytest bundles/base/tests -q` passes; counts written down. `cat bundles/base/VERSION` prints `0.3.1` and `.manifold/manifest.json` reads `"version": "0.3.1"`. `git diff --stat origin/main` lists only `docs/megaroast-setup.md`, `bundles/base/VERSION`, `.manifold/manifest.json` and this plan (and any file `install.py --status` requires, named in the note).

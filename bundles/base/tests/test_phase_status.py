@@ -3,6 +3,8 @@
 """Tests for scripts/phase_status.py: the read-only phase status."""
 import ast
 import importlib.util
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -302,6 +304,292 @@ def test_bad_arguments_exit_2_without_a_traceback(capsys, argv):
     assert ps.main(argv) == 2
     captured = capsys.readouterr()
     assert captured.out == "" and "Traceback" not in captured.err and captured.err.strip()
+
+
+# ---- INT-30: keys for every name form, plan states, dropped tasks and --list
+
+
+def write(root, rel, text):
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def plan_text(state=None, approved="Pat on 2026-01-02", extra="", body="### Task 1 - x\n**Todo:** [x]\n"):
+    status_line = "**Status:** %s\n" % state if state is not None else ""
+    return "# plan\n\n**Approved by:** %s\n%s%s\n## Tasks\n\n%s" % (approved, status_line, extra, body)
+
+
+def intent_text(state, extra=""):
+    return "---\nid: x\nstatus: %s\n%s---\n\n# Intent\n" % (state, extra)
+
+
+def listed(root, capsys):
+    code = ps.main(["--list", "--root", str(root)])
+    captured = capsys.readouterr()
+    assert code == 0 and captured.err == ""
+    return captured.out
+
+
+def problems(out):
+    if out.rstrip().endswith("Problems: none"):
+        return []
+    return [line.strip() for line in out.split("\nProblems\n", 1)[1].split("\n") if line.strip()]
+
+
+@pytest.mark.parametrize("key, names", [
+    ("7", ("PHASE_7_PLAN", "PHASE_7_TEST_PLAN", "REVIEW_PLAN_7")),
+    ("INT-30", ("INT-30_PLAN", "INT-30_TEST_PLAN", "INT-30_REVIEW")),
+    ("INT-30_naming", ("INT-30_PLAN_naming", "INT-30_TEST_PLAN_naming", "INT-30_REVIEW_naming")),
+    ("PLAN_login-timeout", ("PLAN_login-timeout", "TEST_PLAN_login-timeout", "REVIEW_login-timeout")),
+])
+def test_each_name_form_resolves_to_its_three_files(tmp_path, capsys, key, names):
+    for name in names:
+        write(tmp_path, "docs/plans/%s.md" % name, plan_text() if "REVIEW" not in name else REVIEW)
+    code, out, err = status(tmp_path, capsys, key)
+    assert code == 0 and err == ""
+    assert out.startswith("%s status\n" % ("Phase 7" if key == "7" else key))
+    assert "Files: %s\n" % "; ".join("docs/plans/%s.md" % name for name in names) in out
+
+
+@pytest.mark.parametrize("key", ["INT-30_Naming", "INT-30_", "INT-x", "PLAN_", "PLAN_a_b", "PLAN_../x", "PHASE_7"])
+def test_a_key_that_is_not_a_name_form_exits_2(tmp_path, capsys, key):
+    code, out, err = status(tmp_path, capsys, key)
+    assert code == 2 and out == "" and "usage:" in err
+
+
+def test_a_second_plan_for_an_intent_is_separate_from_the_first(tmp_path, capsys):
+    write(tmp_path, "docs/plans/INT-30_PLAN.md", plan_text("in progress"))
+    write(tmp_path, "docs/plans/INT-30_PLAN_naming.md", plan_text("draft", approved="", body="### Task 9 - y\n**Todo:** [ ]\n"))
+    _, first, _ = status(tmp_path, capsys, "INT-30")
+    _, second, _ = status(tmp_path, capsys, "INT-30_naming")
+    assert "Status: in progress" in first and "Task 9 - y" not in first
+    assert "Status: draft" in second and "Task 9 - y" in second
+    out = listed(tmp_path, capsys)
+    assert "  INT-30 in progress docs/plans/INT-30_PLAN.md" in out
+    assert "  INT-30_naming draft docs/plans/INT-30_PLAN_naming.md" in out
+
+
+@pytest.mark.parametrize("state, approved, shown", [
+    (None, "Pat on 2026-01-02", "not recorded"),
+    ("", "Pat on 2026-01-02", "not recorded"),
+    ("draft", "Pat on 2026-01-02", "accepted"),  # derived: no extra act is asked
+    ("draft", "", "draft"),
+    ("draft", SLUG, "draft"),
+    ("In Progress <!-- a note -->", "Pat on 2026-01-02", "in progress"),
+])
+def test_the_plan_state_is_reported_and_derived(tmp_path, capsys, state, approved, shown):
+    write(tmp_path, "docs/plans/PHASE_7_PLAN.md", plan_text(state, approved))
+    _, out, _ = status(tmp_path, capsys)
+    assert out.split("\n")[1] == "Status: %s" % shown
+    assert "  7 %s docs/plans/PHASE_7_PLAN.md" % shown in listed(tmp_path, capsys)
+
+
+def test_a_status_line_below_the_header_is_not_the_plan_state(tmp_path, capsys):
+    write(tmp_path, "docs/plans/PHASE_7_PLAN.md", plan_text(body="**Status:** abandoned\n"))
+    _, out, _ = status(tmp_path, capsys)
+    assert "Status: not recorded" in out
+
+
+def test_an_intent_state_comes_from_its_frontmatter(tmp_path, capsys):
+    write(tmp_path, "intent/INT-2-b.md", intent_text("closed"))
+    write(tmp_path, "intent/INT-10-c.md", intent_text('"draft"  # a YAML comment'))
+    write(tmp_path, "intent/INT-1-a.md", "# no frontmatter\n\nstatus: accepted\n")
+    write(tmp_path, "intent/INT-11-d.md", intent_text("implemented", 'delivered_by: "pull request #44: x"\n'))
+    write(tmp_path, "intent/INT-12-e.md", intent_text("implemented", "delivered_by: pull request #44\n"))
+    out = listed(tmp_path, capsys)
+    assert out.split("\n\n")[0].split("\n") == [
+        "Intents",
+        "  INT-1 not recorded intent/INT-1-a.md",
+        "  INT-2 closed intent/INT-2-b.md",  # number order, and closed stays readable in an intent
+        "  INT-10 draft intent/INT-10-c.md",
+        "  INT-11 implemented intent/INT-11-d.md delivered by pull request #44: x",
+        "  INT-12 implemented intent/INT-12-e.md delivered by pull request #44",
+    ]
+    assert problems(out) == []
+
+
+@pytest.mark.parametrize("state", ["abandoned", "superseded"])
+def test_a_stopped_plan_counts_dropped_tasks_and_says_not_to_start(tmp_path, capsys, state):
+    body = ("### Task 1 - done\n**Todo:** [x]\n\n### Task 2 - gone\n**Todo:** [-] dropped: not wanted (owner, 2026-01-02)\n\n"
+            "### Task 3 - left open by mistake\n**Todo:** [ ]\n")
+    write(tmp_path, "docs/plans/PHASE_7_PLAN.md", plan_text(state, body=body))
+    _, out, _ = status(tmp_path, capsys)
+    assert "Dropped tasks ([-]): 1\n  docs/plans/PHASE_7_PLAN.md:12 Task 2 - gone" in out
+    assert "Level: not applicable (plan %s); do not start its tasks" % state in out
+    assert "Level: below mergeable" not in out and "Unticked tasks ([ ]): 1" in out
+
+
+@pytest.mark.parametrize("mark", [" ", "~"])
+def test_problem_a_implemented_with_an_open_task_is_shown_not_complete(tmp_path, capsys, mark):
+    body = "### Task 1 - x\n**Todo:** [%s]\n\n### Task 2 - dropped\n**Todo:** [-] dropped: no (owner, today)\n" % mark
+    write(tmp_path, "docs/plans/INT-3_PLAN.md", plan_text("implemented", extra="**Delivered by:** 1.0\n", body=body))
+    out = listed(tmp_path, capsys)
+    assert "  INT-3 implemented, NOT COMPLETE (1 open) docs/plans/INT-3_PLAN.md delivered by 1.0" in out
+    assert problems(out) == ["docs/plans/INT-3_PLAN.md: implemented, but 1 task(s) are still [ ] or [~]"]
+
+
+def test_problem_b_implemented_without_delivered_by(tmp_path, capsys):
+    write(tmp_path, "intent/INT-3-a.md", intent_text("implemented", 'delivered_by: "%s"\n' % SLUG))
+    write(tmp_path, "docs/plans/PLAN_x.md", plan_text("implemented"))
+    assert problems(listed(tmp_path, capsys)) == [
+        "docs/plans/PLAN_x.md: implemented, but nothing says what delivered it",
+        "intent/INT-3-a.md: implemented, but nothing says what delivered it",
+    ]
+
+
+@pytest.mark.parametrize("rel, extra", [
+    ("docs/plans/INT-3_PLAN_more.md", ""),  # by its name
+    ("docs/plans/PHASE_7_PLAN.md", "**Source intent:** [INT-3 a](../../intent/INT-3-a.md), all of it\n"),  # an older plan
+])
+@pytest.mark.parametrize("state", ["draft", "accepted", "in progress"])
+def test_problem_c_an_implemented_intent_with_an_open_plan(tmp_path, capsys, rel, extra, state):
+    write(tmp_path, "intent/INT-3-a.md", intent_text("implemented", "delivered_by: 1.0\n"))
+    write(tmp_path, rel, plan_text(state, approved="", extra=extra))
+    write(tmp_path, "docs/plans/INT-30_PLAN.md", plan_text("in progress"))  # another intent's plan is not INT-3's
+    assert problems(listed(tmp_path, capsys)) == ["intent/INT-3-a.md: implemented, but its plan %s is %s" % (rel, state)]
+
+
+def test_an_implemented_intent_with_a_plan_that_has_no_state_line_and_open_tasks(tmp_path, capsys):
+    write(tmp_path, "intent/INT-3-a.md", intent_text("implemented", "delivered_by: 1.0\n"))
+    source = "**Source intent:** INT-3\n"
+    write(tmp_path, "docs/plans/PHASE_7_PLAN.md", plan_text(extra=source, body="### Task 1 - x\n**Todo:** [ ]\n"))
+    write(tmp_path, "docs/plans/PHASE_8_PLAN.md", plan_text(extra=source))
+    assert problems(listed(tmp_path, capsys)) == [
+        "intent/INT-3-a.md: implemented, but its plan docs/plans/PHASE_7_PLAN.md has no state line "
+        "and 1 task(s) still [ ] or [~]"]
+
+
+def test_an_implemented_intent_is_flagged_for_an_implemented_plan_with_open_tasks(tmp_path, capsys):
+    write(tmp_path, "intent/INT-3-a.md", intent_text("implemented", "delivered_by: 1.0\n"))
+    delivered = "**Delivered by:** 1.0\n"
+    write(tmp_path, "docs/plans/INT-3_PLAN.md",
+          plan_text("implemented", extra=delivered, body="### Task 1 - x\n**Todo:** [ ]\n"))
+    write(tmp_path, "docs/plans/INT-3_PLAN_done.md", plan_text(
+        "implemented", extra=delivered,
+        body="### Task 1 - x\n**Todo:** [x]\n\n### Task 2 - y\n**Todo:** [-] dropped: no (owner, today)\n"))
+    assert problems(listed(tmp_path, capsys)) == [
+        "docs/plans/INT-3_PLAN.md: implemented, but 1 task(s) are still [ ] or [~]",
+        "intent/INT-3-a.md: implemented, but its plan docs/plans/INT-3_PLAN.md has 1 task(s) still [ ] or [~]"]
+
+
+def test_problem_d_superseded_without_replaced_by(tmp_path, capsys):
+    write(tmp_path, "docs/plans/PLAN_x.md", plan_text("superseded"))
+    assert problems(listed(tmp_path, capsys)) == ["docs/plans/PLAN_x.md: superseded, but nothing says what replaced it"]
+
+
+def test_problem_e_a_one_way_link_and_a_missing_file(tmp_path, capsys):
+    write(tmp_path, "intent/INT-1-a.md", intent_text("superseded", "replaced_by: intent/INT-2-b.md\n"))
+    write(tmp_path, "intent/INT-2-b.md", intent_text("accepted"))
+    write(tmp_path, "docs/plans/PLAN_x.md", plan_text("accepted", extra="**Replaces:** `PLAN_gone.md`\n"))
+    assert problems(listed(tmp_path, capsys)) == [
+        "docs/plans/PLAN_x.md: Replaces names a missing file: PLAN_gone.md",
+        "intent/INT-1-a.md: Replaced by names intent/INT-2-b.md, which has no Replaces link back",
+    ]
+
+
+def test_problem_e_the_link_back_is_checked_from_the_new_file_too(tmp_path, capsys):
+    write(tmp_path, "docs/plans/PLAN_old.md", plan_text("accepted"))
+    write(tmp_path, "docs/plans/PLAN_new.md", plan_text("accepted", extra="**Replaces:** docs/plans/PLAN_old.md\n"))
+    assert problems(listed(tmp_path, capsys)) == [
+        "docs/plans/PLAN_new.md: Replaces names docs/plans/PLAN_old.md, which has no Replaced by link back"]
+
+
+def test_a_link_out_of_the_repository_is_reported_missing(tmp_path, capsys):
+    write(tmp_path, "outside.md", plan_text())
+    root = tmp_path / "repo"
+    write(root, "docs/plans/PLAN_x.md", plan_text("accepted", extra="**Replaces:** ../outside.md\n"))
+    assert problems(listed(root, capsys)) == ["docs/plans/PLAN_x.md: Replaces names a missing file: ../outside.md"]
+
+
+def test_problem_f_abandoned_without_its_record(tmp_path, capsys):
+    write(tmp_path, "docs/plans/PLAN_x.md", plan_text("abandoned", extra="**Built:** nothing\n"))
+    write(tmp_path, "intent/INT-1-a.md", intent_text(
+        "abandoned", 'status_by: "owner, today: not wanted"\nbuilt: nothing\nleft_to_clean_up: none\n'))
+    assert problems(listed(tmp_path, capsys)) == ["docs/plans/PLAN_x.md: abandoned, but missing: Status by, Left to clean up"]
+
+
+def test_problem_g_an_unknown_state_and_closed_on_a_plan(tmp_path, capsys):
+    write(tmp_path, "intent/INT-1-a.md", intent_text("done"))
+    write(tmp_path, "docs/plans/PLAN_x.md", plan_text("closed"))
+    assert problems(listed(tmp_path, capsys)) == [
+        "docs/plans/PLAN_x.md: unknown state: closed", "intent/INT-1-a.md: unknown state: done"]
+
+
+@pytest.mark.parametrize("new_value, old_value", [
+    ("intent/INT-2-b.md", "intent/INT-1-a.md"),
+    ("[INT-2](INT-2-b.md)", "`INT-1-a.md`"),
+])
+def test_a_consistent_superseded_pair_reports_no_problem(tmp_path, capsys, new_value, old_value):
+    write(tmp_path, "intent/INT-1-a.md", intent_text("superseded", 'status_by: "owner"\nreplaced_by: "%s"\n' % new_value))
+    write(tmp_path, "intent/INT-2-b.md", intent_text("accepted", 'replaces: "%s"\n' % old_value))
+    out = listed(tmp_path, capsys)
+    assert problems(out) == []
+    assert "  INT-1 superseded intent/INT-1-a.md replaced by %s" % new_value in out
+
+
+def test_list_names_every_plan_form_and_leaves_out_test_plans_and_reviews(tmp_path, capsys):
+    for name in ("PHASE_10_PLAN", "PHASE_2_PLAN", "INT-4_PLAN", "PLAN_a", "PHASE_2_TEST_PLAN", "REVIEW_PLAN_2",
+                 "INT-4_TEST_PLAN", "INT-4_REVIEW", "TEST_PLAN_a", "REVIEW_a", "README"):
+        write(tmp_path, "docs/plans/%s.md" % name, plan_text())
+    plans = listed(tmp_path, capsys).split("\nPlans\n", 1)[1].split("\n\n")[0]
+    assert [line.split()[0] for line in plans.split("\n")] == ["2", "10", "INT-4", "PLAN_a"]
+
+
+def test_list_on_an_empty_repository(tmp_path, capsys):
+    assert listed(tmp_path, capsys) == "Intents\n  none\n\nPlans\n  none\n\nProblems: none\n"
+
+
+def test_list_takes_no_key_and_no_pr_body(tmp_path, capsys):
+    for argv in (["--list", "7"], ["--list", "--pr-body", "x"]):
+        assert ps.main(argv + ["--root", str(tmp_path)]) == 2
+        captured = capsys.readouterr()
+        assert captured.out == "" and "usage:" in captured.err
+
+
+def test_list_runs_as_a_program_is_stable_and_writes_nothing(tmp_path):
+    make_repo(tmp_path)
+    write(tmp_path, "intent/INT-1-a.md", intent_text("superseded", "replaced_by: docs/plans/PHASE_7_PLAN.md\n"))
+    before = snapshot(tmp_path)
+    runs = [subprocess.run([sys.executable, str(SCRIPT), "--list", "--root", str(tmp_path)], capture_output=True, text=True)
+            for _ in range(2)]
+    assert [r.returncode for r in runs] == [0, 0]
+    assert runs[0].stdout == runs[1].stdout and "Intents" in runs[0].stdout
+    assert snapshot(tmp_path) == before
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
+def test_two_branches_with_their_own_plan_and_review_merge_without_conflict(tmp_path, capsys):
+    # a hook that runs the tests sets GIT_DIR and friends, which would point git at the real repository
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+
+    def git(*args):
+        done = subprocess.run(["git", *args], cwd=tmp_path, env=env, capture_output=True, text=True)
+        assert done.returncode == 0, "git %s: %s%s" % (" ".join(args), done.stdout, done.stderr)
+
+    def commit(message):
+        git("add", "docs")
+        git("commit", "-q", "-m", message)
+
+    git("init", "-q")
+    git("config", "user.name", "Pat Example")
+    git("config", "user.email", "pat@example.invalid")
+    git("config", "commit.gpgsign", "false")
+    write(tmp_path, "docs/plans/README.md", "# Plans\n")
+    commit("start")
+    git("branch", "-M", "base")
+    for number in (1, 2):
+        git("checkout", "-q", "-b", "work-%d" % number, "base")
+        write(tmp_path, "docs/plans/INT-%d_PLAN.md" % number, plan_text("in progress"))
+        write(tmp_path, "docs/plans/INT-%d_REVIEW.md" % number, "# review %d\n" % number)
+        commit("work %d" % number)
+    git("checkout", "-q", "base")
+    for number in (1, 2):
+        git("merge", "-q", "--no-ff", "--no-edit", "work-%d" % number)
+
+    plans = listed(tmp_path, capsys).split("\nPlans\n", 1)[1].split("\n\n")[0]
+    assert [line.split()[0] for line in plans.split("\n")] == ["INT-1", "INT-2"]
 
 
 def _calls(tree):

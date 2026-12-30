@@ -3,7 +3,8 @@ id: INT-25
 title: A skeptical test planner: independent gap checks where there is no quality repository
 author: Michael Hay
 created: 2026-11-08
-status: accepted
+status: implemented
+delivered_by: "#28 (v0.2.0)"
 affects: [bundle, agents]
 drafted_with: [claude-sonnet-5-5]
 accepted_by: Michael Hay on November 8, 2026

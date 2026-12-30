@@ -8,10 +8,10 @@ How the agents and the cycle work together is in [HOWTO.md](HOWTO.md), which is 
 
 | Agent | Use it to | It does not |
 |---|---|---|
-| **planner** | Turn an intent (or a request, issue or bug report) into a sequenced `PHASE_<N>_PLAN.md` in `docs/plans/`, and amend a plan from a review. Given an intent it asks the analyst questions and **flags concerns it cannot resolve** | write production code, accept its own plan, fill in an approval line |
+| **planner** | Turn an intent (or a request, issue or bug report) into a sequenced `INT-<n>_PLAN.md` in `docs/plans/`, and amend a plan from a review. Given an intent it asks the analyst questions and **flags concerns it cannot resolve** | write production code, accept its own plan, fill in an approval line |
 | **coder** | Execute an approved plan one checkpoint at a time, task by task, verifying each step and keeping the plan truthful | refactor outside the task, write behavior scenarios |
 | **bug-coder** | Triage walkthrough notes (`WT_<NNN>_<slug>.md`), write a **failing test first**, then fix, root cause first | build new features, edit the failing test to make it pass |
-| **reviewer** | Review a change against the plan, the intent and the review policy; write the findings by pass and severity to `docs/plans/REVIEW_PLAN_<N>.md` (the one file it writes) | edit code or the plan, fix findings, approve or block anything |
+| **reviewer** | Review a change against the plan, the intent and the review policy; write the findings by pass and severity to `docs/plans/INT-<n>_REVIEW.md` (the one file it writes) | edit code or the plan, fix findings, approve or block anything |
 | **test-planner** | Plan tests. In a product repository: the repository's own unit and integration checks, from a phase plan and its intent, looking for gaps before it reads the existing tests and asking the human what it cannot decide. In a quality repository: automation of behavior scenarios | write test code |
 | **test-coder** | Implement the automated cases of a human-approved test plan; it stops on a blocking question and leaves a failing check red | change production code, edit scenarios, run the full suite |
 | **scenario-writer** | Expand an accepted intent's **scenario seeds** into behavior scenarios for the quality repository, from the intent and public behavior only | read the product's source code, approve its own scenarios |
@@ -24,9 +24,9 @@ Every step ends by writing an artifact, and a human accepts it before the next s
 | Step | Who acts | Artifact | Who accepts |
 |---|---|---|---|
 | 1. Intent | A person with the AI as a drafting partner | `intent/INT-<n>-<slug>.md` from `INTENT_TEMPLATE.md`, with public **scenario seeds** | A person sets `status: accepted` |
-| 2. Plan | planner | `docs/plans/PHASE_<N>_PLAN.md` (source intent, concerns flagged) | A person fills in **Approved by** |
+| 2. Plan | planner | `docs/plans/INT-<n>_PLAN.md` (source intent, concerns flagged) | A person fills in **Approved by** |
 | 3. Build | coder, one checkpoint at a time (with test-planner and test-coder for local checks) | The change, local unit and integration tests, a completion summary in the plan | A person reads each checkpoint report, approves the test plan and answers its questions |
-| 4. Review | reviewer, in its own session | The review document `docs/plans/REVIEW_PLAN_<N>.md`: findings by pass and severity | A person decides what to repair, defer or reject |
+| 4. Review | reviewer, in its own session | The review document `docs/plans/INT-<n>_REVIEW.md` (older reviews: `REVIEW_PLAN_<N>.md`): findings by pass and severity | A person decides what to repair, defer or reject |
 | 5. Amendment | planner | A `## Review amendment (round <n>)` section in the plan: a repair checkpoint, what is not repaired and why | A person fills in **Amendment approved by** |
 | 6. Repair | coder, not the agent that reviewed | The repair checkpoint's tasks, with failing tests first | A person reads the report |
 | 7. Re-review | reviewer, in a new session | A new revision of the same review document | A person says the cycle is done |
@@ -35,7 +35,7 @@ Every step ends by writing an artifact, and a human accepts it before the next s
 | 10. Behavior run | test-planner and test-coder (scenario mode), then people | A satisfaction report per seed, against thresholds | A person reads it |
 | 11. Fix | bug-coder | Failing test, fix, triage row | The person who reported it confirms |
 
-The procedure for steps 4 to 8 is `docs/process/REVIEW_CYCLE.md`; [HOWTO.md](HOWTO.md) walks through it.
+The procedure for steps 4 to 8 is `docs/process/REVIEW_CYCLE.md`; [HOWTO.md](HOWTO.md) walks through it. File names, states and how work is ended are in `docs/process/ARTIFACT_LIFECYCLE.md`; files with the older names (`PHASE_<N>_PLAN.md`, `REVIEW_PLAN_<N>.md`) stay valid.
 
 ### Two layers of testing
 
@@ -130,6 +130,7 @@ The installer is a **dry run by default** and never overwrites a file you have e
 | `.manifold/scratch/` | all | The sanctioned place for a throwaway snippet an agent runs; git-ignored by a `.gitignore` inside it |
 | `.manifold/.gitignore` | all | Keeps the guard's local refusal log `.manifold/guard-log.jsonl` out of git |
 | `docs/process/REVIEW_CYCLE.md`, `BREACH_PROCEDURE.md`, `HOWTO.md` | all | The review-to-repair loop; how breaches are found and recorded; the guide to the whole cycle |
+| `docs/process/ARTIFACT_LIFECYCLE.md` | all | File names and states of intents and plans, and how work is ended |
 | `docs/templates/INTENT_TEMPLATE.md`, `WT_TEMPLATE.md`, `PHASE_TEST_PLAN_TEMPLATE.md`, `AGENT_FAILURES_TEMPLATE.md` | all | Intent (with scenario seeds), walkthrough notes, test plan, breach record |
 | `docs/templates/PHASE_PLAN_TEMPLATE.md`, `REVIEW_TEMPLATE.md`, `REVIEW_PLAN_TEMPLATE.md`, `PULL_REQUEST_TEMPLATE.md` | build, single | Phase plan (with checkpoints); the review policy to copy to `REVIEW.md` if you want one; the review document the reviewer writes; the pull request description the coordinator fills in |
 | `docs/templates/SCENARIO_TEMPLATE.md`, `SATISFACTION_REPORT_TEMPLATE.md` | quality, single | Behavior scenario; run report |
@@ -144,11 +145,11 @@ In Claude Code, agents in `.claude/agents/` are discovered automatically. Invoke
 A typical flow in a product repository:
 
 1. **You**: write an intent from `docs/templates/INTENT_TEMPLATE.md` (or ask the planner to interview you), including scenario seeds. Set `status: accepted` when you are satisfied.
-2. **planner**: "Plan intent/INT-1-claim-status.md." It asks what the intent leaves open, flags any concerns, and writes `docs/plans/PHASE_1_PLAN.md`. You review it and fill in **Approved by**.
-3. **coder**: "Execute docs/plans/PHASE_1_PLAN.md." It works one checkpoint at a time, task by task, runs each acceptance check, and ticks the task off (`[x]`, or `[~]` if blocked) with the command and result. It stops at the end of each checkpoint.
+2. **planner**: "Plan intent/INT-1-claim-status.md." It asks what the intent leaves open, flags any concerns, and writes `docs/plans/INT-1_PLAN.md`. You review it and fill in **Approved by**.
+3. **coder**: "Execute docs/plans/INT-1_PLAN.md." It works one checkpoint at a time, task by task, runs each acceptance check, and ticks the task off (`[x]`, or `[~]` if blocked) with the command and result. It stops at the end of each checkpoint.
 4. **test-planner** and **test-coder**: write the repository's own unit and integration checks from the plan.
-5. **reviewer**: "Review this branch against docs/plans/PHASE_1_PLAN.md." It writes `docs/plans/REVIEW_PLAN_1.md`; you decide what to repair, defer or reject. Then the **planner** amends the plan from that file, you fill in **Amendment approved by**, the **coder** runs the repair checkpoint, and the **reviewer** re-reviews the same file.
-6. **coordinator**: "Run the review cycle for docs/plans/PHASE_1_PLAN.md." It starts the agents above in turn, stops where you must decide, and writes the pull request's ready check. You move the pull request out of draft and merge.
+5. **reviewer**: "Review this branch against docs/plans/INT-1_PLAN.md." It writes `docs/plans/INT-1_REVIEW.md`; you decide what to repair, defer or reject. Then the **planner** amends the plan from that file, you fill in **Amendment approved by**, the **coder** runs the repair checkpoint, and the **reviewer** re-reviews the same file.
+6. **coordinator**: "Run the review cycle for docs/plans/INT-1_PLAN.md." It starts the agents above in turn, stops where you must decide, and writes the pull request's ready check. You move the pull request out of draft and merge.
 7. **bug-coder**: after a walkthrough, or when a quality run reports a failure, it writes a failing test, fixes the code without touching that test, and asks you to confirm before closing.
 
 And in the quality repository: **scenario-writer** expands the intent's seeds into scenarios; you approve them; **test-planner** and **test-coder** automate them against a deployed environment; a satisfaction report is written per seed.

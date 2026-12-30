@@ -11,12 +11,13 @@
 **Tester:** <name>
 **App version / branch:** <branch name or commit SHA>
 **Environment:** local dev | staging | other
-**Related phase plan:** PHASE_<N>_PLAN.md (if applicable)
+**Related phase plan:** INT-<n>_PLAN.md (if applicable)
 
 ## Reference documents
 <!-- Documents the bug-coder must read before triaging. Remove this section if none apply. -->
-- `PHASE_<N>_PLAN.md` — implementation plan this walkthrough is certifying
-- `PHASE_<N>_TEST_PLAN.md` — test plan for this phase
+- `INT-<n>_PLAN.md` — implementation plan this walkthrough is certifying
+- `INT-<n>_TEST_PLAN.md` — test plan for this phase
+<!-- The older forms `PHASE_<N>_PLAN.md` and `PHASE_<N>_TEST_PLAN.md` stay valid. -->
 - `docs/<filename>.md` — <one-line description of relevance>
 
 ## Scope of this walkthrough
