@@ -720,9 +720,54 @@ Note: added the named test (and the `os` and `shutil` imports); no existing case
 
 ## Completion checklist
 
-- [ ] All tasks marked [x] by the coder
-- [ ] `python3 bundles/base/tools/build.py --check` passes clean
-- [ ] `.venv/bin/python -m pytest bundles/base/tests -q` and `cd server && ../.venv/bin/python -m pytest -q` pass clean (no regressions)
-- [ ] No [~] blocked items outstanding
-- [ ] Level aimed at: mergeable (see "Definition of done" in `docs/process/REVIEW_CYCLE.md`)
-- [ ] Summary note added by the coder below this line
+- [x] All tasks marked [x] by the coder
+- [x] `python3 bundles/base/tools/build.py --check` passes clean
+- [x] `.venv/bin/python -m pytest bundles/base/tests -q` and `cd server && ../.venv/bin/python -m pytest -q` pass clean (no regressions)
+- [x] No [~] blocked items outstanding
+- [ ] Level aimed at: mergeable (see "Definition of done" in `docs/process/REVIEW_CYCLE.md`). Open: not reached. No review has been run, hosted CI has not run on the final commit (it is not pushed), and the human tick in the pull request is not there.
+- [x] Summary note added by the coder below this line
+
+### Completion summary (Dec 29, 2026, at head `d8a06ed`)
+
+**Result.** Tasks 1 to 42 are `[x]` in checkpoints CP1 to CP5. The plan stays `in progress`.
+
+**Files changed** (`git diff --stat 641202e..HEAD`, 67 files before this summary; the range also holds the planning commits of this branch):
+
+- Bundle: the new `bundles/base/process/ARTIFACT_LIFECYCLE.md`; six agents, the two `phase-status` command files, `hooks/guard.py`, `scripts/phase_status.py`, `tools/build.py`, six templates, `HOWTO.md`, `README.md`, `process/REVIEW_CYCLE.md` and the three test files.
+- This repository: the installer refresh of `.claude/`, `.manifold/`, `docs/process/`, `docs/templates/` and `AGENTS.md`; `docs/plans/README.md`; state lines in the Phase 1 to 4 plans and in the intents the owner confirmed.
+- Planning: this plan, `docs/plans/design/V0.4.0_INTENT_SET.md` and the intents INT-30 to INT-38.
+
+**Deviations from the plan**
+
+- Tasks 25 to 42 were added after checkpoints, from the owner's answers to open questions 8 to 13.
+- Task 13: the coordinator's allowance is narrower than its Change line in three ways (see its note).
+- Task 17: the coordinator's `edit` tool rule and its "What you do not do" line also name "Closing work".
+- Tasks 7 and 19: expected file-name strings in `test_bundle.py` were changed, as the owner allowed in open question 5. No existing case in `test_guard.py` or `test_phase_status.py` lost a line.
+
+**Gates run at `d8a06ed`** (locally, in this worktree)
+
+- `python3 bundles/base/tools/build.py --check`: `lint ok`.
+- `.venv/bin/python -m pytest bundles/base/tests -q`: 2244 passed, 1 skipped (`skills_ref` is not installed; not approved).
+- `cd server && ../.venv/bin/python -m pytest -q`: 1146 passed, 5 xfailed, 33 warnings.
+- `.venv/bin/python -m pytest tests/live -q`: 24 passed.
+- `.venv/bin/python tools/vendor_web.py --check`: `vendored files match a fresh build`.
+- `install.py --status` (from `.manifold/scratch/dist/manifold-base-0.3.1`): all 26 installed files `ok`.
+- `python3 .manifold/phase_status.py --list`: 38 intents (24 draft, 6 accepted, 1 in progress, 7 implemented), 5 plans (2 in progress, 3 implemented), `Problems: none`.
+- Type-check: none exists. Hosted CI: not run on this head; draft pull request 45 is open, and the branch on origin stands at `48e2adc`, before CP1.
+
+**Rule exceptions** (source: the coordinator's copy of the reports each run returned to it):
+
+- Coder, first CP1 run: went past the unmet `.venv` prerequisite without the owner being asked, on the coordinator's brief, and continued past blocked tasks to later CP1 tasks. No shell writes, installs or commits.
+- Coder, CP2 run: `phase_status.py --list --root . > /dev/null` to read the exit code; no file written.
+- Planner, first run (writing the plan), and the coordinator once: read-only commands discarded error output with `2>/dev/null`; no file written.
+- All later planner and coder runs, including the one that wrote this summary: none reported.
+- The coordinator recorded none of these as a breach. The guard log in the main checkout has no new line; the agents' transcripts were not compared.
+
+**Deferred items and follow-ups**
+
+- Not yet done: the review of this change, the push, hosted CI and the human tick. No test plan exists (`PHASE_5_TEST_PLAN.md`).
+- Claude Code loads the new agent text and guard from the main checkout, so they take effect after the merge (see "Concerns flagged").
+- GitHub Copilot was not tested; its guard does not get the new `coordinator` allowance.
+- Out of scope, still open: `phase_status.py` reads only the first box of a `**Todo:**` line with several boxes, and not a `- **Todo:**` list line; walkthrough files are still numbered in sequence.
+- `bundles/base/VERSION` is not bumped and 0.4.0 is not released.
+- Phase 1 stays `in progress`: the owner chose to keep its three unobserved checks open.

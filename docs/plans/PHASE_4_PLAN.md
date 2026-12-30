@@ -720,7 +720,7 @@ Placed last because the owner said to release after the work is done. Only CP1 c
 **Who:** the owner merges the pull request and creates the tag; the coordinator and coder do not tag and do not push a tag. The tag ruleset `protect-release-tags` exists and its rules are unverified (`docs/process/BRANCH_RULES.md`).
 **Change:** After the pull request with Tasks 38 and 39 is merged, the owner creates the tag `v0.3.1` on the merge commit and pushes it. The workflow then lints, tests, builds the ZIP and creates the release.
 **Acceptance:** the owner confirms the `release` workflow run for `v0.3.1` succeeded and the release lists `manifold-base-*.zip` and `SHA256SUMS` (names as in `release.yml`).
-**Todo:** [x] the owner tagged v0.3.1 (the tag on origin points at 641202e); the release workflow run was not checked here (Dec 29, 2026)
+**Todo:** [x] the owner tagged v0.3.1 (the tag on origin points at 641202e); the main session checked on Dec 29, 2026 that the GitHub release v0.3.1 is published (not a draft) with manifold-base-0.3.1.zip and SHA256SUMS, and that release workflow run 52668237667 for v0.3.1 succeeded (Dec 29, 2026)
 
 ---
 
