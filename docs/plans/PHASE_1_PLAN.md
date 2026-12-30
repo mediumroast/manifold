@@ -1,6 +1,7 @@
 # PHASE_1_PLAN.md
 
 **Approved by:** Michael Hay 2026-11-01 (Tasks 1-36); Michael Hay 2026-11-01 (review amendment, Tasks 37-51 and 58, entered at the owner's instruction in chat); Michael Hay 2026-11-02 (Task 52, the `raw/` path-escape fix, "Yes add the fix for the raw/ path escape", entered at the owner's instruction in chat); Michael Hay 2026-11-02, re-review nits 2-5, entered at the owner's instruction in chat ("Fix 2-5 now"; Tasks 53-57)
+**Status:** in progress
 **Amendment status:** Tasks 37 to 58 were added after the reviewer's report on PR #27 and are approved as above (T52 added on 2026-11-02 after the T46 evidence; T53 to T57 added on 2026-11-02 for the re-review nits 2 to 5; the final re-run, formerly T52 and then T53, is now T58). T37 to T57 are executed and ticked, and the local gates of T58 pass; T58 stays `[~]` until a human sees the `server` workflow green on the pushed commit. Task 51 ships a tracked starter (D19, owner answer to the former Open question 3); whether to bump `bundles/base/VERSION` is still open (Open question 3); Task 37 stops and asks if its enum values disagree with the existing `handoff_create` contract.
 **Source intent:** [INT-1 Security baseline for the Manifold server][i1] (status accepted, accepted_by Michael Hay 2026-11-01), all of it; and the local part of [INT-6 An installer that takes you from nothing to a working instance][i6] (status accepted, accepted_by Michael Hay 2026-11-01). [INT-7][i7] (accepted, same date) is not planned here; it builds on this plan.
 

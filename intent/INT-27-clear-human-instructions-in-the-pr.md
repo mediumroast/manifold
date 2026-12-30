@@ -3,7 +3,8 @@ id: INT-27
 title: Tell the human exactly what to do, and where to write, in the pull request
 author: Michael Hay
 created: 2026-11-13
-status: accepted
+status: implemented
+delivered_by: "#35 and #44 (v0.3.1)"
 affects: [bundles/base, docs/templates, docs/process, bundles/base/agents/coordinator.agent.md]
 drafted_with: [claude-sonnet-5-5]
 accepted_by: Michael Hay on Nov 14, 2026

@@ -4,7 +4,7 @@
 How Manifold is planned and developed, in the open. Two kinds of document live here:
 
 - **`design/`** holds the long-lived design documents: what we are building and why. They change by pull request and carry a status.
-- **`PHASE_<N>_PLAN.md`** (in this folder) are execution plans written by the `planner` agent for a unit of work, approved by a person before the `coder` starts. They follow `bundles/base/templates/PHASE_PLAN_TEMPLATE.md`. The first ones will appear when this repository starts to use its own agents.
+- **`INT-<n>_PLAN.md`** (in this folder) are execution plans written by the `planner` agent for a unit of work, approved by a person before the `coder` starts. They follow `bundles/base/templates/PHASE_PLAN_TEMPLATE.md`; the other name forms and the states are in [the artifact lifecycle](../process/ARTIFACT_LIFECYCLE.md). The numbered files (`PHASE_<N>_PLAN.md` and their reviews and test plans) keep their names and stay valid.
 
 Plans are proposals until a person marks them approved. Nothing here has dates; the [roadmap](../../ROADMAP.md) carries status.
 

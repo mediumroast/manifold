@@ -3,7 +3,8 @@ id: INT-21
 title: A written review-to-repair loop with checkpoints
 author: Michael Hay
 created: 2026-11-02
-status: accepted
+status: implemented
+delivered_by: "#28 (v0.2.0)"
 affects: [bundles/base]
 drafted_with: [claude-sonnet-5-5]
 accepted_by: Michael Hay on November 3, 2026

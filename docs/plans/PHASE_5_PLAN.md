@@ -2,6 +2,7 @@
 
 **Approved by:** Michael Hay on Dec 29, 2026
 **Instructions:** read the whole plan and answer the open questions under "Concerns flagged", then replace the whole slug above, brackets included, with your name and the date. An agent leaves it as it is; the coder will not start while it holds a slug.
+**Status:** in progress
 **Source intent:** INT-30, `intent/INT-30-artifact-lifecycle.md` (accepted by the owner on Dec 29, 2026, with six owner answers that this plan treats as decisions)
 
 ## Objective
@@ -656,52 +657,62 @@ Added after CP4 from open question 13: the owner, in chat, Dec 29, 2026.
 
 ### Task 20 — Write this repository's naming convention
 
+Note: replaced the bullet and the outdated sentence in `docs/plans/README.md`. `cd server && ../.venv/bin/python -m pytest -q`: 1146 passed, 5 xfailed; `test -f docs/plans/../process/ARTIFACT_LIFECYCLE.md` succeeded after Task 21 installed the file.
+
 **Files:** `docs/plans/README.md`
 **Action:** MODIFY
 **Change:** Replace the `PHASE_<N>_PLAN.md` bullet with the new plan name, one sentence that the numbered files keep their names, and a link to `../process/ARTIFACT_LIFECYCLE.md`. Replace the outdated sentence "The first ones will appear when this repository starts to use its own agents."
 **Acceptance:** `cd server && ../.venv/bin/python -m pytest -q` passes (its link checks included); the new link resolves.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 21 — Refresh this repository's own install
 
+Note: built into `.manifold/scratch/dist` (0.3.1); dry run showed no file modified by a person and no settings file; `--apply` without `--force` exited 0 (18 files updated, 1 created, manifest rewritten). `install.py --status` lists 26 files, all `ok`; `git diff` of `AGENTS.md` lies inside the managed block; frontmatter changes are description and argument-hint text only. Not committed.
+
 **Files:** `.claude/`, `.manifold/`, `docs/process/`, `docs/templates/`, `AGENTS.md` (all written by the installer)
 **Action:** MODIFY
 **Change:** Build with `python3 bundles/base/tools/build.py --out .manifold/scratch/dist`, unzip there, run that folder's `install.py --target <this worktree>` as a dry run, then with `--apply` and without `--force`. A file reported as modified by a person stops the task: show the diff and ask. Commit apart from the source changes.
 **Acceptance:** `install.py --status` reports no modified file; `git diff --stat` lists only installer-managed files; `AGENTS.md` changes only inside the managed block.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 22 — Propose a state for every existing intent and plan
 
+Note: no file changed by this task. The table was shown in chat and the owner answered "I can confirm this" (Dec 29, 2026, relayed by the coordinator), with Phase 1's three unobserved checks to "Keep them open".
+
 **Files:** none
 **Action:** none (a table in chat)
 **Change:** Change no file in this task. Give one table: file, proposed state, evidence (merged pull request or release from `git log`, ticked tasks), open tasks with the proposed `[-]` reason. Propose `implemented` only with that evidence; intents and plans with partial delivery stay `accepted` or `in progress`. Stop for the owner's answer.
 **Acceptance:** the owner answers the table in chat.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 23 — Write the confirmed states
+
+Note: wrote status and "delivered by" lines in the five plans and INT-20 to 23, 25 to 27 and 30, and the Phase 4 markers (Tasks 33, 34, 38 to 40 done; 22, 32, 35, 36, 37, 55 dropped). No human field changed. `python3 .manifold/phase_status.py --list`: intents 24 draft, 6 accepted, 1 in progress, 7 implemented; plans 2 in progress, 3 implemented; `Problems: none`.
 
 **Files:** `intent/*.md`, `docs/plans/PHASE_*_PLAN.md`
 **Action:** MODIFY
 **Change:** Add exactly the confirmed state fields, and `[-]` marks on the confirmed tasks, including the Phase 4 round 10 abandoned tasks. Change no other text and no human field.
 **Acceptance:** `git diff` shows only state fields, `status:` values and `**Todo:**` markers; `python3 .manifold/phase_status.py --list` shows the confirmed states and `Problems: none`, or each problem is one the owner accepted in chat.
 **Rollback:** `git revert` of this task's commit.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 24 — Show that two branches merge cleanly
 
+Note: added the named test (and the `os` and `shutil` imports); no existing case changed. `.venv/bin/python -m pytest bundles/base/tests/test_phase_status.py -q -k merge`: 2 passed, 83 deselected. CP5 Verification: `--list` showed the confirmed states, `Problems: none`; `bt`: 2244 passed, 1 skipped, 0 failed. `build.py --check`: `lint ok`; server tests: 1146 passed, 5 xfailed; live checker tests: 24 passed; vendored web check: match.
+
 **Files:** `bundles/base/tests/test_phase_status.py`
 **Action:** MODIFY
 **Change:** Add `test_two_branches_with_their_own_plan_and_review_merge_without_conflict`: in a temporary git repository (local identity set in that repository only, signing off there), create `INT-1_PLAN.md` with `INT-1_REVIEW.md` on one branch and `INT-2_PLAN.md` with `INT-2_REVIEW.md` on another; merging both succeeds and `--list` shows two plans. Skip if `git` is absent.
 **Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_phase_status.py -q -k merge` passes.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 

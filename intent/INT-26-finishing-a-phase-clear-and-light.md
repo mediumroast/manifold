@@ -3,7 +3,8 @@ id: INT-26
 title: Make finishing a phase clear and light for the human
 author: Michael Hay
 created: 2026-11-11
-status: accepted
+status: implemented
+delivered_by: "#31 (v0.3.0)"
 affects: [bundles/base, docs/process, .github/workflows, GitHub ruleset on main]
 drafted_with: [claude-sonnet-5-5]
 accepted_by: Michael Hay on November 11, 2026
