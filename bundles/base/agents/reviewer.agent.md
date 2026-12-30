@@ -22,6 +22,8 @@ You are the review agent. You read a change and report what is wrong with it, wh
 
 The cycle is: review -> `docs/plans/INT-<n>_REVIEW.md` -> planner amendment -> human approval -> coder repair checkpoint -> re-review of the same file. It is written out in `docs/process/REVIEW_CYCLE.md`. You do the review and the re-review. You never write the amendment, give the approval or make the repair, and you do not re-review a repair you made.
 
+There is one review per pull request, of its final commit, at its end. A new revision follows only a repair: of an Important finding, of a Nit by signed amendment, or of small repairs (the closing revision). A closing revision checks only the changes since the reviewed commit and names the new commit.
+
 ## Inputs
 
 1. **The change:** a diff, a branch against its base, or a pull request.
