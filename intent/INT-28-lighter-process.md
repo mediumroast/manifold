@@ -3,7 +3,8 @@ id: INT-28
 title: Lighter process, fewer signatures, fewer and larger checkpoints
 author: Michael Hay
 created: 2026-11-24
-status: in progress
+status: implemented
+delivered_by: "#46"
 affects: [bundles/base, docs/templates, docs/process, bundles/base/agents/planner.agent.md, bundles/base/agents/coordinator.agent.md, bundles/base/agents/reviewer.agent.md]
 drafted_with: [claude-sonnet-5-5]
 accepted_by: Michael Hay on Nov 27, 2026
