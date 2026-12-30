@@ -98,6 +98,13 @@ All seven are answered and the tasks follow the answers. Each answer quotes the 
    Answer: "Commit it and refuse the second \"delivered by\" line for the coordinator" (the owner, in chat, Dec 29, 2026). The guard refuses the added line. Tasks 28 and 29, in checkpoint 4.
 11. **What does the `coordinator` do in its closing step when a "delivered by" line already exists?** Asked before checkpoint 4. The guard now refuses a second line, and the closing step as written in Task 17 adds one.
    Answer: "Change status only": the `coordinator` changes only the status and reports the existing line (the owner, in chat, Dec 29, 2026). Tasks 30 and 31, in checkpoint 4.
+12. **Four gaps in the agent and process text, raised after checkpoint 4.** Answer: "Commit and fix all four" (the owner, in chat, Dec 29, 2026), answering these four recommendations. Tasks 32 to 40, in checkpoint 4, before checkpoint 5 installs the text.
+    - The `coder` sets an intent to `in progress` only when the intent is `accepted` or already `in progress`; otherwise it changes nothing on the intent and reports it. Tasks 32 and 33.
+    - The "no extra review" exception of question 4 covers only a status change from `in progress` to `implemented` plus the "delivered by" line, nothing else. Tasks 38 to 40.
+    - When the `coordinator` sets an intent `implemented`, every other plan of the intent must be `implemented`, `abandoned` or `superseded`. Tasks 34 and 35.
+    - The lifecycle document gets the "change status only" rule of question 11; the how-to guide, the pull request template and `REVIEW_CYCLE.md` mention the review exception, as narrowed, wherever they state the review-of-the-final-commit rule. Tasks 36 to 40.
+13. **OPEN: does the same condition govern the plan's own status line that the `coder` writes?** The answer to question 12 names only the intent. Why it matters: today's text sets the plan's **Status** to `in progress` whatever it was (only `abandoned` and `superseded` stop the `coder` first), so a repair checkpoint run on an `implemented` plan moves it back to `in progress`. Recommendation: yes in the same shape, set it only when the line is missing, `draft`, `accepted` or `in progress`, and otherwise leave it and report it; an `implemented` plan under repair then stays `implemented`, and `--list` shows it as not complete while its repair tasks are open. Default until answered: Task 32 leaves the plan-line rule as it is.
+    Answer:
 
 ## Prerequisites
 
@@ -481,7 +488,135 @@ Added after CP2 from open question 9: the owner, in chat, Dec 29, 2026.
 
 ---
 
+### Task 32 — Set an intent to `in progress` only from `accepted`
+
+Note: replaced the first clause of the coder's `### States` section and added the condition to the lifecycle row `in progress`; the plan-line rule is unchanged (open question 13, default). Task 33 passes; `build.py --check`: `lint ok`.
+
+Added after CP4 from open question 12: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/agents/coder.agent.md`, `bundles/base/process/ARTIFACT_LIFECYCLE.md`
+**Action:** MODIFY
+**Change:** In the coder's `### States` section, replace the first clause with: "When you start the first task, set the plan's **Status** and its intent's `status` to `in progress`, the intent's only when it is `accepted` or already `in progress`: with any other status, or none, change nothing on the intent and report it." Keep the rest of the section, including the rule for the plan line (open question 13). In the lifecycle document, `## Who changes a state`, row `in progress`, add: "on the intent only when it is `accepted` or already `in progress`".
+**Acceptance:** covered by Task 33.
+**Todo:** [x]
+
+---
+
+### Task 33 — Test the condition on the intent
+
+Note: added `test_int30_coder_moves_an_intent_to_in_progress_only_from_accepted` and the helper `_lifecycle_section`. `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k "only_from_accepted or lifecycle"`: 6 passed.
+
+Added after CP4 from open question 12: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Add `test_int30_coder_moves_an_intent_to_in_progress_only_from_accepted`: in both formats (`_both_flavors("coder")`) the text carries `only when it is `accepted` or already `in progress`` and `change nothing on the intent and report it`; the `## Who changes a state` section of `process/ARTIFACT_LIFECYCLE.md` carries the first phrase. Existing cases stay unchanged.
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k "only_from_accepted or lifecycle"` passes.
+**Todo:** [x]
+
+---
+
+### Task 34 — Require every other plan to be finished before an intent is `implemented`
+
+Note: replaced the clause in the coordinator's Closing work step 3 and in the lifecycle document's `### Implemented` step 3. Task 35 passes; `build.py --check`: `lint ok`.
+
+Added after CP4 from open question 12: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/agents/coordinator.agent.md`, `bundles/base/process/ARTIFACT_LIFECYCLE.md`
+**Action:** MODIFY
+**Change:** In the coordinator's `## Closing work`, step 3, replace "only when none of its plans is still open." with: "only when none of its plans is still open: every other plan of the intent is `implemented`, `abandoned` or `superseded`. A plan of the intent is one named for it or naming it on its **Source intent** line; one with no **Status** line counts as open. Otherwise leave the intent and say which plan is open and its state." In the lifecycle document, `### Implemented`, step 3, replace "only when none of its plans is still open." with "only when every other plan of the intent is `implemented`, `abandoned` or `superseded`."
+**Acceptance:** covered by Task 35.
+**Todo:** [x]
+
+---
+
+### Task 35 — Test the condition on the other plans
+
+Note: added `test_int30_intent_is_implemented_only_when_every_other_plan_is_finished`. `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k "every_other_plan or lifecycle"`: 6 passed.
+
+Added after CP4 from open question 12: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Add `test_int30_intent_is_implemented_only_when_every_other_plan_is_finished`: ``every other plan of the intent is `implemented`, `abandoned` or `superseded` `` is in `_coordinator("claude")`, `_coordinator("copilot")` and the `### Implemented` section of the lifecycle document; the coordinator text also carries `counts as open`. Existing cases stay unchanged (`none of its plans is still open` stays in the coordinator text).
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k "every_other_plan or lifecycle"` passes.
+**Todo:** [x]
+
+---
+
+### Task 36 — Put the "change status only" rule in the lifecycle document
+
+Note: added the sentence after the numbered list of `### Implemented`. Task 37 passes; `build.py --check`: `lint ok`.
+
+Added after CP4 from open question 12: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/process/ARTIFACT_LIFECYCLE.md`
+**Action:** MODIFY
+**Change:** In `### Implemented`, after the numbered list, add: "When the header of a plan or intent already has a \"Delivered by\" line, even an empty or placeholder one, change only its status and report the existing line."
+**Acceptance:** covered by Task 37.
+**Todo:** [x]
+
+---
+
+### Task 37 — Test the rule in the lifecycle document
+
+Note: added `test_int30_lifecycle_keeps_an_existing_delivered_by_line`. `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k lifecycle_keeps_an_existing`: 1 passed.
+
+Added after CP4 from open question 12: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Add `test_int30_lifecycle_keeps_an_existing_delivered_by_line`: the `### Implemented` section of the lifecycle document carries `already has a "Delivered by" line`, `even an empty or placeholder one` and `change only its status and report the existing line`.
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k lifecycle_keeps_an_existing` passes.
+**Todo:** [x]
+
+---
+
+### Task 38 — Narrow the review exception where it is defined
+
+Note: replaced the sentence in ready-check line 1 of `REVIEW_CYCLE.md` and put the same words in the coordinator's `## Ready check` parentheses. Task 40 passes; `build.py --check`: `lint ok`.
+
+Added after CP4 from open question 12: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/agents/coordinator.agent.md`
+**Action:** MODIFY
+**Change:** In line 1 of `## The ready check`, replace the sentence that starts "No further review is needed" with: "No further review is needed when the only changes since the reviewed commit are, in the headers of intents and plans, a status changed from `in progress` to `implemented` and the \"delivered by\" line added with it, and nothing else (check with `git diff <reviewed commit>..HEAD`); any other changed line needs a review. CI of the final commit is still read and confirmed by the owner." In the coordinator's `## Ready check`, put the same words inside the existing parentheses after "a review of the final commit exists".
+**Acceptance:** covered by Task 40.
+**Todo:** [x]
+
+---
+
+### Task 39 — Mention the exception where the review rule is stated
+
+Note: added the one sentence in the how-to step 11, the pull request template (item 4 of the Ready check instructions, table unchanged) and two places in `REVIEW_CYCLE.md`; installed copies not touched. Task 40 passes; `build.py --check`: `lint ok`.
+
+Added after CP4 from open question 12: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/HOWTO.md`, `bundles/base/templates/PULL_REQUEST_TEMPLATE.md`, `bundles/base/process/REVIEW_CYCLE.md`
+**Action:** MODIFY
+**Change:** Add this mention, as one sentence: "One exception needs no further review: since the reviewed commit, only a status changed from `in progress` to `implemented` and the \"delivered by\" line added with it, nothing else (see \"The ready check\" in `docs/process/REVIEW_CYCLE.md`)." Places: (1) `HOWTO.md`, `### 11. The ready check`, at the end of "What usually happens"; (2) the pull request template, `## Ready check`, as item 4 of the first **Instructions** list, outside any HTML comment, table unchanged; (3) `REVIEW_CYCLE.md`, at the end of the bullet "What stops a pull request from being marked ready", and after "What it keeps: a review of the final commit ..." in `## Light path for text fixes`. `docs/process/` and `docs/templates/` copies are refreshed by Task 21.
+**Acceptance:** covered by Task 40.
+**Todo:** [x]
+
+---
+
+### Task 40 — Test that the narrowed exception is stated everywhere
+
+Note: added `test_int30_review_exception_is_narrow_wherever_it_is_stated`. The acceptance command reports 62 passed, 320 deselected. Verification of Tasks 32 to 40 and of CP4: `build.py --check` printed `lint ok`; `bt` 2242 passed, 1 skipped (`skills_ref` not installed), 0 failed; the four new tests each passed. Server tests: 1146 passed, 5 xfailed; live checker tests: 24 passed; vendored web check: match.
+
+Added after CP4 from open question 12: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Add `test_int30_review_exception_is_narrow_wherever_it_is_stated`: each of ``from `in progress` to `implemented` ``, `"delivered by" line` and `nothing else` is in the `## The ready check` section of `REVIEW_CYCLE.md`, the `## Ready check` section of `_coordinator` in both formats, step 11 of `_howto()`, the visible `## Ready check` section of `_pr_template()` (HTML comments removed), the "What stops a pull request" bullet and the `## Light path for text fixes` section. Assert that `are status and "delivered by" lines` is in none of those texts. Existing cases stay unchanged.
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k "review_exception or review_cycle or howto or pr_template or pull_request or coordinator"` passes.
+**Todo:** [x]
+
+---
+
 **Verification:** `python3 bundles/base/tools/build.py --check` prints `lint ok` and `bt` passes, with counts.
+
+**Verification of Tasks 32 to 40** (run before checkpoint 5 starts): `python3 bundles/base/tools/build.py --check` prints `lint ok`, `bt` passes with counts, and the coder reports the four new tests by name with their results.
 
 **Verification of Tasks 28 and 29:** the coder reports the new refused cases and tests by name with their results.
 

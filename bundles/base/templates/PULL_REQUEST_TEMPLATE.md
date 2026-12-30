@@ -89,6 +89,7 @@ The coordinator writes the evidence below and leaves the slug on the last line f
 1. The coordinator replaces each State cell with exactly `met` or `missing`. A cell left as `missing` is the safe value.
 2. `met` needs evidence in the Evidence cell. A line with no evidence stays `missing`.
 3. A human does not edit State cells. If one looks wrong, tell the coordinator.
+4. One exception needs no further review: since the reviewed commit, only a status changed from `in progress` to `implemented` and the "delivered by" line added with it, nothing else (see "The ready check" in `docs/process/REVIEW_CYCLE.md`).
 
 | Line | State | Evidence |
 |---|---|---|

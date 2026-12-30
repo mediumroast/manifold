@@ -50,7 +50,7 @@ A dropped task keeps its text and is marked `**Todo:** [-] dropped: <why> (<who>
 |---|---|
 | `draft` | the drafter of the file |
 | `accepted` | a human (intents). A plan with status `draft` and a filled **Approved by** counts as `accepted`; no extra act is asked. |
-| `in progress` | the `coder`, when it starts the first task, on the plan and on its intent |
+| `in progress` | the `coder`, when it starts the first task, on the plan and on its intent; on the intent only when it is `accepted` or already `in progress` |
 | `implemented` | the `coordinator`, in the final pull request; it counts only when the owner merges |
 | `abandoned`, `superseded`, `[-]` | the owner decides. An agent may propose, and writes it only after the owner's explicit yes, recording "the owner, in chat, <date>". |
 
@@ -64,8 +64,10 @@ Nothing is deleted and earlier text is not rewritten: add the fields and marks, 
 
 1. Check that every task is `[x]` or `[-]`. With an open task (`[ ]` or `[~]`), do not mark the plan; say which tasks are open.
 2. Set the plan's status to `implemented` and add **Delivered by** (the pull request or release).
-3. Set the intent to `implemented`, with `delivered_by:`, only when none of its plans is still open.
+3. Set the intent to `implemented`, with `delivered_by:`, only when every other plan of the intent is `implemented`, `abandoned` or `superseded`.
 4. The owner's merge confirms it.
+
+When the header of a plan or intent already has a "Delivered by" line, even an empty or placeholder one, change only its status and report the existing line.
 
 ### Abandoned in full
 

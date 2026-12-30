@@ -74,7 +74,7 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/I
 **What the agents will not do.** Call the cycle done or run a fourth round on their own.
 
 ### 11. The ready check
-**What usually happens.** The `coordinator` writes into the pull request description, from `docs/templates/PULL_REQUEST_TEMPLATE.md`, what exists and what is missing: a review of the final commit, each finding repaired, deferred or rejected, CI of that exact commit read, and approval as the `Review process` section of `AGENTS.md` says.
+**What usually happens.** The `coordinator` writes into the pull request description, from `docs/templates/PULL_REQUEST_TEMPLATE.md`, what exists and what is missing: a review of the final commit, each finding repaired, deferred or rejected, CI of that exact commit read, and approval as the `Review process` section of `AGENTS.md` says. One exception needs no further review: since the reviewed commit, only a status changed from `in progress` to `implemented` and the "delivered by" line added with it, nothing else (see "The ready check" in `docs/process/REVIEW_CYCLE.md`).
 **What you do.** Read the CI result for that commit yourself and confirm it.
 **What the agents will not do.** Say "ready" while a line is missing, or count a CI run for an older commit. The `coordinator` never moves a pull request out of draft.
 

@@ -2091,6 +2091,52 @@ def test_agents_follow_the_artifact_lifecycle():
                 assert needle in out, (role, needle)
 
 
+def _lifecycle_section(heading):
+    """The text under one heading of process/ARTIFACT_LIFECYCLE.md, up to the next heading of that level or higher."""
+    level = heading.split(" ")[0]
+    after = _doc("process/ARTIFACT_LIFECYCLE.md").split("\n%s\n" % heading)[1]
+    return re.split(r"\n#{2,%d} " % len(level), after)[0]
+
+
+def test_int30_coder_moves_an_intent_to_in_progress_only_from_accepted():
+    for out in _both_flavors("coder"):
+        assert "only when it is `accepted` or already `in progress`" in out
+        assert "change nothing on the intent and report it" in out
+    assert "only when it is `accepted` or already `in progress`" in _lifecycle_section("## Who changes a state")
+
+
+def test_int30_intent_is_implemented_only_when_every_other_plan_is_finished():
+    needle = "every other plan of the intent is `implemented`, `abandoned` or `superseded`"
+    for out in (_coordinator("claude"), _coordinator("copilot")):
+        assert needle in out and "counts as open" in out
+    assert needle in _lifecycle_section("### Implemented")
+
+
+def test_int30_lifecycle_keeps_an_existing_delivered_by_line():
+    section = _lifecycle_section("### Implemented")
+    for needle in ('already has a "Delivered by" line', "even an empty or placeholder one",
+                   "change only its status and report the existing line"):
+        assert needle in section, needle
+
+
+def test_int30_review_exception_is_narrow_wherever_it_is_stated():
+    cycle = _doc("process/REVIEW_CYCLE.md")
+    (bullet,) = [x for x in cycle.splitlines() if x.startswith("- **What stops a pull request")]
+    places = {
+        "cycle ready check": cycle.split("\n## The ready check\n")[1].split("\n## ")[0],
+        "cycle stop bullet": bullet,
+        "cycle light path": cycle.split("\n## Light path for text fixes\n")[1].split("\n## ")[0],
+        "howto step 11": re.split(r"\n##", _howto().split("\n### 11. The ready check\n")[1])[0],
+        "pull request template": _HTML_COMMENT_RE.sub("", _pr_template()).split("\n## Ready check\n")[1].split("\n## ")[0],
+    }
+    for fmt in ("claude", "copilot"):
+        places["coordinator " + fmt] = _coordinator(fmt).split("\n## Ready check\n")[1].split("\n## ")[0]
+    for place, text in places.items():
+        for needle in ("from `in progress` to `implemented`", '"delivered by" line', "nothing else"):
+            assert needle in text, (place, needle)
+        assert 'are status and "delivered by" lines' not in text, place
+
+
 def test_t33_coordinator_leaves_no_step_of_the_pull_request_to_an_agent():
     """The owner's binding decisions: a human moves a pull request out of draft; the coordinator never marks ready."""
     out = _coordinator("claude")
