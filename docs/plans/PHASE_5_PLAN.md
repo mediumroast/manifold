@@ -96,6 +96,8 @@ All seven are answered and the tasks follow the answers. Each answer quotes the 
    Answer: "Add the sentence": one sentence in `bundles/base/HOWTO.md`, in checkpoint 4 (the owner, in chat, Dec 29, 2026). Task 27.
 10. **May the `coordinator` add a "delivered by" line when the header already has one?** Asked after checkpoint 3. The guard allows it, and `--list` then shows the later value.
    Answer: "Commit it and refuse the second \"delivered by\" line for the coordinator" (the owner, in chat, Dec 29, 2026). The guard refuses the added line. Tasks 28 and 29, in checkpoint 4.
+11. **What does the `coordinator` do in its closing step when a "delivered by" line already exists?** Asked before checkpoint 4. The guard now refuses a second line, and the closing step as written in Task 17 adds one.
+   Answer: "Change status only": the `coordinator` changes only the status and reports the existing line (the owner, in chat, Dec 29, 2026). Tasks 30 and 31, in checkpoint 4.
 
 ## Prerequisites
 
@@ -377,55 +379,97 @@ Added after CP3 from open question 10: the owner, in chat, Dec 29, 2026.
 
 ### Task 15 — Teach the planner the names, numbers and states
 
+Note: new names in the description, "Writing the plan" (with `**Status:** draft` and the branch check) and the amendment section, `<review file> F<id>`, and a new `## Stopped and replaced work` section. `bt -k planner` after Task 19: 265 passed.
+
 **Files:** `bundles/base/agents/planner.agent.md`
 **Action:** MODIFY
 **Change:** In `description`, `## Writing the plan` and `## Amending a plan from a review`, use the new names (amend the older file under its own name). Replace "scanning for `PHASE_*_PLAN.md` and incrementing" by: name by intent, check every ref as the lifecycle document says, add a suffix when the name is taken. Add: write `**Status:** draft`; claim an intent number before writing a new intent; before planning, say so if the intent or an existing plan is `abandoned` or `superseded` and do not plan it without the owner's yes; propose abandonment or replacement, and write it (with both links and the `[-]` marks) only after the owner's explicit yes. Change `REVIEW_PLAN_<N>.md F<id>` to `<review file> F<id>`.
 **Acceptance:** `bt -k planner` passes after Task 19.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 16 — Make the coder mark the start and refuse stopped work
 
+Note: added the status check before the **Approved by** check (startup steps renumbered), `[-]` in the marker list and a `### States` section. `bt -k coder`: 557 passed.
+
 **Files:** `bundles/base/agents/coder.agent.md`
 **Action:** MODIFY
 **Change:** In `### On startup`, before the **Approved by** check: read **Status** and the intent's `status`; if either is `abandoned` or `superseded`, start no task, say which and why, and point to the replacement; an approval or an instruction to execute does not override this. Never start a task marked `[-]`. When it starts the first task, set the plan's status and its intent's `status` to `in progress` (add the plan line if an older plan has none). It never sets `implemented`, `abandoned` or `superseded` on its own.
 **Acceptance:** `bt -k coder` passes.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 17 — Give the coordinator the closing step
 
+Note: added `## Closing work`, the number claim in `## Process gaps`, the new names and the ready-check exception in both files; `REVIEW_CYCLE.md` links the lifecycle document for the state steps. Beyond the Change line, so the agent does not contradict itself: the `edit` tool rule and the "do not edit plans" line under "What you do not do" now name "Closing work" as the one exception. `bt -k "coordinator or review_cycle"` after Task 19: 258 passed.
+
 **Files:** `bundles/base/agents/coordinator.agent.md`, `bundles/base/process/REVIEW_CYCLE.md`
 **Action:** MODIFY
 **Change:** Coordinator: a `## Closing work` section: when the cycle has ended and every task is `[x]` or `[-]`, set the plan to `implemented` with **Delivered by** (the pull request read with `gh pr view`); set the intent only when none of its plans is still open; run `python3 .manifold/phase_status.py --list` and report its Problems; with an open task, do not mark, say which; commit and push only with the owner's go-ahead; the owner's merge confirms. Add the number check to `## Process gaps`. Use the new review names. In `REVIEW_CYCLE.md` use the new names, add the state steps to the sequence by linking the lifecycle document, and add to ready-check line 1, in both files, this exception: no further review is needed when the only changes since the reviewed commit are status and "delivered by" lines (`git diff <reviewed commit>..HEAD` shows no other line); CI of the final commit is still read and confirmed by the owner.
 **Acceptance:** `bt -k "coordinator or review_cycle"` passes after Task 19.
-**Todo:** [ ]
+**Todo:** [x]
+
+Added after CP3 from open question 11: Task 30 qualifies the **Delivered by** step above.
+
+---
+
+### Task 30 — Keep an existing "delivered by" line in the coordinator's closing step
+
+Note: added the sentence, on one line, after the two marking steps. The `grep -c` acceptance command printed `1`; Task 31 passes.
+
+Added after CP3 from open question 11: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/agents/coordinator.agent.md`
+**Action:** MODIFY
+**Change:** In the `## Closing work` section that Task 17 creates, add this sentence, on one line, after the steps that set the plan and the intent to `implemented`: "When the header of a plan or intent already has a \"Delivered by\" line, even an empty or placeholder one, change only its status and report the existing line." It applies to both files (`**Delivered by:**` and `delivered_by:`). Do not add, replace or remove a "delivered by" line in that case. Change nothing else.
+**Acceptance:** `grep -c 'report the existing line' bundles/base/agents/coordinator.agent.md` prints `1`; Task 31 passes.
+**Todo:** [x]
 
 ---
 
 ### Task 18 — Give the reviewer and the test agents the new names
 
+Note: new names in the three agents (review file takes the plan's key); the test agents stop on an `abandoned` or `superseded` plan and skip `[-]` tasks; the reviewer's Compliance pass reports the three state problems. `bt -k "reviewer or test_planner or int25"` after Task 19: 194 passed.
+
 **Files:** `bundles/base/agents/reviewer.agent.md`, `test-planner.agent.md`, `test-coder.agent.md`
 **Action:** MODIFY
 **Change:** Use the new names, the review file taking the plan's key. `test-planner` and `test-coder` stop on an `abandoned` or `superseded` plan and skip `[-]` tasks. `reviewer`: report under **Compliance** a plan or intent marked `implemented` with an open task, a state changed to `abandoned` or `superseded` with no recorded owner decision, and, when a change departs from a live document, a contradiction between two live ones.
 **Acceptance:** `bt -k "reviewer or test_planner or int25"` passes after Task 19.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 ### Task 19 — Test the agent behavior text
 
+Note: added `test_agents_follow_the_artifact_lifecycle`. Before the test edits: 4 failed, 2231 passed, 1 skipped (the old names). Changed expected strings, approved by the owner in open question 5: "You edit only `docs/plans/REVIEW_PLAN_<N>.md`" to `INT-<n>_REVIEW.md`; "`REVIEW_PLAN_<N>.md F<id>`" to "`<review file> F<id>`"; `COORDINATOR_DUTIES` sequence "`docs/plans/REVIEW_PLAN_<N>.md`" to "`docs/plans/INT-<n>_REVIEW.md`"; `CYCLE_STEPS` `REVIEW_PLAN_<N>.md` to `INT-<n>_REVIEW.md`; int25 `PHASE_<N>_TEST_PLAN.md` to `INT-<n>_TEST_PLAN.md`. `bt`: 2238 passed, 1 skipped (`skills_ref` not installed), 0 failed.
+
 **Files:** `bundles/base/tests/test_bundle.py`
 **Action:** MODIFY
 **Change:** Change the old-name strings in: `test_reviewer_is_read_only_and_never_approves`, `test_planner_groups_tasks_into_checkpoints_and_amends_a_plan_from_a_review`, `COORDINATOR_DUTIES["runs the loop in the written order"]`, `CYCLE_STEPS` and `test_int25_reviewer_checks_a_test_plan_for_reflection_inside_the_tests_pass_and_never_approves_it`. Add `test_agents_follow_the_artifact_lifecycle` over both formats: the planner's ref check and owner-only abandon; the coder's stop on `abandoned` and `superseded` and its `in progress`; the coordinator's `implemented` and "Delivered by"; the test agents' stop. Record each changed assertion in the note; stop and ask for any other failure.
 **Acceptance:** `bt` passes.
-**Todo:** [ ]
+**Todo:** [x]
+
+---
+
+### Task 31 — Test that the coordinator keeps an existing "delivered by" line
+
+Note: added the named test. The acceptance command reports 2 passed.
+
+Added after CP3 from open question 11: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Add `test_int30_coordinator_leaves_an_existing_delivered_by_line`, parametrized over `claude` and `copilot` and reading the agent with `_coordinator(fmt)`, as `test_t33_coordinator_carries_every_intent_duty_and_the_owner_decisions` does. Assert that the text carries `already has a "Delivered by" line`, `even an empty or placeholder one` and `change only its status and report the existing line`. Existing cases stay unchanged by this task.
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k coordinator_leaves_an_existing_delivered_by_line` reports 2 passed.
+**Todo:** [x]
 
 ---
 
 ### Task 27 — Name the list command in the how-to guide
+
+Note: added the sentence at the end of item 6. The `grep -c` acceptance command printed `1`; `bt -k howto`: 11 passed. CP4 Verification: `build.py --check` printed `lint ok`; `bt` 2238 passed, 1 skipped (`skills_ref` not installed), 0 failed. Server tests: 1146 passed, 5 xfailed; live checker tests: 24 passed; vendored web check: match.
 
 Added after CP2 from open question 9: the owner, in chat, Dec 29, 2026.
 
@@ -433,13 +477,15 @@ Added after CP2 from open question 9: the owner, in chat, Dec 29, 2026.
 **Action:** MODIFY
 **Change:** At the end of item 6 under `## How to start`, add this one sentence: "To see the state of every intent and plan on the current branch, run `/phase-status --list`, or ask the agent to run `python3 .manifold/phase_status.py --list`." Change nothing else; `docs/process/HOWTO.md` is refreshed by Task 21.
 **Acceptance:** `grep -c 'phase_status.py --list' bundles/base/HOWTO.md` prints `1`; `bt -k howto` passes.
-**Todo:** [ ]
+**Todo:** [x]
 
 ---
 
 **Verification:** `python3 bundles/base/tools/build.py --check` prints `lint ok` and `bt` passes, with counts.
 
 **Verification of Tasks 28 and 29:** the coder reports the new refused cases and tests by name with their results.
+
+**Verification of Tasks 30 and 31:** the coder reports the new test by name with its result.
 
 ### CP5 — This repository uses it
 

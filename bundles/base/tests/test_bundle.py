@@ -1348,7 +1348,7 @@ def test_reviewer_is_read_only_and_never_approves():
     assert "must not review its own change" in t
     assert "you do **not approve or block** anything" in t
     assert "REVIEW.md" in t
-    assert "You edit only `docs/plans/REVIEW_PLAN_<N>.md`" in t
+    assert "You edit only `docs/plans/INT-<n>_REVIEW.md`" in t
     assert "never edit code or the plan" in t
     assert "Read-only, by role" not in t
 
@@ -1676,7 +1676,7 @@ def test_planner_groups_tasks_into_checkpoints_and_amends_a_plan_from_a_review()
         assert "no task outside a checkpoint" in out and "dependency order" in out
         assert "## Amending a plan from a review" in out
         assert "REVIEW_PLAN_<N>.md" in out and "## Review amendment (round <n>)" in out
-        assert "**Source:**" in out and "`REVIEW_PLAN_<N>.md F<id>`" in out
+        assert "**Source:**" in out and "`<review file> F<id>`" in out
         assert "one task per Important finding" in out
         assert "deferred and rejected" in out and "open questions" in out
         assert "completed tasks" in out and "original acceptance lines" in out
@@ -1760,7 +1760,7 @@ def test_models_page_ships_in_the_zip(tmp_path):
 
 # The one-line sequence of docs/process/REVIEW_CYCLE.md: each step name must be in the document and in the
 # reviewer and the coordinator (T33), in both flavors.
-CYCLE_STEPS = ("review", "REVIEW_PLAN_<N>.md", "planner amendment", "human approval", "repair checkpoint", "re-review")
+CYCLE_STEPS = ("review", "INT-<n>_REVIEW.md", "planner amendment", "human approval", "repair checkpoint", "re-review")
 
 
 def _review_cycle():
@@ -2031,7 +2031,7 @@ def test_t33_coordinator_is_one_source_for_both_flavors_and_uses_no_role_referen
 
 # every duty of INT-22 (Proposed outcome items 1 to 8) and the owner's decisions, as phrases the agent must carry
 COORDINATOR_DUTIES = {
-    "runs the loop in the written order": ("review -> `docs/plans/REVIEW_PLAN_<N>.md` -> planner amendment -> human approval",
+    "runs the loop in the written order": ("review -> `docs/plans/INT-<n>_REVIEW.md` -> planner amendment -> human approval",
                                            "docs/process/REVIEW_CYCLE.md", "own session", "Amendment approved by"),
     "does no one's work": ("no code, no plan and no review", "do not commit unless asked"),
     "a human decides": ("never moves a PR out of draft", "never merges", "never accepts an intent",
@@ -2059,6 +2059,36 @@ def test_t33_coordinator_carries_every_intent_duty_and_the_owner_decisions(fmt):
             assert needle in out, (fmt, duty, needle)
     assert "REVIEW_PLAN_" in out and "Rule exceptions" in out
     assert out.index("## When you finish") < out.index("- **Rule exceptions:** `none` or each exception (command, file, reason).")
+
+
+@pytest.mark.parametrize("fmt", ["claude", "copilot"])
+def test_int30_coordinator_leaves_an_existing_delivered_by_line(fmt):
+    out = _coordinator(fmt)
+    for needle in ('already has a "Delivered by" line', "even an empty or placeholder one",
+                   "change only its status and report the existing line"):
+        assert needle in out, (fmt, needle)
+
+
+def test_agents_follow_the_artifact_lifecycle():
+    """INT-30: the planner checks every branch and leaves stopping to the owner; the coder and the test agents do not
+    start stopped work; only the coordinator writes implemented."""
+    needles = {
+        "planner": ("every local and remote branch", "**Status:** draft", "Write it only after the owner's explicit yes",
+                    "do not plan it without the owner's yes"),
+        "coder": ("If either is `abandoned` or `superseded`, start no task", "Never start a task marked `[-]`",
+                  "set the plan's **Status** and its intent's `status` to `in progress`",
+                  "You never set `implemented`"),
+        "coordinator": ("to `implemented` and add **Delivered by**", "none of its plans is still open",
+                        "do not mark anything", "phase_status.py --list"),
+        "test-planner": ("`abandoned` or `superseded`", "task marked `[-]`"),
+        "test-coder": ("`abandoned` or `superseded`, stop", "marked `[-]`"),
+        "reviewer": ("marked `implemented` with an open task", "no recorded owner decision",
+                     "contradiction between two live ones"),
+    }
+    for role, wanted in needles.items():
+        for out in _both_flavors(role):
+            for needle in wanted:
+                assert needle in out, (role, needle)
 
 
 def test_t33_coordinator_leaves_no_step_of_the_pull_request_to_an_agent():
@@ -2648,7 +2678,7 @@ def test_int25_reviewer_checks_a_test_plan_for_reflection_inside_the_tests_pass_
         section = out.split("## When the change includes a test plan")[1].split("\n## ")[0]
         for sign in ("no intent cited", "every automated case pre-ticked", "no gaps", "no questions", "a case with no source"):
             assert sign in section, sign
-        assert "**Tests**" in section and "PHASE_<N>_TEST_PLAN.md" in section
+        assert "**Tests**" in section and "INT-<n>_TEST_PLAN.md" in section
         assert "never approve the test plan" in section
         assert "no new pass" in section
 

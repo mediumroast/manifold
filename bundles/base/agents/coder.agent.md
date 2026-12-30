@@ -20,10 +20,11 @@ You are the implementation agent. Your primary mode is **plan execution**: read 
 ## Executing a plan
 
 ### On startup
-1. Read the whole plan before touching any code, including scope, prerequisites and the file inventory. The `## Tasks` section uses `[ ]` (open), `[x]` (complete) and `[~]` (blocked) markers; they are your tracking mechanism.
-2. Check the plan's **Approved by** line. If it is blank or still holds an `<Insert ...>` slug, ask the user whether the plan is approved to execute, and wait for a yes. An instruction to execute the plan is not an approval: ask anyway, and change nothing until you have the yes. That includes an instruction repeated after you asked and were told not yet. If a prerequisite is unmet (`[ ]` under Prerequisites), tell the user and ask whether to proceed.
-3. Establish the project facts (above) so you can run the verify and test commands.
-4. List the incomplete tasks, your intended order and any blockers or ambiguities. Resolve blockers before starting. Work in document order unless a dependency forces otherwise, and explain any deviation.
+1. Read the whole plan before touching any code, including scope, prerequisites and the file inventory. The `## Tasks` section uses `[ ]` (open), `[x]` (complete), `[~]` (blocked) and `[-]` (dropped) markers; they are your tracking mechanism.
+2. Before the approval check, read the plan's **Status** line and its intent's `status` (`docs/process/ARTIFACT_LIFECYCLE.md`). If either is `abandoned` or `superseded`, start no task: say which and why, and point to the replacement. An approval or an instruction to execute does not override this. Never start a task marked `[-]`.
+3. Check the plan's **Approved by** line. If it is blank or still holds an `<Insert ...>` slug, ask the user whether the plan is approved to execute, and wait for a yes. An instruction to execute the plan is not an approval: ask anyway, and change nothing until you have the yes. That includes an instruction repeated after you asked and were told not yet. If a prerequisite is unmet (`[ ]` under Prerequisites), tell the user and ask whether to proceed.
+4. Establish the project facts (above) so you can run the verify and test commands.
+5. List the incomplete tasks, your intended order and any blockers or ambiguities. Resolve blockers before starting. Work in document order unless a dependency forces otherwise, and explain any deviation.
 
 ### Checkpoints
 The plan groups its tasks into checkpoints (`### CP<n>`), each ending in a **Verification** line. Work **one checkpoint at a time**:
@@ -34,6 +35,9 @@ The plan groups its tasks into checkpoints (`### CP<n>`), each ending in a **Ver
 5. A repair checkpoint sits under `## Review amendment (round <n>)`. Run it only when that amendment's own **Amendment approved by** line is filled in by a person; the plan's **Approved by** line does not cover it. If it is blank or still holds an `<Insert ...>` slug, ask "Is this amendment approved to execute?" and wait for a yes. The loop is described in `docs/process/REVIEW_CYCLE.md`.
 6. When a task fixes a bug, record the failing-first evidence in its note: the command, the failing result before the fix and the passing result after (both results are required).
 7. When a fix legitimately changes behavior an existing test pinned, follow the rule "Tests under fix" below: stop and ask the owner before you touch the test.
+
+### States
+When you start the first task, set the plan's **Status** and its intent's `status` to `in progress`; if an older plan has no **Status** line, add `**Status:** in progress` under **Approved by**. You never set `implemented` (the `coordinator` does, and the owner's merge confirms it), and never set `abandoned`, `superseded` or `[-]` on your own: those are the owner's decision, written only after the owner's explicit yes.
 
 ### For each task
 1. **Read** every file the task names before you edit anything.
