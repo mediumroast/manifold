@@ -50,7 +50,7 @@ A dropped task keeps its text and is marked `**Todo:** [-] dropped: <why> (<who>
 |---|---|
 | `draft` | the drafter of the file |
 | `accepted` | a human (intents). A plan with status `draft` and a filled **Approved by** counts as `accepted`; no extra act is asked. |
-| `in progress` | the `coder`, when it starts the first task, on the plan and on its intent; on the intent only when it is `accepted` or already `in progress` |
+| `in progress` | the `coder`, when it starts the first task, on the plan and on its intent; on the plan only when its status line is missing, `draft`, `accepted` or `in progress`; on the intent only when it is `accepted` or already `in progress` |
 | `implemented` | the `coordinator`, in the final pull request; it counts only when the owner merges |
 | `abandoned`, `superseded`, `[-]` | the owner decides. An agent may propose, and writes it only after the owner's explicit yes, recording "the owner, in chat, <date>". |
 

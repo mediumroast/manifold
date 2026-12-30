@@ -103,8 +103,8 @@ All seven are answered and the tasks follow the answers. Each answer quotes the 
     - The "no extra review" exception of question 4 covers only a status change from `in progress` to `implemented` plus the "delivered by" line, nothing else. Tasks 38 to 40.
     - When the `coordinator` sets an intent `implemented`, every other plan of the intent must be `implemented`, `abandoned` or `superseded`. Tasks 34 and 35.
     - The lifecycle document gets the "change status only" rule of question 11; the how-to guide, the pull request template and `REVIEW_CYCLE.md` mention the review exception, as narrowed, wherever they state the review-of-the-final-commit rule. Tasks 36 to 40.
-13. **OPEN: does the same condition govern the plan's own status line that the `coder` writes?** The answer to question 12 names only the intent. Why it matters: today's text sets the plan's **Status** to `in progress` whatever it was (only `abandoned` and `superseded` stop the `coder` first), so a repair checkpoint run on an `implemented` plan moves it back to `in progress`. Recommendation: yes in the same shape, set it only when the line is missing, `draft`, `accepted` or `in progress`, and otherwise leave it and report it; an `implemented` plan under repair then stays `implemented`, and `--list` shows it as not complete while its repair tasks are open. Default until answered: Task 32 leaves the plan-line rule as it is.
-    Answer:
+13. **Does the same condition govern the plan's own status line that the `coder` writes?** The answer to question 12 names only the intent. Why it matters: today's text sets the plan's **Status** to `in progress` whatever it was (only `abandoned` and `superseded` stop the `coder` first), so a repair checkpoint run on an `implemented` plan moves it back to `in progress`. Recommendation: yes in the same shape, set it only when the line is missing, `draft`, `accepted` or `in progress`, and otherwise leave it and report it; an `implemented` plan under repair then stays `implemented`, and `--list` shows it as not complete while its repair tasks are open. Default until answered: Task 32 leaves the plan-line rule as it is.
+    Answer: "Commit and limit it" (the owner, in chat, Dec 29, 2026), answering this recommendation: the `coder` sets a plan's status to `in progress` only when the status line is missing, `draft`, `accepted` or `in progress`; otherwise it leaves it and reports it. Tasks 41 and 42, in checkpoint 4.
 
 ## Prerequisites
 
@@ -614,9 +614,39 @@ Added after CP4 from open question 12: the owner, in chat, Dec 29, 2026.
 
 ---
 
+### Task 41 — Set a plan to `in progress` only from an unfinished status
+
+Note: added the sentence to the coder's `### States` section and the condition to the lifecycle row `in progress`; installed copies not touched. Task 42 passes; `build.py --check`: `lint ok`.
+
+Added after CP4 from open question 13: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/agents/coder.agent.md`, `bundles/base/process/ARTIFACT_LIFECYCLE.md`
+**Action:** MODIFY
+**Change:** In the coder's `### States` section, after the first sentence (it ends "change nothing on the intent and report it."), add: "Set the plan's only when its status line is missing, `draft`, `accepted` or `in progress`: with any other status, leave the line and report it." Keep the first sentence and the rest of the section as they are. In the lifecycle document, `## Who changes a state`, row `in progress`, add before "on the intent only when": "on the plan only when its status line is missing, `draft`, `accepted` or `in progress`;" (that row now says the `coder` sets the plan's line whatever it was).
+**Acceptance:** covered by Task 42.
+**Todo:** [x]
+
+---
+
+### Task 42 — Test the condition on the plan
+
+Note: added `test_int30_coder_sets_a_plan_to_in_progress_only_from_an_unfinished_status`; no existing case changed. The acceptance command reports 8 passed, 375 deselected. Verification of Tasks 41 and 42 and of CP4: `build.py --check` printed `lint ok`; `bt` 2243 passed, 1 skipped, 0 failed; the new test passed. Server tests: 1146 passed, 5 xfailed; live checker tests: 24 passed; vendored web check: match.
+
+Added after CP4 from open question 13: the owner, in chat, Dec 29, 2026.
+
+**Files:** `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Add `test_int30_coder_sets_a_plan_to_in_progress_only_from_an_unfinished_status`: in both formats (`_both_flavors("coder")`) the text carries ``only when its status line is missing, `draft`, `accepted` or `in progress` `` and `leave the line and report it`; `_lifecycle_section("## Who changes a state")` carries the first phrase. Existing cases stay unchanged.
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k "unfinished_status or only_from_accepted or lifecycle"` passes.
+**Todo:** [x]
+
+---
+
 **Verification:** `python3 bundles/base/tools/build.py --check` prints `lint ok` and `bt` passes, with counts.
 
 **Verification of Tasks 32 to 40** (run before checkpoint 5 starts): `python3 bundles/base/tools/build.py --check` prints `lint ok`, `bt` passes with counts, and the coder reports the four new tests by name with their results.
+
+**Verification of Tasks 41 and 42** (run before checkpoint 5 starts): `python3 bundles/base/tools/build.py --check` prints `lint ok`, `bt` passes with counts, and the coder reports the new test by name with its result.
 
 **Verification of Tasks 28 and 29:** the coder reports the new refused cases and tests by name with their results.
 

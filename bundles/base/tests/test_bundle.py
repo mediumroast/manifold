@@ -2105,6 +2105,14 @@ def test_int30_coder_moves_an_intent_to_in_progress_only_from_accepted():
     assert "only when it is `accepted` or already `in progress`" in _lifecycle_section("## Who changes a state")
 
 
+def test_int30_coder_sets_a_plan_to_in_progress_only_from_an_unfinished_status():
+    needle = "only when its status line is missing, `draft`, `accepted` or `in progress`"
+    for out in _both_flavors("coder"):
+        assert needle in out
+        assert "leave the line and report it" in out
+    assert needle in _lifecycle_section("## Who changes a state")
+
+
 def test_int30_intent_is_implemented_only_when_every_other_plan_is_finished():
     needle = "every other plan of the intent is `implemented`, `abandoned` or `superseded`"
     for out in (_coordinator("claude"), _coordinator("copilot")):

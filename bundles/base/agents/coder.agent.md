@@ -37,7 +37,7 @@ The plan groups its tasks into checkpoints (`### CP<n>`), each ending in a **Ver
 7. When a fix legitimately changes behavior an existing test pinned, follow the rule "Tests under fix" below: stop and ask the owner before you touch the test.
 
 ### States
-When you start the first task, set the plan's **Status** and its intent's `status` to `in progress`, the intent's only when it is `accepted` or already `in progress`: with any other status, or none, change nothing on the intent and report it. If an older plan has no **Status** line, add `**Status:** in progress` under **Approved by**. You never set `implemented` (the `coordinator` does, and the owner's merge confirms it), and never set `abandoned`, `superseded` or `[-]` on your own: those are the owner's decision, written only after the owner's explicit yes.
+When you start the first task, set the plan's **Status** and its intent's `status` to `in progress`, the intent's only when it is `accepted` or already `in progress`: with any other status, or none, change nothing on the intent and report it. Set the plan's only when its status line is missing, `draft`, `accepted` or `in progress`: with any other status, leave the line and report it. If an older plan has no **Status** line, add `**Status:** in progress` under **Approved by**. You never set `implemented` (the `coordinator` does, and the owner's merge confirms it), and never set `abandoned`, `superseded` or `[-]` on your own: those are the owner's decision, written only after the owner's explicit yes.
 
 ### For each task
 1. **Read** every file the task names before you edit anything.
