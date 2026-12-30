@@ -1517,3 +1517,58 @@ def test_int30_a_delivery_edit_logs_no_exception_use_when_an_unrelated_exception
     (tmp_path / ".manifold" / "guard-allow.json").write_text(json.dumps([ENTRY]))
     assert _edit(tmp_path, PLAN_REL, PLAN_OLD, _done(PLAN_OLD)).returncode == 0
     assert log_lines(tmp_path) == []
+
+
+# ---- INT-29: the coordinator may write the pull request description body file, and nothing else in scratch.
+
+PR_BODY = ".manifold/scratch/pr-body-7.md"
+PR_BODY_NAME = ".manifold/scratch/pr-body-<pr number>.md"
+
+
+@pytest.mark.parametrize("tool", ["Write", "Edit"])
+@pytest.mark.parametrize("exists", [True, False])
+def test_int29_the_coordinator_may_write_the_description_body_file(tmp_path, tool, exists):
+    (tmp_path / ".manifold" / "scratch").mkdir(parents=True)
+    if exists:
+        (tmp_path / PR_BODY).write_text("x")
+    p = run_main(tmp_path, _write_payload("coordinator", tmp_path / PR_BODY, tool=tool))
+    assert p.returncode == 0, p.stderr
+    assert log_lines(tmp_path) == []
+
+
+def test_int29_the_coordinator_may_write_the_body_file_in_a_linked_worktree(tmp_path):
+    main, wt, _ = _main_with_worktrees(tmp_path)
+    p = run_main(main, _write_payload("coordinator", wt / PR_BODY))
+    assert p.returncode == 0, p.stderr
+    assert log_lines(main) == []
+
+
+@pytest.mark.parametrize("name", [".manifold/scratch/pr-body-7.py", ".manifold/scratch/pr-body-x.md",
+                                  ".manifold/scratch/sub/pr-body-7.md", "docs/pr-body-7.md"])
+def test_int29_the_coordinator_is_refused_any_other_name_or_place(tmp_path, name):
+    p = run_main(tmp_path, _write_payload("coordinator", tmp_path / name))
+    assert p.returncode == 2
+    assert PR_BODY_NAME in p.stderr
+    assert log_lines(tmp_path)[-1]["rule"] == "write-allowlist"
+
+
+def test_int29_a_body_file_that_is_a_symlink_to_a_source_file_is_refused(tmp_path):
+    (tmp_path / ".manifold" / "scratch").mkdir(parents=True)
+    (tmp_path / "app.py").write_text("x")
+    (tmp_path / PR_BODY).symlink_to(tmp_path / "app.py")
+    assert run_main(tmp_path, _write_payload("coordinator", tmp_path / PR_BODY)).returncode == 2
+
+
+def test_int29_the_reviewer_may_not_write_the_body_file(tmp_path):
+    p = run_main(tmp_path, _write_payload("reviewer", tmp_path / PR_BODY))
+    assert p.returncode == 2 and "may write only" in p.stderr
+
+
+def test_int29_the_shell_may_edit_the_description_from_the_file_and_not_redirect_it():
+    assert guard.classify_bash("gh pr edit 7 --body-file " + PR_BODY) == (True, "")
+    assert guard.classify_bash("gh pr view 7 --json body > f")[0] is False
+
+
+def test_int29_the_guard_states_the_run_it_as_a_script_gap():
+    gaps = guard.__doc__.split("Residual gaps")[1]
+    assert "pr-body-<pr number>.md" in gaps and "bash <file>" in gaps

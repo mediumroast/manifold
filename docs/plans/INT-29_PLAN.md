@@ -2,7 +2,7 @@
 
 **Approved by:** Michael Hay on Dec 30, 2026
 **Instructions:** read the whole plan, then replace the whole slug above, brackets included, with your name and the date. An agent leaves it as it is; the coder will not start while it holds a slug.
-**Status:** draft
+**Status:** in progress
 **Source intent:** INT-29, `intent/INT-29-process-friction.md`
 
 ## Objective
@@ -76,7 +76,8 @@ Already done by INT-28 and not planned again: signatures by severity (so a Nit-o
 
 Make no shell-rule change: `gh pr edit <n> --body-file <file>` already passes `classify_bash`.
 **Acceptance:** tests `test_int29_*` show: allowed for the coordinator, `pr-body-7.md`, new or existing, also in a linked worktree; refused for `pr-body-7.py`, `pr-body-x.md`, `scratch/sub/pr-body-7.md`, `docs/pr-body-7.md`, a `pr-body-7.md` symlink to a source file, and the reviewer writing `pr-body-7.md`; `classify_bash("gh pr edit 7 --body-file .manifold/scratch/pr-body-7.md")` is allowed, and `gh pr view 7 --json body > f` stays refused. `.venv/bin/python -m pytest bundles/base/tests/test_guard.py -q` has 0 failures.
-**Todo:** [ ]
+**Todo:** [x]
+Note: `guard.py` has `PR_BODY_RE`, the coordinator route, the message and the docstring (rule 2 and the run-as-script gap); `test_int29_*` added (10 of 13 failed before the change); `.venv/bin/python -m pytest bundles/base/tests/test_guard.py -q`: 1811 passed.
 
 ---
 
@@ -95,7 +96,9 @@ Make no shell-rule change: `gh pr edit <n> --body-file <file>` already passes `c
 7. **Guide:** make `HOWTO.md` say the same in its agent table, step 11, step 12, the human gates and "A rule broken that nothing refused".
 
 **Acceptance:** `test_int29_cycle` and `test_int29_howto` pass, asserting: `Light path for changes that alter no behavior`, `once per pull request`, `gh pr edit`, `.manifold/scratch/pr-body-`, `short review`; three numbered ready-check lines; no `Confirmed by` in `REVIEW_CYCLE.md` or `HOWTO.md`.
-**Todo:** [ ]
+**Todo:** [x]
+CP1 gates (Tasks 1 to 7 done, Task 8 open): `build.py --check` lint ok; bundle tests 2297 passed, 1 skipped; server tests 1146 passed, 5 xfailed; `tests/live` 24 passed; `vendor_web.py --check` matches. `test_int29_cycle`, `test_int29_howto` and `test_int29_pr_template` were not run before their change; `git show HEAD:` shows the old text lacks what they assert.
+Note: rules written in `REVIEW_CYCLE.md` (new section "The pull request description"), `BREACH_PROCEDURE.md`, the rule's `## Instead` and `HOWTO.md`; the line "Confirmed by the owner (Michael Hay), 2026-11-03." reworded so the acceptance holds. `-k "int29 and (cycle or howto)"`: passes; full bundle run at that point 2292 passed, 1 skipped, 1 failed (`test_ci_confirmation_is_the_line_and_the_tick_in_every_place`, updated in Tasks 3 and 4). Edited with the owner's yes (Open question 1): `test_review_cycle_defines_slug_rule_and_approve_review` (three lines), `test_review_cycle_names_homes_levels_and_light_path` (new heading, "alters no behavior" for "never code"), `test_review_cycle_round2_repairs` (heading, docstring), `test_int30_review_exception_is_narrow_wherever_it_is_stated` (heading).
 
 ---
 
@@ -113,7 +116,8 @@ Make no shell-rule change: `gh pr edit <n> --body-file <file>` already passes `c
 
 Remove the **Confirmed by** line, the severity table, "Checkpoints done" and the other **Instructions** blocks. Keep the comment that points to "Where each fact is recorded" and the words "accept all".
 **Acceptance:** `test_int29_pr_template` passes: the `## ` headings are exactly those five, `**Instructions:**` appears once, exactly one `<Insert` slug, three ready-check rows.
-**Todo:** [ ]
+**Todo:** [x]
+Note: template rewritten with the five sections; `test_int29_pr_template` added and passes (`-k "pr_template or pull_request or templates_carry"`: 18 passed). Edited with the owner's yes: `test_pull_request_template_has_every_section_in_the_order_of_the_intent` (five headings, no severity table or **Confirmed by**), `test_pr_template_has_visible_instructions_and_one_slug_shape` (one slug, one block), `test_ci_confirmation_is_the_line_and_the_tick_in_every_place` and `_ci_confirmation_places` (the tick is the one act; its coordinator part passes after Task 4).
 
 ---
 
@@ -129,7 +133,8 @@ Remove the **Confirmed by** line, the severity table, "Checkpoints done" and the
 4. "Watching the guardrails": pass every "Rule exceptions" line to the reviewer; compare yourself only where the guard log shows a refusal, or where no review happens (for example the `quality` profile); still record every breach the review finds and your own.
 
 **Acceptance:** `test_int29_coordinator` passes in both flavors, asserting: `--body-file`, `once per pull request`, `**Description updates:**`, `only where the guard log shows a refusal`, and no `Confirmed by`.
-**Todo:** [ ]
+**Todo:** [x]
+Note: operating rules, new "## The pull request description", CI section, ready check (three lines) and guardrails rewritten; `gh pr view --help` and `gh pr edit --help` checked (gh 2.86.0); `test_int29_coordinator` added (failed before, passes); full bundle run: 2295 passed, 1 skipped. Edited with the owner's yes: `test_coordinator_never_fills_a_slug_and_treats_one_as_missing` (CI section now asserts the numbered sub-lines, `unticked` and `completed` instead of **Instructions** and a slug).
 
 ---
 
@@ -144,7 +149,8 @@ Remove the **Confirmed by** line, the severity table, "Checkpoints done" and the
 3. In the compliance pass, replace "in the plan's file inventory" with "named on a task's **Files** line (an older plan's file inventory also counts)".
 
 **Acceptance:** `test_int29_reviewer` passes in both flavors, asserting: `short review`, `since the last reviewed commit`, `exception-used`, `Files** line`.
-**Todo:** [ ]
+**Todo:** [x]
+Note: reviewer compares all "Rule exceptions" lines once (Inputs item 5, Report), re-review scope and short review added to the agent and the template comment, compliance pass names the **Files** lines; `test_int29_reviewer` added (failed before, passes); `-k "int29_reviewer or int28 or reviewer or review_plan"`: 197 passed.
 
 ---
 
@@ -161,7 +167,8 @@ Remove the **Confirmed by** line, the severity table, "Checkpoints done" and the
 5. `REVIEW_TEMPLATE.md`, `REVIEW.md`, the rule's `## Enforce`, the plan template and the `REVIEW_CYCLE.md` and `HOWTO.md` mentions: replace "file inventory" the same way.
 
 **Acceptance:** `test_int29_lean_plan` passes (no `## File inventory` in the template; `delete` for the three optional parts; coder asserts `points to its note`), and `grep -rniE "file inventory" bundles/base --include="*.md"` shows only the reviewer's "older plan" clause and `MODELS.md`.
-**Todo:** [ ]
+**Todo:** [x]
+Note: plan template, planner, coder, test-planner, `REVIEW_TEMPLATE.md`, `REVIEW.md`, the rule's `## Enforce`, `REVIEW_CYCLE.md` and `HOWTO.md` changed; `test_int29_lean_plan` added (failed before, passes); full bundle run 2297 passed, 1 skipped; the grep shows only the reviewer's "older plan" clause and `MODELS.md`.
 
 ---
 
@@ -171,7 +178,8 @@ Remove the **Confirmed by** line, the severity table, "Checkpoints done" and the
 **Action:** CREATE
 **Change:** Run `python3 bundles/base/tools/build.py --out .manifold/scratch/dist`, `unzip -o -d .manifold/scratch/dist .manifold/scratch/dist/manifold-base-0.3.1.zip` (use the version the build prints), then `python3 .manifold/scratch/dist/manifold-base-<version>/install.py --target .` without `--apply`. Do not apply: it replaces the guard and agent definitions that constrain the agent. Commit the sources when the owner asks, before Task 8.
 **Acceptance:** the dry run lists UPDATE for `.manifold/hooks/guard.py` and each changed agent, template and process document, and no conflict.
-**Todo:** [ ]
+**Todo:** [x]
+Note: `python3 bundles/base/tools/build.py --out .manifold/scratch/dist` (lint ok, version 0.3.1), unzip, `install.py --target .` without `--apply`: UPDATE for `.manifold/hooks/guard.py`, 7 agents, 4 templates, 3 process documents and the `AGENTS.md` block; no conflict; "nothing was written".
 
 ---
 

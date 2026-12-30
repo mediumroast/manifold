@@ -1912,20 +1912,18 @@ def test_the_reference_check_fails_on_a_broken_link_and_a_broken_path(tmp_path):
 # ------------------------------------------------------- coordinator (T30 to T33; INT-22)
 
 # The sections of the pull request template, in the order of INT-22 Scenario seed S3 (T30).
-PR_TEMPLATE_HEADINGS = ("What and why", "Plan and intent", "Checkpoints done", "Review state and findings", "Gates",
-                        "CI on the pushed commit", "Rule exceptions", "Could not check", "Follow-ups", "Ready check")
+# The five sections since INT-29.
+PR_TEMPLATE_HEADINGS = ("What and why", "Final commit", "What remains for you", "Decisions for you", "Ready check")
 
 
 def test_pull_request_template_has_every_section_in_the_order_of_the_intent():
     t = (ROOT / "templates" / "PULL_REQUEST_TEMPLATE.md").read_text()
     positions = [t.index("\n## " + h + "\n") for h in PR_TEMPLATE_HEADINGS]
     assert positions == sorted(positions)
-    review = t.split("\n## Review state and findings\n")[1].split("\n## ")[0]
-    for needle in ("REVIEW_PLAN_<N>.md", "Commit reviewed", "| Severity | Open | Repaired | Deferred | Rejected |"):
-        assert needle in review, needle
-    assert "| Command | Counts | Result |" in t.split("\n## Gates\n")[1].split("\n## ")[0]
-    ci = t.split("\n## CI on the pushed commit\n")[1].split("\n## ")[0]
-    assert "Commit (full hash)" in ci and "Confirmed by" in ci
+    final = t.split("\n## Final commit\n")[1].split("\n## ")[0]
+    for needle in ("REVIEW_PLAN_<N>.md", "Commit (full hash)", "| Command | Counts | Result |", "Ran:", "Rule exceptions"):
+        assert needle in final, needle
+    assert "Confirmed by" not in t and "| Severity |" not in t
     ready = t.split("\n## Ready check\n")[1]
     for needle in ("met", "missing", "Human confirmation", "only a human", "draft"):
         assert needle in ready, needle
@@ -2154,7 +2152,7 @@ def test_int30_review_exception_is_narrow_wherever_it_is_stated():
     places = {
         "cycle ready check": cycle.split("\n## The ready check\n")[1].split("\n## ")[0],
         "cycle stop bullet": bullet,
-        "cycle light path": cycle.split("\n## Light path for text fixes\n")[1].split("\n## ")[0],
+        "cycle light path": cycle.split("\n%s\n" % INT29_LIGHT)[1].split("\n## ")[0],
         "howto step 11": re.split(r"\n##", _howto().split("\n### 11. The ready check\n")[1])[0],
         "pull request template": _HTML_COMMENT_RE.sub("", _pr_template()).split("\n## Ready check\n")[1].split("\n## ")[0],
     }
@@ -2395,10 +2393,10 @@ def test_deferred_text_fixes_f1_f4_f5():
 def test_review_cycle_names_homes_levels_and_light_path():
     """Phase 3 CP2: one home per fact, a definition of done with three levels, and a light path for text fixes."""
     cycle = (ROOT / "process" / "REVIEW_CYCLE.md").read_text()
-    for heading in ("## Where each fact is recorded", "## Definition of done", "## Light path for text fixes"):
+    for heading in ("## Where each fact is recorded", "## Definition of done", INT29_LIGHT):
         assert heading in cycle, heading
-    light = cycle.split("## Light path for text fixes")[1].split("\n## ")[0]
-    assert "solo" in light and "never code" in light
+    light = cycle.split(INT29_LIGHT)[1].split("\n## ")[0]
+    assert "solo" in light and "alters no behavior" in light
     ready = cycle.split("## The ready check")[1].split("\n## ")[0]
     item3 = [x for x in ready.splitlines() if x.startswith("3.")][0]
     assert "never a commit" in item3 or "no second confirmation" in item3
@@ -2406,8 +2404,9 @@ def test_review_cycle_names_homes_levels_and_light_path():
 
 
 def test_review_cycle_round2_repairs():
-    """Phase 3 CP6: ready-check item 3 asks a CI read and tick for every commit, the reviewer's file records only
-    open and repaired, and the light path says what it skips, what it keeps and who judges 'text only'."""
+    """Phase 3 CP6: ready-check item 3 asks a CI read and tick for the commit (the final one since INT-29), the
+    reviewer's file records only open and repaired, and the light path says what it skips, what it keeps and who
+    judges that the change alters no behavior."""
     cycle = (ROOT / "process" / "REVIEW_CYCLE.md").read_text()
     ready = cycle.split("## The ready check")[1].split("\n## ")[0]
     item3 = [x for x in ready.splitlines() if x.startswith("3.")][0]
@@ -2415,7 +2414,7 @@ def test_review_cycle_round2_repairs():
     assert "never a commit" in item3 and "run for an older commit is not the result" in item3
     assert "The reviewer's file records only `open` and `repaired`" in cycle
     assert "as repaired, deferred or rejected with evidence" not in cycle
-    light = cycle.split("## Light path for text fixes")[1].split("\n## ")[0]
+    light = cycle.split(INT29_LIGHT)[1].split("\n## ")[0]
     assert "the human who ticks judges" in light and "ready check" in light
 
 
@@ -2478,46 +2477,45 @@ def _pr_template():
 
 
 def test_pr_template_has_visible_instructions_and_one_slug_shape():
-    """Phase 4 CP1 (INT-27 S1, S3, S7): each human-written line holds one slug; instructions are visible text."""
+    """Phase 4 CP1 (INT-27 S1, S3, S7): each human-written line holds one slug; instructions are visible text.
+    Since INT-29 there is one slug (Human confirmation) and one Instructions block."""
     t = _pr_template()
-    for label in ("**Confirmed by:**", "**Human confirmation:**"):
-        (line,) = [ln for ln in t.splitlines() if ln.startswith(label)]
-        assert len(_SLUG_RE.findall(line)) == 1, line
-    assert len(_SLUG_RE.findall(t)) == 2  # no slug anywhere else in the template
+    (line,) = [ln for ln in t.splitlines() if ln.startswith("**Human confirmation:**")]
+    assert len(_SLUG_RE.findall(line)) == 1, line
+    assert len(_SLUG_RE.findall(t)) == 1  # no slug anywhere else in the template
     visible = _HTML_COMMENT_RE.sub("", t)
-    assert visible.count("**Instructions:**") >= 4  # CI, ready check, human confirmation, remaining steps
+    assert visible.count("**Instructions:**") == 1 and t.count("**Instructions:**") == 1  # the remaining steps
     assert not _SLUG_RE.search("".join(_HTML_COMMENT_RE.findall(t)))  # a slug only in a comment would be hidden
 
 
 def _ci_confirmation_places():
-    """The five places that describe the CI confirmation: template CI step, template remaining step, cycle table row, slug section, ready line, coordinator."""
+    """The places that describe the CI confirmation: template remaining step, CI box, cycle table row, slug section, ready line, coordinator."""
     visible = _HTML_COMMENT_RE.sub("", _pr_template())
-    ci_instructions = visible.split("## CI on the pushed commit")[1].split("**Confirmed by:**")[0].split("**Instructions:**")[1]
     remaining = visible.split("## What remains for you")[1].split("## Decisions for you")[0]
+    (box,) = [ln for ln in remaining.splitlines() if ln.startswith("- [ ] CI of commit")]
     cycle = _bundle_text("process", "REVIEW_CYCLE.md")
     (row,) = [ln for ln in cycle.splitlines() if ln.startswith("| The CI confirmation |")]
     slugs = cycle.split("## Human fields and slugs")[1].split("\n## ")[0]
     ready = cycle.split("## The ready check")[1].split("\n## ")[0]
     (ready3,) = [ln for ln in ready.splitlines() if ln.startswith("3. ")]
     coordinator = _bundle_text("agents", "coordinator.agent.md").split("## CI of the exact commit")[1].split("\n## ")[0]
-    return ci_instructions, remaining, row, slugs, ready3, coordinator
+    return remaining, box, row, slugs, ready3, coordinator
 
 
 def test_ci_confirmation_is_the_line_and_the_tick_in_every_place():
-    """Phase 4 CP7 (review F1, INT-27 S1): the CI confirmation is two acts, the line and the tick, said once and agreed everywhere."""
-    ci, remaining, row, slugs, ready3, coordinator = _ci_confirmation_places()
-    (step2,) = [ln for ln in ci.splitlines() if ln.startswith("2. ")]
-    assert "**Confirmed by**" in step2 and "tick" in step2  # both acts in one step
-    (step3,) = [ln for ln in ci.splitlines() if ln.startswith("3. ")]
-    assert "do not tick" in step3
+    """Phase 4 CP7 (review F1, INT-27 S1), changed by INT-29: the CI confirmation is one act, the tick of the line
+    that names the full hash, said once and agreed everywhere."""
+    remaining, box, row, slugs, ready3, coordinator = _ci_confirmation_places()
+    assert box == "- [ ] CI of commit <full hash> is green"
     (rem2,) = [ln for ln in remaining.splitlines() if ln.startswith("2. ")]
-    assert "**Instructions**" in rem2 and "two acts" in rem2 and "no second copy" in rem2.lower()
-    assert "write your name" not in rem2.lower() and "tick the box" not in rem2.lower()  # no second procedure here
-    for place in (row, ready3, coordinator):
-        assert "**Confirmed by**" in place and "tick" in place, place
-    assert "**Confirmed by**" in slugs and "second act" in slugs and "tick" in slugs
-    assert "a tick in the pull request, never a commit" not in row  # the confirmation is not "a tick" only
-    assert "ticked by a human," in ready3 and "no slug" in ready3
+    for needle in ("Tick", "`completed`", "`success`", "do not tick", "only CI confirmation"):
+        assert needle in rem2, needle
+    assert "tick" in row and "full commit hash" in row
+    assert "ticked by a human" in ready3 and "full hash" in ready3 and "unticked" in ready3
+    assert "tick" in coordinator and "full hash" in coordinator
+    assert "CI" not in slugs  # the CI confirmation is not a name-and-date field any more
+    for place in (_pr_template(), _bundle_text("process", "REVIEW_CYCLE.md"), _bundle_text("agents", "coordinator.agent.md")):
+        assert "Confirmed by" not in place
 
 
 def test_pr_template_state_cells_name_both_values():
@@ -2573,7 +2571,7 @@ def test_review_cycle_defines_slug_rule_and_approve_review():
     assert "| GitHub's Approve review |" in t
     ready = t.split("## The ready check")[1].split("\n## ")[0]
     assert "Approve review" in ready and "nothing written in the description satisfies it" in ready
-    assert len(re.findall(r"^[1-4]\. ", ready, re.M)) == 4
+    assert len(re.findall(r"^[0-9]\. ", ready, re.M)) == 3  # INT-29: approval is a sentence under the three lines
 
 
 def test_plan_and_intent_templates_carry_a_slug():
@@ -2627,10 +2625,11 @@ def test_agent_and_guide_text_counts_a_slug_as_blank(built):
 
 
 def test_coordinator_never_fills_a_slug_and_treats_one_as_missing():
-    """Phase 4 CP1 (INT-27 S2, S6, S7): numbered CI shape, slug left alone, a leftover slug is missing."""
+    """Phase 4 CP1 (INT-27 S2, S6, S7), changed by INT-29: numbered CI shape, the tick left to the human and rewritten
+    unticked after a later push, a leftover slug is missing."""
     t = _bundle_text("agents", "coordinator.agent.md")
     ci = t.split("## CI of the exact commit")[1].split("\n## ")[0]
-    assert "**Instructions:**" in ci and "slug" in ci and "completed" in ci
+    assert "numbered sub-line" in ci and "unticked" in ci and "completed" in ci
     ready = t.split("## Ready check")[1].split("\n## ")[0]
     assert "<Insert" in ready and "missing" in ready
     never = t.split("## What you do not do")[1].split("\n## ")[0]
@@ -2986,6 +2985,83 @@ def test_int28_howto_nit_tasks():
     t = _howto()
     assert "turn Nits into tasks unless you ask" not in t
     assert "How findings become plan tasks" in t
+
+
+# ------------------------------------------------ INT-29: less process friction
+
+INT29_LIGHT = "## Light path for changes that alter no behavior"
+
+
+def test_int29_cycle():
+    cycle = _review_cycle()
+    for needle in (INT29_LIGHT, "once per pull request", "gh pr edit", ".manifold/scratch/pr-body-", "short review",
+                   "**Description updates:** allowed by the owner, in chat", "since the last reviewed commit"):
+        assert needle in cycle, needle
+    assert "Confirmed by" not in cycle
+    ready = cycle.split("\n## The ready check\n")[1].split("\n## ")[0]
+    assert re.findall(r"^([0-9])\. ", ready, re.M) == ["1", "2", "3"]
+    light = cycle.split("\n%s\n" % INT29_LIGHT)[1].split("\n## ")[0]
+    assert "never code" not in light and "only text" not in light and "Important" in light
+    breach = _bundle_text("process", "BREACH_PROCEDURE.md")
+    assert "once per pull request" in breach.split("\n## Who and when\n")[1].split("\n## ")[0]
+    rule = _bundle_text("rules", "core", "rule-exceptions-line.md").split("## Instead")[1].split("## Enforce")[0]
+    assert "once per pull request" in rule and "only where the guard log shows a refusal" in rule
+
+
+def test_int29_howto():
+    howto = _howto()
+    for needle in ("changes that alter no behavior", "once per pull request", "gh pr edit",
+                   ".manifold/scratch/pr-body-", "short review"):
+        assert needle in howto, needle
+    assert "Confirmed by" not in howto
+
+
+def test_int29_pr_template():
+    t = _pr_template()
+    assert re.findall(r"^## (.*)$", t, re.M) == ["What and why", "Final commit", "What remains for you",
+                                                "Decisions for you", "Ready check"]
+    assert t.count("**Instructions:**") == 1
+    assert t.count("<Insert") == 1
+    for needle in ("**Description updates:**", "accept all", "Where each fact is recorded", "Delete these comments"):
+        assert needle in t, needle
+    for gone in ("Confirmed by", "Checkpoints done", "| Severity |"):
+        assert gone not in t, gone
+    table = t.split("\n## Ready check\n")[1].split("|---|---|---|\n")[1].split("\n\n")[0]
+    assert len(table.strip().splitlines()) == 3
+
+
+def test_int29_coordinator():
+    for out in _both_flavors("coordinator"):
+        for needle in ("--body-file", "once per pull request", "**Description updates:**",
+                       "only where the guard log shows a refusal", ".manifold/scratch/pr-body-"):
+            assert needle in out, needle
+        assert "Confirmed by" not in out
+
+
+def test_int29_reviewer():
+    for out in _both_flavors("reviewer"):
+        for needle in ("short review", "since the last reviewed commit", "exception-used", "Files** line",
+                       ".manifold/guard-allow.json", "granted_by"):
+            assert needle in out, needle
+    template = _bundle_text("templates", "REVIEW_PLAN_TEMPLATE.md")
+    assert "short review" in template and "since the last reviewed commit" in template
+
+
+def test_int29_lean_plan():
+    plan = _bundle_text("templates", "PHASE_PLAN_TEMPLATE.md")
+    assert "## File inventory" not in plan and "file inventory" not in plan.lower()
+    for label in ("**Needs from other repositories:**", "**Provides to other repositories:**", "## Prerequisites"):
+        part = plan.split(label)[1].split("-->")[0]
+        assert "elete" in part and "nothing outstanding" in part, label
+    for gone in ("Files changed", "Verification evidence"):
+        assert gone not in plan, gone
+    for out in _both_flavors("coder"):
+        assert "points to its note" in out and "file inventory" not in out
+        assert "Files changed" not in out and "verification evidence" not in out
+    for out in _both_flavors("planner"):
+        assert "File inventory" not in out and "nothing outstanding" in out
+    for out in _both_flavors("test-planner"):
+        assert "File inventory" not in out and "**Files** lines" in out
 
 
 def test_int28_review_round2():

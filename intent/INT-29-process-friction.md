@@ -3,7 +3,7 @@ id: INT-29
 title: Remove process friction that earns nothing
 author: Michael Hay
 created: 2026-11-27
-status: accepted
+status: in progress
 affects: [bundles/base/agents/coordinator.agent.md, bundles/base/agents/reviewer.agent.md, bundles/base/agents/coder.agent.md, docs/templates/PULL_REQUEST_TEMPLATE.md, docs/templates/PHASE_PLAN_TEMPLATE.md, docs/templates/REVIEW_PLAN_TEMPLATE.md, docs/process/REVIEW_CYCLE.md, docs/process/BREACH_PROCEDURE.md, .manifold/hooks/guard.py]
 drafted_with: [claude-sonnet-5-5]
 accepted_by: Michael Hay on Dec 30, 2026

@@ -16,4 +16,4 @@ Unrelated edits enlarge the diff, hide the change under review and risk regressi
 Note it under follow-ups in your summary, or suggest it as a new plan task.
 
 ## Enforce
-- review: diffs are checked against the plan's file inventory
+- review: diffs are checked against the plan tasks' **Files** lines

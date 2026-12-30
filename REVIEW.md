@@ -10,7 +10,7 @@ Run each pass and tag every finding with its pass:
   - Paths must be confined to the folders the caller may touch: compared case-insensitively, with no `..` and no absolute path that escapes.
   - Authorization must not depend on data the caller can edit (a handoff's source, a principal's roles, a page's frontmatter).
   - Secrets and credentials never appear in code, logs, pages or errors.
-- **Compliance:** the change matches the approved plan (file inventory, acceptance lines, recorded deviations) and the intent's constraints
+- **Compliance:** the change matches the approved plan (tasks' **Files** lines, acceptance lines, recorded deviations) and the intent's constraints
 - **Tests:** a bug fix has a failing-first regression test and no existing test was edited to make it pass; the evidence in the completion note can be reproduced
 
 ## What Important means here

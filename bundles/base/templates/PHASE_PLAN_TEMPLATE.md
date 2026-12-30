@@ -38,10 +38,10 @@
 -
 
 **Needs from other repositories:**
-<!-- Repository and the thing that must change or exist first, or "None." -->
+<!-- Repository and the thing that must change or exist first. Delete this part when there is nothing outstanding. -->
 
 **Provides to other repositories:**
-<!-- Repository and the thing this change offers them, or "None." -->
+<!-- Repository and the thing this change offers them. Delete this part when there is nothing outstanding. -->
 
 ## Concerns flagged
 <!--
@@ -54,14 +54,9 @@
   Work that must be complete before this phase begins: prior phase plans,
   API contracts, environment variables, secrets, decisions.
   Mark each [x] satisfied or [ ] outstanding.
+  Delete this section when there is nothing outstanding.
 -->
 - [ ]
-
-## File inventory
-
-| Path | Action | Reason |
-|------|--------|--------|
-| `` | CREATE \| MODIFY \| DELETE | |
 
 ## Tasks
 
@@ -131,9 +126,7 @@
 
 <!--
   coder: add your completion summary here:
-  - Files changed
   - Deviations from the plan, and why ("None." if none)
-  - Verification evidence: command and result for each check; anything not run, and why
   - Gates run: each command with its real counts, or "not run" and why
   - Rule exceptions: none, or each (command, file, reason)
   - Deferred items and follow-ups
