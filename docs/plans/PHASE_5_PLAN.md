@@ -96,9 +96,9 @@ All seven are answered and the tasks follow the answers. Each answer quotes the 
 9. **May the how-to guide mention the list command?** Asked after checkpoint 2.
    Answer: "Add the sentence": one sentence in `bundles/base/HOWTO.md`, in checkpoint 4 (the owner, in chat, Dec 29, 2026). Task 27.
 10. **May the `coordinator` add a "delivered by" line when the header already has one?** Asked after checkpoint 3. The guard allows it, and `--list` then shows the later value.
-   Answer: "Commit it and refuse the second \"delivered by\" line for the coordinator" (the owner, in chat, Dec 29, 2026). The guard refuses the added line. Tasks 28 and 29, in checkpoint 4.
+       Answer: "Commit it and refuse the second \"delivered by\" line for the coordinator" (the owner, in chat, Dec 29, 2026). The guard refuses the added line. Tasks 28 and 29, in checkpoint 4.
 11. **What does the `coordinator` do in its closing step when a "delivered by" line already exists?** Asked before checkpoint 4. The guard now refuses a second line, and the closing step as written in Task 17 adds one.
-   Answer: "Change status only": the `coordinator` changes only the status and reports the existing line (the owner, in chat, Dec 29, 2026). Tasks 30 and 31, in checkpoint 4.
+       Answer: "Change status only": the `coordinator` changes only the status and reports the existing line (the owner, in chat, Dec 29, 2026). Tasks 30 and 31, in checkpoint 4.
 12. **Four gaps in the agent and process text, raised after checkpoint 4.** Answer: "Commit and fix all four" (the owner, in chat, Dec 29, 2026), answering these four recommendations. Tasks 32 to 40, in checkpoint 4, before checkpoint 5 installs the text.
     - The `coder` sets an intent to `in progress` only when the intent is `accepted` or already `in progress`; otherwise it changes nothing on the intent and reports it. Tasks 32 and 33.
     - The "no extra review" exception of question 4 covers only a status change from `in progress` to `implemented` plus the "delivered by" line, nothing else. Tasks 38 to 40.
@@ -771,3 +771,157 @@ Note: added the named test (and the `os` and `shutil` imports); no existing case
 - Out of scope, still open: `phase_status.py` reads only the first box of a `**Todo:**` line with several boxes, and not a `- **Todo:**` list line; walkthrough files are still numbered in sequence.
 - `bundles/base/VERSION` is not bumped and 0.4.0 is not released.
 - Phase 1 stays `in progress`: the owner chose to keep its three unobserved checks open.
+
+## Review amendment (round 1)
+
+**Source:** `docs/plans/REVIEW_PLAN_5.md`, revision 1 (reviewed commit `fd0b78b`), and the owner's decisions in chat on Dec 29, 2026.
+**Amendment approved by:** Michael Hay on Dec 29, 2026
+**Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is; the coder will not run the repair checkpoint while it holds a slug.
+
+**What your signature also accepts:** Tasks 25 to 42, added after the **Approved by** signature from your answers to open questions 8 to 13.
+
+The rules under "Existing tests" above apply: an existing test that fails stops the coder, who asks.
+
+### CP6 — Repairs from review round 1
+
+### Task 43 — Mark the deferred GitHub App work in the Phase 4 plan
+
+**Source:** `REVIEW_PLAN_5.md F1`; the owner: the GitHub App work is deferred, to be resumed under INT-7 (accepted), not part of 0.4.0, and not dropped.
+**Files:** `docs/plans/PHASE_4_PLAN.md`
+**Action:** MODIFY
+**Change:** Change only markers, plus the one note below. A deferred `**Todo:**` line reads `[-] deferred to INT-7: <its present reason, if any> (the owner, in chat, Dec 29, 2026)`.
+
+- Original Tasks 32, 35 (restated as "Task 33, sub-step 3"), 36 and 37: replace `[-] dropped:` by `[-] deferred to INT-7:`. In Task 36's reason keep that secret rules are covered by INT-32.
+- Round 9 (CP12) list items: for Tasks 32, 36 and 37, which have no Todo line, change `- [ ]` to `- [-]` and add ` [-] deferred to INT-7 (the owner, in chat, Dec 29, 2026)` at the end of the item. Task 77: box `[-]`, Todo line deferred (its nits F34 to F36 and F38 to F41 of `REVIEW_PLAN_4.md` go with it). Task 33: box `[-]`, Todo `[x] sub-step 1, [x] sub-step 2 (done on the owner's report, not checked), [-] sub-step 3 deferred to INT-7`.
+- Task 38, round 9 and round 10 list items: box `[x]`, sub-steps 1 to 3 `[x]`; on sub-step 3 write "tag and release checked, see the Task 40 line". Task 78: box `[x]`.
+- Under the round 10 "Abandoned" table add: "Correction (Dec 29, 2026, the owner, in chat): Tasks 32, 33 sub-step 3, 36, 37 and 77 are deferred to INT-7, not dropped. The text above stays as history."
+- Leave Task 22 (conformance run in CI) and Task 55 (slug code span) dropped: they are not GitHub App work.
+  **Acceptance:** `grep -c 'Todo:\*\* \[-\] dropped' docs/plans/PHASE_4_PLAN.md` prints `2` (Tasks 22 and 55); `grep -nE '^- \[ \] \*\*Task (32|33|36|37|38|77|78)' docs/plans/PHASE_4_PLAN.md` prints nothing; `python3 .manifold/phase_status.py --list` prints `Problems: none`.
+  **Todo:** [ ]
+
+### Task 44 — Say "deferred" in the setup guide
+
+**Source:** `REVIEW_PLAN_5.md F1`
+**Files:** `docs/megaroast-setup.md`, `docs/plans/PHASE_4_PLAN.md`
+**Action:** MODIFY
+**Change:** Under Step 8, replace "Not run: dropped on Dec 29, 2026 (Phase 4 plan, round 10)." by "Not run: deferred to INT-7 on Dec 29, 2026 (Phase 4 plan, round 10)." Under Step 5 (reading GitHub's App documentation), add the same second sentence as one indented line of its own, directly below the list item, as under Step 8. Do not edit the Phase 4 Task 78 acceptance line, which greps the old wording; add to its note: "Wording changed to deferred on Dec 29, 2026; the grep in the acceptance line now matches `Not run: deferred to INT-7`, under Step 5 and Step 8."
+**Acceptance:** `grep -c 'Not run: deferred to INT-7 on Dec 29, 2026' docs/megaroast-setup.md` prints `2`; `grep -A1 -E '\*\*Step (5|8)\.\*\*' docs/megaroast-setup.md` shows that line directly under each of the two steps; `grep -c 'Not run: dropped' docs/megaroast-setup.md` prints `0`; `cd server && ../.venv/bin/python -m pytest tests/test_docs_links.py -q` passes.
+**Todo:** [ ]
+
+### Task 45 — Point INT-7 to the deferred tasks
+
+**Source:** `REVIEW_PLAN_5.md F1`
+**Files:** `intent/INT-7-github-app.md`
+**Action:** MODIFY
+**Change:** Add at the end a section `## Deferred from Phase 4`: "Deferred on Dec 29, 2026 (the owner, in chat), to be resumed under this intent, not part of 0.4.0: `docs/plans/PHASE_4_PLAN.md` Task 32, Task 33 sub-step 3, Tasks 36, 37 and 77. INT-32 covers secret rules (Task 36). Task 33 sub-steps 1 and 2 are done on the owner's report, not checked." Change no frontmatter, acceptance line or existing text.
+**Acceptance:** `git diff --numstat intent/INT-7-github-app.md` shows only added lines.
+**Todo:** [ ]
+
+### Task 46 — Refuse a "delivered by" value that would not read back
+
+**Source:** `REVIEW_PLAN_5.md F3`
+**Files:** `bundles/base/hooks/guard.py`
+**Action:** MODIFY
+**Change:** In `delivery_edit`, add conditions on the added line only; every present condition stays. Let `v` be the text after the key, stripped of spaces.
+
+- Intent (frontmatter): `v.isprintable()` is true and `v` fully matches one of: (a) `"[^"\\]*"`; (b) `'[^']*'`; (c) `[A-Za-z][A-Za-z0-9 ._,/()#+-]*` that does not contain ` #` and is not, in any case, `true`, `false`, `yes`, `no`, `on`, `off` or `null`.
+- Intent and plan: after removing one pair of matching quotes and stripping, the value is not empty, is not `<...>` without `://`, and holds no `<Insert ...>` slug (the values `phase_status.field_value` reads as empty).
+  Say the intent rule in the docstring, and remove the unclosed quote as a residual gap from the module docstring.
+  **Acceptance:** covered by Task 47.
+  **Todo:** [ ]
+
+### Task 47 — Test each refused and allowed value
+
+**Source:** `REVIEW_PLAN_5.md F3`
+**Files:** `bundles/base/tests/test_guard.py`
+**Action:** MODIFY
+**Change:** Add one parametrized refused case per intent value: `"#1`, `[`, `|`, `#45`, `pull request #45`, `see: x`, `45`, `true`, `null`, `""`, `"<pull request>"`, `"a" b`, a value holding a tab; and per plan value: `<pull request>`, an `<Insert ...>` slug, `""`. Add allowed intent cases `pull request 45`, `v0.3.1`, `"#35 to #40"`, `'#45'`, `"https://example.com/pull/45"`, each asserting with `yaml.safe_load` that the resulting frontmatter gives back the value and `accepted_by` (`pytest.importorskip("yaml")`).
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_guard.py -q` passes; the note gives the failing count against the unchanged guard.
+**Todo:** [ ]
+
+### Task 48 — Say to always quote the delivery value
+
+**Source:** `REVIEW_PLAN_5.md F3`
+**Files:** `bundles/base/process/ARTIFACT_LIFECYCLE.md`, `bundles/base/templates/INTENT_TEMPLATE.md`, `bundles/base/agents/coordinator.agent.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Add "Always put the `delivered_by` value in double quotes." to `## Fields` of the lifecycle document and to the template comment, and write `delivered_by: "<value>"` in Closing work step 3. Add `test_int30_delivery_value_is_always_quoted` over the three texts (the agent in both formats).
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k "always_quoted or intent_template or lifecycle or coordinator"` passes.
+**Todo:** [ ]
+
+### Task 49 — Make the coordinator check coverage and ask before marking an intent
+
+**Source:** `REVIEW_PLAN_5.md F2`
+**Files:** `bundles/base/agents/coordinator.agent.md`, `bundles/base/process/ARTIFACT_LIFECYCLE.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Add to Closing work step 3 and to `### Implemented` step 3: "Before you mark the intent, compare what its plans cover (in scope, out of scope, partial scope, and tasks marked `[-]`, dropped or deferred) with the intent, tell the owner what is left uncovered or that you found nothing, and ask. Mark it only after the owner's yes." Add `test_int30_intent_coverage_is_checked_and_the_owner_asked` over both texts (the agent in both formats).
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k "coverage_is_checked or every_other_plan or lifecycle or coordinator"` passes.
+**Todo:** [ ]
+
+### Task 50 — Keep the closing steps in one numbered list
+
+**Source:** `REVIEW_PLAN_5.md F8`
+**Files:** `bundles/base/agents/coordinator.agent.md`
+**Action:** MODIFY
+**Change:** Move the paragraph that starts "When the header of a plan or intent already has" to after step 5, unchanged.
+**Acceptance:** steps 1 to 5 are consecutive lines; `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k "existing_delivered_by or coordinator"` passes.
+**Todo:** [ ]
+
+### Task 51 — Flag the intent of an implemented plan that has open tasks
+
+**Source:** `REVIEW_PLAN_5.md F6`
+**Files:** `bundles/base/scripts/phase_status.py`
+**Action:** MODIFY
+**Change:** In `list_report`'s loop over implemented intents, when a plan's state is `implemented` and its open count is above 0, add on the intent: `implemented, but its plan <path> has <n> task(s) still [ ] or [~]`.
+**Acceptance:** covered by Task 52.
+**Todo:** [ ]
+
+### Task 52 — Test the flag on the intent
+
+**Source:** `REVIEW_PLAN_5.md F6`
+**Files:** `bundles/base/tests/test_phase_status.py`
+**Action:** MODIFY
+**Change:** Add `test_an_implemented_intent_is_flagged_for_an_implemented_plan_with_open_tasks`: the problem appears on the intent beside the one on the plan, and not when every task is `[x]` or `[-]`.
+**Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_phase_status.py -q` passes.
+**Todo:** [ ]
+
+### Task 53 — Fix the two unnumbered nits
+
+**Source:** `REVIEW_PLAN_5.md`, "Not listed (2 nits)"
+**Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/HOWTO.md`
+**Action:** MODIFY
+**Change:** In `REVIEW_CYCLE.md`, in both sentences that say `(see "The ready check" in `docs/process/REVIEW_CYCLE.md`)`, drop ` in `docs/process/REVIEW_CYCLE.md``. In `HOWTO.md`, `### 10. Close`, add to "What usually happens": "In the final pull request the `coordinator` marks the finished plan, and the intent when the owner agrees it is covered, `implemented`; it counts when you merge."
+**Acceptance:** `grep -c 'see "The ready check" in' bundles/base/process/REVIEW_CYCLE.md` prints `0`; `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k "howto or review_exception or review_cycle"` passes.
+**Todo:** [ ]
+
+### Task 54 — Record the written states and the answer count
+
+**Source:** `REVIEW_PLAN_5.md F5`, `F7`
+**Files:** `docs/plans/PHASE_5_PLAN.md`
+**Action:** MODIFY
+**Change:** In this task's note, add a table of file and state for every plan and intent whose state commit `49bc467` wrote, read with `git show 49bc467`, and say that it records what was written, not a copy of the chat table. Note also that thirteen open questions are answered, not seven (that sentence stays as history).
+**Acceptance:** each row of the table matches `git show 49bc467`; no earlier line of the plan changes.
+**Todo:** [ ]
+
+### Task 55 — Refresh this repository's own install
+
+**Source:** `REVIEW_PLAN_5.md F3`, `F2`, `F6`, `F8` (the installed copies)
+**Files:** `.claude/`, `.manifold/`, `docs/process/`, `docs/templates/`, `AGENTS.md` (written by the installer)
+**Action:** MODIFY
+**Change:** As Task 21. Commit apart from the source changes.
+**Acceptance:** `install.py --status` reports no modified file; `git diff --stat` lists only installer-managed files.
+**Todo:** [ ]
+
+**Verification:** `python3 bundles/base/tools/build.py --check` prints `lint ok`; the bundle tests, `cd server && ../.venv/bin/python -m pytest -q`, `.venv/bin/python -m pytest tests/live -q` and `.venv/bin/python tools/vendor_web.py --check` pass, with counts; `python3 .manifold/phase_status.py --list` prints `Problems: none`.
+
+**Findings not repaired:**
+
+| Finding                                                                                                              | End      | Reason                                                    |
+| -------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------- |
+| `F4` (stopping an intent without stopping its plan: test agents and `--list`)                                        | deferred | the owner: "As proposed"                                  |
+| `F1`, the script part only (reading `- **Todo:**` list lines; several boxes on one line stays out of scope as above) | deferred | the owner's decision; the markers are repaired by Task 43 |
+
+Rejected: none.
+
+**Open questions:** None.
+
+Answered: should Step 5 of the setup guide (reading GitHub's App documentation, now deferred) also say "Not run: deferred to INT-7"? The owner, in chat, Dec 29, 2026: "Yes, add it". Task 44 includes it.
