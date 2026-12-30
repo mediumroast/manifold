@@ -3,7 +3,8 @@ id: INT-30
 title: Know when an intent or plan is finished, abandoned or replaced
 author: Michael Hay
 created: 2026-12-29
-status: in progress
+status: implemented
+delivered_by: "#45"
 affects: [bundles/base, docs/templates, docs/process]
 drafted_with: [claude-sonnet-5-6]
 accepted_by: Michael Hay on Dec 29. 2026

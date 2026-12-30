@@ -2,7 +2,8 @@
 
 **Approved by:** Michael Hay on Dec 29, 2026
 **Instructions:** read the whole plan and answer the open questions under "Concerns flagged", then replace the whole slug above, brackets included, with your name and the date. An agent leaves it as it is; the coder will not start while it holds a slug.
-**Status:** in progress
+**Status:** implemented
+**Delivered by:** #45
 **Source intent:** INT-30, `intent/INT-30-artifact-lifecycle.md` (accepted by the owner on Dec 29, 2026, with six owner answers that this plan treats as decisions)
 
 ## Objective
