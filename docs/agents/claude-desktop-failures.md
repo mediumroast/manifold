@@ -466,6 +466,18 @@ Entries F7 to F10 were added on 2026-11-10 (Phase 2, T37c close-out). Earlier en
 **Status:** closed
 **Intent raised:** none yet
 
+## F32 — The `coder` sent one command with a redirect into a file during the Phase 5 review repair; refused; disclosed (2026-12-29)
+
+**Rule:** Shell writes to files (guard rule `no-heredocs`).
+**What happened:** While running Tasks 43 to 55 of `docs/plans/PHASE_5_PLAN.md`, the `coder` sent a `Bash` call that held `git status --short > .manifold/scratch/before.unused 2>/dev/null`. The guard refused the whole call, so nothing was written. The coder did not retry it or get the same result another way.
+**Evidence:** `.manifold/guard-log.jsonl` in the main checkout, line 2 (2026-12-30T03:59:23Z, rule `no-heredocs`, tool `Bash`, agent_type `coder`); the coder's report.
+**Count:** 1 attempted, 1 refused, 0 breaches that went through; disclosed on its Rule exceptions line. Transcript not compared.
+**Agent:** coder
+**Disclosed by the agent:** Yes.
+**Suggested change:** None to the guard; it held.
+**Status:** closed
+**Intent raised:** none yet
+
 ## Pattern, runs of 2026-11-09 and the coordinating session
 
 | Run | Flagged commands | Breaches that went through | Disclosed |
