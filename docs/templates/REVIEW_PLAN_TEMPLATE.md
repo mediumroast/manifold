@@ -9,6 +9,10 @@
   There is one review per pull request, of its final commit, at its end. A new revision follows only
   a repair: of an Important finding, of a Nit by signed amendment, or of small repairs (the
   closing revision, which checks only the changes since the reviewed commit).
+  A re-review covers the open findings and the diff since the last reviewed commit. A pull request
+  with no Important finding may have a short review file that fits on a page: omit only the sections
+  that would be empty; keep the header, counts, findings, gates, "Rule exceptions compared" and
+  "A human decides". It names the final commit and deletes no finding.
   The reviewer does not approve or block a change and never fills in an approval line.
   Keep it short: link to files and lines instead of copying them.
 -->
@@ -56,7 +60,7 @@ Order by pass, then by severity. One block per finding, ids never reused (`F1`, 
 
 ## Rule exceptions compared
 
-The agent's "Rule exceptions" line against the diff, the commit log and `.manifold/guard-log.jsonl`: what matched, what did not, or "not compared" and why.
+Every "Rule exceptions" line of the pull request's agents, compared once against the diff, the commit log, `.manifold/guard-log.jsonl` (including `exception-used` lines) and the `.manifold/guard-allow.json` entries with their `granted_by`: what matched, what did not, or "not compared" and why.
 
 ## Gates run
 

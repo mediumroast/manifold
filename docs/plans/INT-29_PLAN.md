@@ -196,7 +196,8 @@ Note: `python3 bundles/base/tools/build.py --out .manifold/scratch/dist` (lint o
 The coder then verifies and, when asked, commits the installed copies separately from the sources.
 **Acceptance:** `python3 .manifold/scratch/dist/manifold-base-<version>/install.py --target . --status` shows no `MODIFIED` or `MISSING`; `cmp bundles/base/hooks/guard.py .manifold/hooks/guard.py` prints nothing.
 **Rollback:** `git checkout -- .manifold/hooks/guard.py .manifold/manifest.json .claude/agents docs/process docs/templates AGENTS.md` before the commit (the owner runs it); after it, revert the commit.
-**Todo:** [ ]
+**Todo:** [x]
+Note: the owner ran the install with `--apply`; the coder did not. Verified after it: `install.py --target . --status` (manifold 0.3.1, profile build) shows every file `ok`, none `MODIFIED` or `MISSING`; `cmp bundles/base/hooks/guard.py .manifold/hooks/guard.py` prints nothing. Sources are committed as `60c41f5`; the installed copies are not committed yet.
 
 ---
 
@@ -204,12 +205,20 @@ The coder then verifies and, when asked, commits the installed copies separately
 
 ## Completion checklist
 
-- [ ] All tasks marked [x] by the coder
-- [ ] `python3 bundles/base/tools/build.py --check` passes clean
-- [ ] `.venv/bin/python -m pytest bundles/base/tests -q` passes clean
-- [ ] No [~] blocked items outstanding
+- [x] All tasks marked [x] by the coder
+- [x] `python3 bundles/base/tools/build.py --check` passes clean
+- [x] `.venv/bin/python -m pytest bundles/base/tests -q` passes clean
+- [x] No [~] blocked items outstanding
 - [ ] Level aimed at: mergeable
-- [ ] Summary note added by the coder below this line
+- [x] Summary note added by the coder below this line
+
+**Coder summary (CP1).**
+
+- **Deviations from the plan:** (1) `REVIEW_CYCLE.md`'s closing line "Confirmed by the owner (Michael Hay), 2026-11-03." was reworded to "The owner (Michael Hay) confirmed this on 2026-11-03.", so Task 2's acceptance holds. (2) `test_int29_cycle`, `test_int29_howto` and `test_int29_pr_template` were not run before their change; `git show HEAD:` showed that the old text lacked what they assert. The other new tests failed before their change. (3) The only existing tests edited are those of Open question 1, listed in the task notes.
+- **Gates run** (after the install, sources at `60c41f5`): `build.py --check`: lint ok. Bundle tests: 2297 passed, 1 skipped. Server tests: 1146 passed, 5 xfailed, 33 warnings. `pytest tests/live -q`: 24 passed. `tools/vendor_web.py --check`: vendored files match a fresh build.
+- **Rule exceptions:** none.
+- **Deferred and follow-ups:** `bundles/base/README.md` line 86 still says the coordinator compares each agent's "Rule exceptions" line with the diff and the guard log; the reviewer now does that once per pull request. No task named that file. There is no real-use evidence for the description route or the single exceptions check yet (concern 4). `tests/live/` text that names the file inventory is for the next live run (out of scope).
+- **Not done here:** review, pull request, and committing the installed copies.
 
 | Seed                     | Where it is met                                                                     |
 | ------------------------ | ----------------------------------------------------------------------------------- |
