@@ -27,8 +27,8 @@ Every step ends by writing an artifact, and a human accepts it before the next s
 | 2. Plan | planner | `docs/plans/INT-<n>_PLAN.md` (source intent, concerns flagged) | A person fills in **Approved by** |
 | 3. Build | coder, one checkpoint at a time (with test-planner and test-coder for local checks) | The change, local unit and integration tests, a completion summary in the plan | A person reads each checkpoint report, approves the test plan and answers its questions |
 | 4. Review | reviewer, in its own session | The review document `docs/plans/INT-<n>_REVIEW.md` (older reviews: `REVIEW_PLAN_<N>.md`): findings by pass and severity | A person decides what to repair, defer or reject |
-| 5. Amendment | planner | A `## Review amendment (round <n>)` section in the plan: a repair checkpoint, what is not repaired and why | A person fills in **Amendment approved by** |
-| 6. Repair | coder, not the agent that reviewed | The repair checkpoint's tasks, with failing tests first | A person reads the report |
+| 5. Amendment | planner | Only when a finding needs one: a `## Review amendment (round <n>)` section in the plan with the repairs, what is not repaired and why | A person fills in **Amendment approved by** |
+| 6. Repair | coder, not the agent that reviewed | The repair tasks, with failing tests first | A person reads the report |
 | 7. Re-review | reviewer, in a new session | A new revision of the same review document | A person says the cycle is done |
 | 8. Ready check | coordinator | The "Ready check" in the pull request, from `PULL_REQUEST_TEMPLATE.md` | A person confirms CI, moves the pull request out of draft and merges |
 | 9. Scenarios | scenario-writer, in the quality repository | `scenarios/*.md`, citing the intent and its seeds | A person marks them `approved` |
@@ -148,7 +148,7 @@ A typical flow in a product repository:
 2. **planner**: "Plan intent/INT-1-claim-status.md." It asks what the intent leaves open, flags any concerns, and writes `docs/plans/INT-1_PLAN.md`. You review it and fill in **Approved by**.
 3. **coder**: "Execute docs/plans/INT-1_PLAN.md." It works one checkpoint at a time, task by task, runs each acceptance check, and ticks the task off (`[x]`, or `[~]` if blocked) with the command and result. It stops at the end of each checkpoint.
 4. **test-planner** and **test-coder**: write the repository's own unit and integration checks from the plan.
-5. **reviewer**: "Review this branch against docs/plans/INT-1_PLAN.md." It writes `docs/plans/INT-1_REVIEW.md`; you decide what to repair, defer or reject. Then the **planner** amends the plan from that file, you fill in **Amendment approved by**, the **coder** runs the repair checkpoint, and the **reviewer** re-reviews the same file.
+5. **reviewer**: "Review this branch against docs/plans/INT-1_PLAN.md." It writes `docs/plans/INT-1_REVIEW.md`; you decide what to repair, defer or reject. When a finding needs a signed amendment, the **planner** amends the plan from that file, you fill in **Amendment approved by**, the **coder** runs the repairs, and the **reviewer** re-reviews the same file.
 6. **coordinator**: "Run the review cycle for docs/plans/INT-1_PLAN.md." It starts the agents above in turn, stops where you must decide, and writes the pull request's ready check. You move the pull request out of draft and merge.
 7. **bug-coder**: after a walkthrough, or when a quality run reports a failure, it writes a failing test, fixes the code without touching that test, and asks you to confirm before closing.
 

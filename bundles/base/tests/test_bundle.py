@@ -2920,3 +2920,81 @@ def test_the_installed_script_runs_from_the_install_and_reads_the_plan(bundle_di
     (plans / "PHASE_9_PLAN.md").write_text("**Approved by:**\n\n### Task 1 - x\n**Todo:** [ ]\n")
     p = subprocess.run([sys.executable, str(repo / PHASE_SCRIPT_INSTALLED), "9"], capture_output=True, text=True, cwd=repo)
     assert p.returncode == 0 and "Approved by: BLANK" in p.stdout and "Unticked tasks ([ ]): 1" in p.stdout
+
+
+# ------------------------------------------------ INT-28: a lighter process
+
+def test_int28_cycle_and_howto():
+    cycle = _review_cycle()
+    for needle in ("## Nits and small repairs", "no signature", "solo", "closing revision", "per pull request"):
+        assert needle in cycle, needle
+    assert "one tick" in _howto()
+    assert "`batched` is not a deferral" not in cycle
+    assert "had not otherwise changed" in cycle
+    for text in _both_flavors("coordinator") + [_pr_template()]:
+        assert "counts as decided, not deferred" not in text
+
+
+def test_int28_plan_template():
+    t = _bundle_text("templates", "PHASE_PLAN_TEMPLATE.md")
+    for needle in ("about 4 to 8 tasks", "one pull request", "numbered sub-steps", "### Repairs to CP<m>"):
+        assert needle in t, needle
+    assert "Fix the batched Nits" not in t
+
+
+def test_int28_pr_template():
+    t = _pr_template()
+    assert "- [ ] I accept all tasks of this pull request\n" in t
+    assert not [ln for ln in t.splitlines() if ln.startswith("- [ ] `")]
+    assert "batched" not in t
+
+
+def test_int28_planner():
+    for out in _both_flavors("planner"):
+        for needle in ("about 4 to 8 tasks", "by deliverable", "numbered sub-steps", "Repairs to CP<m>"):
+            assert needle in out, needle
+        assert "Fix the batched Nits" not in out
+
+
+def test_int28_coder():
+    for out in _both_flavors("coder"):
+        for needle in ("small repair", "without an amendment", "solo", "had not otherwise changed",
+                       "Repairs to CP<m>"):
+            assert needle in out, needle
+        assert "batched" not in out
+
+
+def test_int28_reviewer():
+    texts = _both_flavors("reviewer") + [_bundle_text("templates", "REVIEW_PLAN_TEMPLATE.md")]
+    for text in texts:
+        for needle in ("one review per pull request", "closing revision"):
+            assert needle in text, needle
+
+
+def test_int28_coordinator():
+    for out in _both_flavors("coordinator"):
+        for needle in ("only when a finding needs a signed amendment", "per pull request", "closing revision"):
+            assert needle in out, needle
+
+
+def test_int28_small_repairs_with_an_amendment():
+    for out in _both_flavors("coordinator"):
+        assert "whether or not there is an amendment" in out
+
+
+def test_int28_howto_nit_tasks():
+    t = _howto()
+    assert "turn Nits into tasks unless you ask" not in t
+    assert "How findings become plan tasks" in t
+
+
+def test_int28_review_round2():
+    for out in _both_flavors("reviewer"):
+        assert "is not an unplanned change" in out
+    cycle, howto = _review_cycle(), _howto()
+    for text in (cycle, howto):
+        assert "is the closing revision" in text
+    assert "and the repair checkpoint" not in cycle
+    for out in _both_flavors("planner"):
+        assert "does not run the repair checkpoint" not in out
+    assert "approved repairs only" not in howto

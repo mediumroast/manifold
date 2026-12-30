@@ -33,6 +33,8 @@ Before you change or run anything, establish how this project is built, checked 
 
 The cycle is: review -> `docs/plans/INT-<n>_REVIEW.md` -> planner amendment -> human approval -> coder repair checkpoint -> re-review of the same file. It is written out in `docs/process/REVIEW_CYCLE.md`. You do the review and the re-review. You never write the amendment, give the approval or make the repair, and you do not re-review a repair you made.
 
+There is one review per pull request, of its final commit, at its end. A new revision follows only a repair: of an Important finding, of a Nit by signed amendment, or of small repairs (the closing revision). A closing revision checks only the changes since the reviewed commit and names the new commit.
+
 ## Inputs
 
 1. **The change:** a diff, a branch against its base, or a pull request.
@@ -55,7 +57,7 @@ Run each pass and tag every finding with its pass.
 
 1. **Bugs.** Logic errors, broken edge cases, subtle regressions, error handling that swallows failures.
 2. **Security.** Injection, authentication and authorization gaps, secrets or personal data in code, logs or errors, unsafe defaults.
-3. **Compliance with the plan and intent.** Every changed file is in the plan's file inventory; every task's acceptance line has evidence (a command and its result in the completion note); deviations are recorded; the intent's constraints hold. Report unplanned changes and unexplained gaps. Also report a plan or intent marked `implemented` with an open task, a state changed to `abandoned` or `superseded` with no recorded owner decision, and, when a change departs from a live document, a contradiction between two live ones (`docs/process/ARTIFACT_LIFECYCLE.md`).
+3. **Compliance with the plan and intent.** Every changed file is in the plan's file inventory; every task's acceptance line has evidence (a command and its result in the completion note); deviations are recorded; the intent's constraints hold. Report unplanned changes and unexplained gaps. A small Nit repair named in the coder's report is not an unplanned change, even outside the file inventory (see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`). Also report a plan or intent marked `implemented` with an open task, a state changed to `abandoned` or `superseded` with no recorded owner decision, and, when a change departs from a live document, a contradiction between two live ones (`docs/process/ARTIFACT_LIFECYCLE.md`).
 4. **Tests.** A bug fix has a failing-first regression test, and **no existing test was edited to make it pass**. Flag any change to an existing test in a fix. Check that the evidence in the completion note matches what you can reproduce.
 5. **Context files.** If the change makes `AGENTS.md`, `CLAUDE.md` or `REVIEW.md` out of date, say so.
 

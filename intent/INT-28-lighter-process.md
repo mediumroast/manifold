@@ -3,7 +3,8 @@ id: INT-28
 title: Lighter process, fewer signatures, fewer and larger checkpoints
 author: Michael Hay
 created: 2026-11-24
-status: accepted
+status: implemented
+delivered_by: "#46"
 affects: [bundles/base, docs/templates, docs/process, bundles/base/agents/planner.agent.md, bundles/base/agents/coordinator.agent.md, bundles/base/agents/reviewer.agent.md]
 drafted_with: [claude-sonnet-5-5]
 accepted_by: Michael Hay on Nov 27, 2026
@@ -28,7 +29,7 @@ The cost: the human is the bottleneck for work that is mostly wording, and the p
 
 The human is asked to decide only what needs a human, once, and the work is cut into units a person can judge as a whole. Direction from the owner and coordinator (the planner confirms or changes it; see Open questions):
 
-1. **Signature by severity.** Only Important or higher findings need a signed amendment round. Nits and small repairs are either fixed inside the checkpoint's own pull request before it is signed, or batched into one cleanup task at the end of the phase. The nit decisions are recorded once, in the pull request.
+1. **Signature by severity.** Only Important or higher findings need a signed amendment round. Nits and small repairs are either fixed inside the checkpoint's own pull request before it is signed, or batched into one cleanup task at the end of the phase. The nit decisions are recorded once, in the pull request. (Changed Dec 29, 2026: no batching and no cleanup task; see Open questions.)
 2. **A checkpoint is a coherent deliverable of about 4 to 8 tasks and one pull request.** A checkpoint that would need more is split by deliverable, not by round. Repairs from review stay in the checkpoint they belong to and do not create a new checkpoint heading unless they are Important and a person asks.
 3. **Related owner-only confirmations or one release are one task with sub-steps**, not several tasks (for example the owner's setup steps for one testbed).
 4. **One review per pull request, at the end,** not one revision per amendment round. The limit of three review runs in `REVIEW_CYCLE.md` stays.
@@ -38,7 +39,7 @@ The human is asked to decide only what needs a human, once, and the work is cut 
 ## Affected users and systems
 
 - **The owner** (solo repository), who signs, ticks and approves less often. A team repository keeps its second approver.
-- **Agents:** `planner` (sizing, one cleanup task, owner-only sub-steps), `coordinator` (one ready check per pull request, one-tick form), `reviewer` (one review per pull request, severity of nits), `coder` (repairs nits inside the checkpoint).
+- **Agents:** `planner` (sizing, one cleanup task, owner-only sub-steps), `coordinator` (one ready check per pull request, one-tick form), `reviewer` (one review per pull request, severity of nits), `coder` (repairs nits inside the checkpoint). (Changed Dec 29, 2026: no batching and no cleanup task; see Open questions.)
 - **Files:** `docs/process/REVIEW_CYCLE.md` (sequence, "How findings become plan tasks", light path), `docs/process/HOWTO.md`, `docs/templates/PHASE_PLAN_TEMPLATE.md` (task and checkpoint format, completion checklist, amendment section), `docs/templates/PULL_REQUEST_TEMPLATE.md` ("What remains for you", ticks), `docs/templates/REVIEW_PLAN_TEMPLATE.md`, and their sources under `bundles/base/`.
 - **Both flavors** (`claude` and `copilot`) and every repository that installs the bundle.
 
@@ -126,7 +127,7 @@ The human is asked to decide only what needs a human, once, and the work is cut 
 ## Open questions
 
 - **Where is the line between a nit and a small repair that needs no signature?** Recommendation: a Nit is whatever the reviewer marks as Nit under the existing severity rules; a small repair is a Nit-only change to text or a comment, with no change to code, rules, agent permissions, hooks or tests. Anything else is Important and takes the signed round. Who: the owner. Answer: I agree with the recommendation.
-- **Where do batched nits go?** Options: fixed inside the checkpoint's own pull request before the owner signs, or one cleanup task at the end of the phase. Recommendation: fix them in the pull request when they touch files the pull request already changes; otherwise one cleanup task at the end of the phase. Who: the owner. Answer: I agree with the recommendation.
+- **Where do batched nits go?** Options: fixed inside the checkpoint's own pull request before the owner signs, or one cleanup task at the end of the phase. Recommendation: fix them in the pull request when they touch files the pull request already changes; otherwise one cleanup task at the end of the phase. Who: the owner. Answer: I agree with the recommendation. Changed Dec 29, 2026 (the owner, in chat): no batching and no cleanup task; every pull request makes its own small Nit repairs, also in files it had not otherwise changed.
 - **How is the one tick per pull request recorded?** Recommendation: one checkbox in "What remains for you" that reads "I accept all tasks of this pull request"; the per-task completion notes stay in the plan as the coder's evidence, and the owner no longer ticks them. Who: the owner. Answer: I agree with the recommendation.
 - **Does a checkpoint's size limit (4 to 8 tasks) bind the planner or only guide it?** Recommendation: guide, with one sentence in the plan when a checkpoint falls outside it. Who: the owner. Answer: I agree with the recommendation.
 - **Should a repair of an Important finding live in the original checkpoint or in a numbered repair checkpoint?** Recommendation: in the original checkpoint's pull request while it is open; a numbered repair checkpoint only after merge. Who: the owner. Answer: I agree with the recommendation.

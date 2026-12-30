@@ -6,18 +6,20 @@ How a change is reviewed and repaired, who does each step and when it ends. This
 
 In one line: review -> `docs/plans/INT-<n>_REVIEW.md` -> planner amendment -> human approval -> coder repair checkpoint -> re-review of the same file, repeated until the cycle ends (below).
 
+A checkpoint is one pull request, reviewed at its end. The amendment and the human approval happen only when a finding needs a signed amendment (see "Nits and small repairs"). While that pull request is open, the amendment's repairs go under `Repairs to CP<m>`; a numbered repair checkpoint is added only after it is merged.
+
 This page writes the names for a plan from an intent, `INT-<n>_PLAN.md` with `INT-<n>_REVIEW.md`; `<review file>` is the plan's review file under any name form. The other forms, and the older `PHASE_<N>_PLAN.md` and `REVIEW_PLAN_<N>.md`, stay valid: see `docs/process/ARTIFACT_LIFECYCLE.md`. The same document holds the state steps that go with this sequence: `in progress` when the `coder` starts the first task, and `implemented`, written by the `coordinator` in the final pull request, after the cycle ends.
 
 | Step | Who | Input | Output |
 |---|---|---|---|
 | Review | the `reviewer`, in its own session (started by the `coordinator`, or by the owner when there is none) | the change, the approved plan with its completion notes, the intent, the review policy, the `coder`'s "Rule exceptions" line | `docs/plans/INT-<n>_REVIEW.md`, revision 1 |
-| Amendment | the `planner` | the review file and the plan | a `## Review amendment (round <n>)` section in `INT-<n>_PLAN.md`: a repair checkpoint, the findings not repaired, each with the planner's proposed end and a reason (the planner proposes; the decision is the human's, in the pull request), open questions. **Amendment approved by** stays blank |
+| Amendment | the `planner` | the review file and the plan | only when a finding needs one: a `## Review amendment (round <n>)` section in `INT-<n>_PLAN.md`: the repairs, the findings not repaired, each with the planner's proposed end and a reason (the planner proposes; the decision is the human's, in the pull request), open questions. **Amendment approved by** stays blank |
 | Approval | a human (the owner) | the amendment | name and date on **Amendment approved by**, and answers to the open questions, recorded in the plan |
-| Repair | the `coder`, not the agent that reviewed | the approved repair checkpoint | the checkpoint's tasks checked off with evidence, gates reported with real counts, then a stop |
+| Repair | the `coder`, not the agent that reviewed | the approved repairs, or the small repairs | the tasks checked off with evidence, gates reported with real counts, then a stop |
 | Re-review | the `reviewer`, in a new session, never the agent that made the repair | the same review file, the new commit | a new revision of the same file: each earlier finding shown as repaired, with evidence, or still `open`, and any new findings |
 | Close | a human | the last revision | the human says the cycle is done, or accepts the remainder in writing |
 
-Nobody approves their own work in this sequence: the `planner` never fills in an approval line, the `reviewer` never approves or blocks, and the `coder` does not start a repair checkpoint before a human has approved the amendment. Every finding ends in one of three states: repaired, deferred (with a reason) or rejected (with a reason). The reviewer's file records only `open` and `repaired` (with the evidence); a human decides deferred and rejected, and the decision is recorded in the pull request (see "Where each fact is recorded"). Every repair task names the finding it answers (**Source:** `<review file> F<id>`).
+Nobody approves their own work in this sequence: the `planner` never fills in an approval line, the `reviewer` never approves or blocks, and the `coder` does not start an amendment's repairs before a human has approved it. Every finding ends in one of three states: repaired, deferred (with a reason) or rejected (with a reason). The reviewer's file records only `open` and `repaired` (with the evidence); a human decides deferred and rejected, and the decision is recorded in the pull request (see "Where each fact is recorded"). Every repair task names the finding it answers (**Source:** `<review file> F<id>`).
 
 ## How a review is handled
 
@@ -25,9 +27,20 @@ Nobody approves their own work in this sequence: the `planner` never fills in an
 - **What it reads.** The change (a diff, a branch or a pull request), the approved `INT-<n>_PLAN.md` with its completion notes, the intent, the review policy (`REVIEW.md` if the repository has one, otherwise the reviewer's built-in defaults), the `Review process` section of `AGENTS.md`, and the "Rule exceptions" line of the agent that made the change.
 - **Where the output goes.** `docs/plans/INT-<n>_REVIEW.md`, next to the plan, the only file the `reviewer` writes. The chat reply is a pointer to it with the counts by severity. A re-review revises the same file in place: it raises the revision number, adds a row to the revision log with a timestamp, and moves each earlier finding from `open` to `repaired` with its evidence, or leaves it `open`. A finding is never deleted.
 - **Who consumes it.** The `planner`, which amends the plan; the owner, who decides what to repair, defer or reject; the `coordinator`, which checks it before a pull request is called ready.
-- **How findings become plan tasks.** Each Important finding to be repaired becomes one task in a repair checkpoint of the amendment, tracing back to the finding. Nits and deferred items are listed with a reason and are not turned into tasks unless the owner asks. The amendment adds to the plan: completed tasks keep their notes and the original acceptance lines stay as written.
+- **How findings become plan tasks.** Each Important finding to be repaired, and each Nit to be repaired that is not a small repair (in a team repository, every Nit to be repaired), becomes one task in the amendment, tracing back to the finding. Other Nits and deferred items are not turned into tasks; an amendment lists them with a reason. No amendment is written when no finding needs one. The amendment adds to the plan: completed tasks keep their notes and the original acceptance lines stay as written.
 - **What stops a pull request from being marked ready.** A pull request is not marked ready, and not merged, until a review of the final commit exists, each of its findings is repaired or has a decision (deferred or rejected) recorded in the pull request, and a human has said so. The `coordinator` states the result of this check (see "The ready check"); only a human moves a pull request out of draft or merges it. One exception needs no further review: since the reviewed commit, only a status changed from `in progress` to `implemented` and the "delivered by" line added with it, nothing else (see "The ready check").
-- **How cycles end.** The ideal end is a re-review with nothing open, or only Nits. The limit is three runs (the first review is run 1, each re-review the next) or until the human says enough. After the third run with an Important finding still open, the owner decides; the human may set another limit.
+- **How cycles end.** Each pull request has one review, of its final commit, at its end; a new revision follows only a repair. The ideal end is a re-review with nothing open, or only Nits. The limit is three runs per pull request (the first review is run 1, each re-review or closing revision the next) or until the human says enough. After the third run with an Important finding still open, the owner decides; the human may set another limit.
+
+## Nits and small repairs
+
+A Nit is only what the `reviewer` marked `Nit`; no agent changes a finding's severity. An Important finding always gets a human decision.
+
+- **Small repair.** In a solo repository (the `Review process` section of `AGENTS.md`), a small repair is a Nit repair that changes only text or a comment, never code, rules, agent permissions, hooks or tests. It needs no amendment and no signature.
+- **Where it is made.** Every pull request makes its own small repairs: the `coder` makes them there, also in files it had not otherwise changed or that the plan's file inventory does not list, and names those files in its report.
+- **Which route.** In a pull request that changes code, a Nit follows this section and an Important finding takes the amendment; the light path is only for a pull request that changes nothing but text.
+- **Every other Nit repair**, and every Nit repair in a team repository, takes the signed amendment. A Nit that is not repaired is deferred or rejected, with a reason.
+- **Record.** Each Nit's end (`repaired`, `deferred` or `rejected`) is recorded once, in the pull request.
+- **Closing revision.** With an amendment, the re-review covers the small repairs and is the closing revision. A separate closing revision is added only when there is no amendment: after small repairs the `reviewer` adds one short revision to the review file, which checks only the changes since the reviewed commit and names the new commit.
 
 ## How tests are handled
 
@@ -89,11 +102,11 @@ A shorter route for small text fixes, so they do not need a full amendment round
 - never code, rules, agent permissions, hooks or tests;
 - the diff is shown in the pull request and a human ticks it.
 
-What it skips: the planner amendment and the repair checkpoint. What it keeps: a review of the final commit by the `reviewer` (a revision of `docs/plans/INT-<n>_REVIEW.md`), the four lines of the ready check, with CI of every commit read and ticked, and the human's tick of the diff. One exception needs no further review: since the reviewed commit, only a status changed from `in progress` to `implemented` and the "delivered by" line added with it, nothing else (see "The ready check"). Who judges "text only": the human who ticks judges whether the change is only text and changes no behavior; the author's word does not count, and when the human doubts it, the full amendment round applies.
+What it skips: the planner amendment and the repairs. What it keeps: a review of the final commit by the `reviewer` (a revision of `docs/plans/INT-<n>_REVIEW.md`), the four lines of the ready check, with CI of every commit read and ticked, and the human's tick of the diff. One exception needs no further review: since the reviewed commit, only a status changed from `in progress` to `implemented` and the "delivered by" line added with it, nothing else (see "The ready check"). Who judges "text only": the human who ticks judges whether the change is only text and changes no behavior; the author's word does not count, and when the human doubts it, the full amendment round applies.
 
 ## What earlier cycles taught
 
-These lessons are now part of the steps: the review must be a file, not a chat message; the amendment lists how every finding ends, so none is dropped; the first repair task is the failing tests and the last is a replay with the gates; the owner's decisions and answers are written into the plan, not left in chat; a completed task's note is not edited, so a correction goes in the note of a later task; and the loop has a limit, so a round can be declared the last.
+These lessons are now part of the steps: the review must be a file, not a chat message; every finding's end is recorded (in the pull request, and in the amendment when there is one), so none is dropped; the first repair task is the failing tests and the last is a replay with the gates; the owner's decisions and answers are written into the plan, not left in chat; a completed task's note is not edited, so a correction goes in the note of a later task; and the loop has a limit, so a round can be declared the last.
 
 ## Compatibility
 

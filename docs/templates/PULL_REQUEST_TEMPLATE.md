@@ -29,7 +29,8 @@
 | Important | | | | |
 | Nit | | | | |
 
-<!-- One line for each finding that is deferred or rejected: its id and the reason. -->
+<!-- One line for each Important finding that is deferred or rejected: its id and the reason. -->
+<!-- One line for each Nit: its id and `repaired`, `deferred` (reason) or `rejected` (reason). -->
 
 ## Gates
 <!-- The project's gates (the commands under "Project commands" in AGENTS.md), run on the commit above. Real counts, not "passed". A gate that was not run is "not run" with the reason. -->
@@ -63,15 +64,16 @@ The coordinator writes the evidence below and leaves the slug on the last line f
 <!-- Noticed and not done: each with where it should go (a plan task, an intent, an issue). -->
 
 ## What remains for you
-<!-- Checkboxes for the human; a tick is a human act. One line per changed file: what to check and what the tick means. Then the CI line and the findings line. Levels of done: "Definition of done" in docs/process/REVIEW_CYCLE.md. -->
+<!-- Checkboxes for the human; a tick is a human act. One box accepts all tasks, then one plain line (no box) per changed file: what to check. Then the CI line and the findings line. Levels of done: "Definition of done" in docs/process/REVIEW_CYCLE.md. -->
 
 **Instructions:**
-1. Changed files (one line each): open the pull request's Files changed tab, read that file's diff, and look for what the line says to check. Tick the box only if you read it and accept it. If you do not accept it, leave it unticked and say why in a comment.
+1. Changed files: open the pull request's Files changed tab, read each listed file's diff, and look for what its line says to check. The one tick accepts all tasks of this pull request and all files listed. If you do not accept them, leave it unticked and say why in a comment.
 2. CI line: follow the **Instructions** under "CI on the pushed commit" (two acts: the line and the tick). There is no second copy here.
 3. Findings line: read the "Decisions for you" table below, then write "accept all" or name the exceptions.
 4. GitHub's Approve review: a separate act from every tick and row in this description, and nothing written here satisfies it. It is needed when the repository's rules require an approving review (see the `Review process` section of `AGENTS.md` and the branch rules). To give it, open the Files changed tab, click "Review changes", choose Approve and submit (GitHub's steps: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/reviewing-proposed-changes-in-a-pull-request). If the control is missing or disabled for you, do not write a name or tick a box here instead; ask the owner how approval is met in this repository.
 
-- [ ] `<path>`: <what to check; ticking means you read the diff and accept it>
+- [ ] I accept all tasks of this pull request
+- `<path>`: <what to check>
 - [ ] CI of commit <full hash> is green (read by the coordinator)
 - [ ] Findings: decisions below
 

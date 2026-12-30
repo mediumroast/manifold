@@ -6,6 +6,9 @@
   all names are in `docs/process/ARTIFACT_LIFECYCLE.md`. It is the only file the reviewer writes. A re-review updates this same file in place:
   raise the Revision number, add a row to the revision log, and change the State of each earlier
   finding with its evidence; new findings get the next ids. Never delete an earlier finding.
+  There is one review per pull request, of its final commit, at its end. A new revision follows only
+  a repair: of an Important finding, of a Nit by signed amendment, or of small repairs (the
+  closing revision, which checks only the changes since the reviewed commit).
   The reviewer does not approve or block a change and never fills in an approval line.
   Keep it short: link to files and lines instead of copying them.
 -->

@@ -8,7 +8,7 @@ What intents, plans, test plans and reviews are called, what state each can be i
 
 | Agent | Use it when | Do not use it when |
 |---|---|---|
-| `planner` | You have an accepted intent, an issue or a bug report that needs a sequenced plan; or a review needs to become a repair checkpoint | You want code written, or you expect it to approve its own plan |
+| `planner` | You have an accepted intent, an issue or a bug report that needs a sequenced plan; or a review needs an amendment with repairs | You want code written, or you expect it to approve its own plan |
 | `coder` | A plan has **Approved by** filled in by a person; it works one checkpoint at a time | The plan is unapproved, or the work is large or unclear (plan it first); it is the agent that wrote the change and you want a review |
 | `bug-coder` | A defect, a regression, a failing test or walkthrough notes: it finds the root cause, writes the failing test first, then fixes | The report is really a new feature |
 | `reviewer` | A change or checkpoint is finished and you want it judged against the plan, the intent and the review policy, in a session of its own | The same session wrote the change; you expect it to fix, approve or block anything: it writes one file, the review document |
@@ -29,7 +29,7 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/I
 **What the agents will not do.** Accept an intent. The `coordinator` can only draft one, with status `draft`.
 
 ### 2. Plan
-**What usually happens.** The `planner` asks what the intent leaves open, flags concerns it cannot resolve, and writes `docs/plans/INT-<n>_PLAN.md` (`PLAN_<slug>.md` when there is no intent) from `docs/templates/PHASE_PLAN_TEMPLATE.md`, with tasks grouped into checkpoints.
+**What usually happens.** The `planner` asks what the intent leaves open, flags concerns it cannot resolve, and writes `docs/plans/INT-<n>_PLAN.md` (`PLAN_<slug>.md` when there is no intent) from `docs/templates/PHASE_PLAN_TEMPLATE.md`, with tasks grouped into checkpoints. A checkpoint is one pull request: one deliverable of about 4 to 8 tasks. You accept it with one tick.
 **What you do.** Read it, answer the open questions, and send it back for changes if it is wrong.
 **What the agents will not do.** The `planner` never fills in **Approved by**, and it does not implement the plan.
 
@@ -40,26 +40,26 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/I
 
 ### 4. Build, by checkpoint
 **What usually happens.** The `coder` works through one checkpoint, runs each task's check, ticks the task off with a note (command and result) and reports the project's gates with real counts. It then stops. The `test-planner` and `test-coder` write the repository's own checks from the plan and the intent. The test plan is approved by a person (you write **Approved by**), you answer its questions before the `test-coder` starts, and a check that stays red is a defect for the `bug-coder`, not a test to edit.
-**What you do.** Read the checkpoint report, then tell the `coder` to continue. If a fix would change a test that pinned the old behavior, it stops and asks you; a yes, in your words, is recorded in the plan before the test is edited.
-**What the agents will not do.** Start the next checkpoint unasked, edit a test to make a run pass, work outside the plan's file inventory, or commit unless you ask.
+**What you do.** Read the checkpoint report, then tell the `coder` to continue. You do not tick tasks: you accept the checkpoint's pull request with one tick. If a fix would change a test that pinned the old behavior, it stops and asks you; a yes, in your words, is recorded in the plan before the test is edited.
+**What the agents will not do.** Start the next checkpoint unasked, edit a test to make a run pass, work outside the plan's file inventory (except a small Nit repair: see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`), or commit unless you ask.
 
 ### 5. Review
-**What usually happens.** The `reviewer` runs in its own session (the `coordinator` starts it, or you do), reads the change, the approved plan with its notes, the intent, the review policy and the writer's "Rule exceptions" line, and writes `docs/plans/INT-<n>_REVIEW.md` from `docs/templates/REVIEW_PLAN_TEMPLATE.md`: findings by pass and severity, with counts.
-**What you do.** Read the review document and decide what to repair, defer or reject.
+**What usually happens.** The `reviewer` runs in its own session (the `coordinator` starts it, or you do), reads the change, the approved plan with its notes, the intent, the review policy and the writer's "Rule exceptions" line, and writes `docs/plans/INT-<n>_REVIEW.md` from `docs/templates/REVIEW_PLAN_TEMPLATE.md`: findings by pass and severity, with counts. There is one review per pull request, of its final commit; a new revision follows only a repair.
+**What you do.** Read the review document and decide what to repair, defer or reject. In a solo repository a small Nit repair (text or a comment only) needs no signature: see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`.
 **What the agents will not do.** Review their own change, edit anything but that one file, or approve or block the change.
 
 ### 6. Amendment
-**What usually happens.** The `planner` reads the review file and adds a `## Review amendment (round <n>)` section to the plan: a repair checkpoint (each task names its finding), the findings not repaired with a reason, and open questions.
+**What usually happens.** Only when a finding needs a signed amendment (see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`), the `planner` reads the review file and adds a `## Review amendment (round <n>)` section to the plan: the repairs (each task names its finding; under `Repairs to CP<m>` while the pull request is open, a numbered repair checkpoint only after merge), the findings not repaired with a reason, and open questions.
 **What you do.** Read it and answer the open questions.
-**What the agents will not do.** Fill in **Amendment approved by**, or turn Nits into tasks unless you ask.
+**What the agents will not do.** Fill in **Amendment approved by**. Which findings become tasks is set under "How findings become plan tasks" in `docs/process/REVIEW_CYCLE.md`.
 
 ### 7. Approval of the amendment
-**What usually happens.** Everything waits; the `coordinator` says that it is waiting for you.
+**What usually happens.** When there is an amendment, everything waits; the `coordinator` says that it is waiting for you. Small repairs do not wait (see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`).
 **What you do.** Write your name and the date on **Amendment approved by**, and record your answers in the plan. The plan's **Approved by** does not cover the amendment.
 **What the agents will not do.** Start the repair before that line is filled in by a person.
 
 ### 8. Repair
-**What usually happens.** The `coder` runs the repair checkpoint only: failing tests first, the fixes, then the gates with counts, and a stop. It is not the agent that reviewed.
+**What usually happens.** The `coder` runs the approved repairs, and any small repairs not yet made: failing tests first, the fixes, then the gates with counts, and a stop. It is not the agent that reviewed.
 **What you do.** Read the report and tell it to continue or stop.
 **What the agents will not do.** Edit the review document (only the `reviewer` writes it), or start the next checkpoint unasked.
 
@@ -69,7 +69,7 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/I
 **What the agents will not do.** Delete or rewrite an earlier finding.
 
 ### 10. Close
-**What usually happens.** The cycle ends at a re-review with nothing open or only Nits. The limit is three runs (the first review is run 1), or until you say enough. In the final pull request the `coordinator` marks the finished plan, and the intent when the owner agrees it is covered, `implemented`; it counts when you merge.
+**What usually happens.** The cycle ends at a re-review with nothing open or only Nits. The limit is three runs per pull request (the first review is run 1), or until you say enough. With an amendment, the re-review covers the small repairs and is the closing revision. A separate closing revision is added only when there is no amendment: after small repairs the `reviewer` adds one short revision (see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`). In the final pull request the `coordinator` marks the finished plan, and the intent when the owner agrees it is covered, `implemented`; it counts when you merge.
 **What you do.** Say the cycle is done, or accept the remainder in writing. After the third run with an Important finding open, you decide.
 **What the agents will not do.** Call the cycle done or run a fourth round on their own.
 
