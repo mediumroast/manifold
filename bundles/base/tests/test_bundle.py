@@ -2929,36 +2929,39 @@ def test_int28_cycle_and_howto():
     for needle in ("## Nits and small repairs", "no signature", "solo", "closing revision", "per pull request"):
         assert needle in cycle, needle
     assert "one tick" in _howto()
-    assert "`batched` is not a deferral" in cycle
+    assert "`batched` is not a deferral" not in cycle
+    assert "had not otherwise changed" in cycle
     for text in _both_flavors("coordinator") + [_pr_template()]:
-        assert "counts as decided, not deferred" in text
+        assert "counts as decided, not deferred" not in text
 
 
 def test_int28_plan_template():
     t = _bundle_text("templates", "PHASE_PLAN_TEMPLATE.md")
-    for needle in ("about 4 to 8 tasks", "one pull request", "numbered sub-steps", "Fix the batched Nits",
-                   "### Repairs to CP<m>"):
+    for needle in ("about 4 to 8 tasks", "one pull request", "numbered sub-steps", "### Repairs to CP<m>"):
         assert needle in t, needle
+    assert "Fix the batched Nits" not in t
 
 
 def test_int28_pr_template():
     t = _pr_template()
     assert "- [ ] I accept all tasks of this pull request\n" in t
     assert not [ln for ln in t.splitlines() if ln.startswith("- [ ] `")]
-    assert "batched" in t
+    assert "batched" not in t
 
 
 def test_int28_planner():
     for out in _both_flavors("planner"):
-        for needle in ("about 4 to 8 tasks", "by deliverable", "numbered sub-steps", "Fix the batched Nits",
-                       "Repairs to CP<m>"):
+        for needle in ("about 4 to 8 tasks", "by deliverable", "numbered sub-steps", "Repairs to CP<m>"):
             assert needle in out, needle
+        assert "Fix the batched Nits" not in out
 
 
 def test_int28_coder():
     for out in _both_flavors("coder"):
-        for needle in ("small repair", "without an amendment", "solo", "batched", "Repairs to CP<m>"):
+        for needle in ("small repair", "without an amendment", "solo", "had not otherwise changed",
+                       "Repairs to CP<m>"):
             assert needle in out, needle
+        assert "batched" not in out
 
 
 def test_int28_reviewer():
@@ -2972,3 +2975,14 @@ def test_int28_coordinator():
     for out in _both_flavors("coordinator"):
         for needle in ("only when a finding needs a signed amendment", "per pull request", "closing revision"):
             assert needle in out, needle
+
+
+def test_int28_small_repairs_with_an_amendment():
+    for out in _both_flavors("coordinator"):
+        assert "whether or not there is an amendment" in out
+
+
+def test_int28_howto_nit_tasks():
+    t = _howto()
+    assert "turn Nits into tasks unless you ask" not in t
+    assert "How findings become plan tasks" in t

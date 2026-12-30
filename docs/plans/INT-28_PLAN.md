@@ -204,3 +204,101 @@ Note: built to the session scratchpad, dry run (9 UPDATE, no conflict), then `in
 - **Other gates:** server tests 1146 passed, 5 xfailed; `pytest tests/live`: 24 passed; `tools/vendor_web.py --check`: vendored files match.
 - **Rule exceptions:** Task 8's build and unzip output went to the session scratchpad, which is under `/private/tmp`, as the plan's `<scratchpad>` and the task direct.
 - **Follow-ups:** (1) a Nit batched by the last checkpoint's review has no later cleanup task; (2) "repair checkpoint" wording remains in HOWTO step 8 and coordinator step 4; (3) the light path and small repairs overlap and are not reconciled.
+
+**Traceability** (intent "We will know when" to file and section, under `bundles/base/`):
+
+| Scenario | File and section |
+|---|---|
+| S1 no signature for Nits | `process/REVIEW_CYCLE.md`, "Nits and small repairs"; `agents/coordinator.agent.md`, "The loop" |
+| S2 Important findings decided and signed | the same section; "Where each fact is recorded"; "Light path for text fixes" allows an Important text fix without an amendment, only in a text-only pull request |
+| S3 checkpoint size, repairs in place | `templates/PHASE_PLAN_TEMPLATE.md`, checkpoint and amendment comments; `agents/planner.agent.md`, "Checkpoints" |
+| S4 owner steps are one task | the same two places |
+| S5 one review | `process/REVIEW_CYCLE.md`, "How cycles end"; `agents/reviewer.agent.md`, "Where you fit" |
+| S6 one tick | `templates/PULL_REQUEST_TEMPLATE.md`, "What remains for you" |
+| S7 protections unchanged | unchanged: coder approval check, held-out rule, "Human fields and slugs" |
+
+## Review amendment (round 1)
+
+**Source:** `docs/plans/INT-28_REVIEW.md`, revision 1 (commit `f22e91d`)
+**Amendment approved by:** Michael Hay on Dec 29, 2026
+**Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is; the coder will not run these repairs while it holds a slug.
+
+**Owner's decision** (the owner, in chat, Dec 29, 2026): asked "Should I drop `batched` and have every pull request fix its own small nits?", the answer was "yes, drop batched".
+
+- There is no `batched` status and no `Fix the batched Nits` task.
+- In a solo repository every pull request makes its own small Nit repairs, even in files it had not otherwise changed.
+- A Nit ends repaired, deferred or rejected. Other Nit repairs, and all in a team repository, still take the signed amendment.
+- This replaces the owner's answer on the intent to "Where do batched nits go?", and the batching and cleanup wording in Tasks 1 to 5 above.
+- It answers `F1` (`batched` missing from the lists of ends) and `F2` (no cleanup task left after the last review).
+
+### Repairs to CP1
+
+Each task changes the tests first and shows them failing. Apart from the assertions Task 9 names, do not edit an existing test.
+
+### Task 9 — Remove `batched` and the cleanup task
+
+Note: owner's decision (in chat, Dec 29, 2026, "yes, drop batched"): removed `batched` and the cleanup task from the bundle, every pull request makes its own small repairs, added the route sentence (`F7`) and the intent's line. Tests changed as this task names (five `test_int28_*` tests now assert the old text is gone, plus `had not otherwise changed`); shown failing before (5 failed, 2 passed), passing after. `git grep -n batched -- bundles/base ':!bundles/base/tests'`: nothing; `pytest bundles/base/tests -q -k int28`: 9 passed. The `batched` wording in Task 1's note and the CP1 coder summary no longer applies. Recorded here (`F8`): the earlier follow-up wording fix for `batched` (made by the coordinating session, inside `093dc9d`), with its test line, rebuild and reinstall, and its rule exception (build output under `/private/tmp`, in the session scratchpad).
+
+**Source:** `INT-28_REVIEW.md F1`, `INT-28_REVIEW.md F2`
+**Files:** under `bundles/base/`: `process/REVIEW_CYCLE.md`, `agents/planner.agent.md`, `agents/coder.agent.md`, `agents/coordinator.agent.md`, `templates/PHASE_PLAN_TEMPLATE.md`, `templates/PULL_REQUEST_TEMPLATE.md`, `tests/test_bundle.py`; and `intent/INT-28-lighter-process.md`
+**Action:** MODIFY
+**Change:**
+
+- Remove every mention of `batched` and of the `Fix the batched Nits` task from the bundle files above, including coder item 9 and the planner's "Cleanup" bullet. The guide has none.
+- In "Where it is made" and coder item 8: every pull request makes its own small repairs, also in files it had not otherwise changed or that the file inventory does not list; the coder names those files in its report.
+- In the intent, add under the answer to "Where do batched nits go?", leaving its text as it is: "Changed Dec 29, 2026 (the owner, in chat): no batching and no cleanup task; every pull request makes its own small Nit repairs, also in files it had not otherwise changed."
+- Tests: the owner changed the design, so these assertions, written in this same change, are changed to assert the text is gone. In `test_int28_cycle_and_howto`: `` `batched` is not a deferral `` and `counts as decided, not deferred`. In `test_int28_plan_template` and `test_int28_planner`: `Fix the batched Nits`. In `test_int28_pr_template` and `test_int28_coder`: `batched`. Add `had not otherwise changed` for the cycle and the coder.
+- Proposed with `F7` below: add the route sentence to "Nits and small repairs".
+- In the completion note, record the test changes and the owner's decision. Also record that the `batched` wording in Task 1's note and the coder summary no longer applies, and the follow-up wording fix with its test line, reinstall and rule exception (`F8`). Leave those notes as they are.
+
+**Acceptance:** `git grep -n batched -- bundles/base ':!bundles/base/tests'` prints nothing, and `.venv/bin/python -m pytest bundles/base/tests -q -k int28` passes.
+**Todo:** [x]
+
+---
+
+### Task 10 — Start the small repairs whether or not there is an amendment
+
+Note: coordinator's loop paragraph moved above the list (`F5`) and starts small repairs with or without an amendment, records their ends with the owner's go-ahead; step 4 reworded; coder item 8 reports `repaired`. `test_int28_small_repairs_with_an_amendment` failed before, passes after (`pytest bundles/base/tests -q -k int28`: 9 passed).
+
+**Source:** `INT-28_REVIEW.md F3`
+**Files:** `bundles/base/agents/coordinator.agent.md`, `bundles/base/agents/coder.agent.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:**
+
+- Coordinator, "The loop": in a solo repository start the `coder` on the small repairs after a review with such Nits, whether or not there is an amendment. With an amendment, the re-review covers them; without one, the closing revision does. Keep `only when a finding needs a signed amendment` for steps 2 and 3.
+- Step 4: replace "on the repair checkpoint only" with "on the approved repairs, and any small repairs not yet made".
+- Proposed with `F5` below: move the paragraph about steps 2 and 3 above the numbered list.
+- Coder item 8: report each such Nit as `repaired`.
+- Coordinator: record those ends in the pull request, with the owner's go-ahead (the owner does it where there is no coordinator).
+
+**Acceptance:** `test_int28_small_repairs_with_an_amendment` passes, asserting `whether or not there is an amendment` in both flavors of the coordinator.
+**Todo:** [x]
+
+---
+
+### Task 11 — Correct what the guide says about Nit tasks
+
+Note: replaced the step 6 wording. `test_int28_howto_nit_tasks` failed before, passes after. Small repairs from the Nit table (`F6`): HOWTO agent table and step 8, README lines 30, 31 and 151, the cycle's closing lessons, the plan template's amendment comments; `F9`: table added under the Completion checklist. Verification: `build.py --check`: lint ok; `pytest bundles/base/tests -q`: 2277 passed, 1 skipped; reinstalled with `install.py --apply` (no `--force`), `--status`: no `MODIFIED` or `MISSING`; `cmp` of `REVIEW_CYCLE.md` prints nothing.
+
+**Source:** `INT-28_REVIEW.md F4`
+**Files:** `bundles/base/HOWTO.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** In step 6, "What the agents will not do", replace ", or turn Nits into tasks unless you ask." with ". Which findings become tasks is set under "How findings become plan tasks" in `docs/process/REVIEW_CYCLE.md`."
+**Acceptance:** `test_int28_howto_nit_tasks` passes, asserting that `turn Nits into tasks unless you ask` is gone and `How findings become plan tasks` is in the guide.
+**Todo:** [x]
+
+**Verification:** `python3 bundles/base/tools/build.py --check` prints `lint ok`, and `.venv/bin/python -m pytest bundles/base/tests -q` passes with 0 failures. Then reinstall as in Task 8 (never hand-edit installed files): `install.py --status` reports no `MODIFIED` or `MISSING` file.
+
+**Findings not repaired:** none proposed. No Nit is deferred or rejected.
+
+**Nits (proposals; you accept them by signing).** None gets its own task.
+
+| Finding                                                | Proposed end | How, and why                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `F5`: new coordinator sentence renders inside step 1   | repaired     | Fold into Task 10: move it above the numbered list. Same lines.                                                                                                                                                                                                                  |
+| `F6`: old "repair checkpoint" and always-amend wording | repaired     | Small repair in this pull request: the HOWTO agent table and step 8, `README.md` lines 30, 31 and 151, the closing lessons of the cycle, the template's amendment comments. Text only. The one-line sequence stays, as existing tests pin its step names.                        |
+| `F7`: light path and small repairs overlap             | repaired     | Fold into Task 9, one sentence: in a pull request that changes code, a Nit follows "Nits and small repairs" and an Important finding takes the amendment; the light path is only for a pull request that changes nothing but text. It states a rule, so it needs your signature. |
+| `F8`: plan notes keep the old `batched` wording        | repaired     | Fold into Task 9: its completion note records that the wording no longer applies, and the unrecorded follow-up fix.                                                                                                                                                              |
+| `F9`: no traceability table                            | repaired     | Small repair: add the review's S1 to S7 table under the Completion checklist. The review standard asks for it.                                                                                                                                                                   |
+
+**Open questions:** None.

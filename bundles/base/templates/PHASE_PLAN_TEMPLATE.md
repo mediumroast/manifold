@@ -116,8 +116,6 @@
   `**Todo:** [-] dropped: <why> (<who>, <date>)`, only after the owner's yes.
 -->
 
-<!-- The last task of the last checkpoint is `Fix the batched Nits`, closed with "none" when there are none. -->
-
 **Verification:** <!-- A demonstrable result that ends this checkpoint: a command and the output that shows it. -->
 
 <!-- Copy the checkpoint heading and the Verification line for each additional checkpoint. -->
@@ -153,7 +151,7 @@
 ## Review amendment (round <n>)
 **Source:** <!-- the review file, `docs/plans/INT-<n>_REVIEW.md` (the older form `REVIEW_PLAN_<N>.md` stays valid), revision <r> -->
 **Amendment approved by:** <Insert Name of approver on Date of approval, ex. M. Kusanagi on Jan-01-2027> <!-- human only: the planner never fills in this line -->
-**Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is; the coder will not run the repair checkpoint while it holds a slug.
+**Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is; the coder will not run the repairs while it holds a slug.
 
 ### Repairs to CP<m>
 <!-- A numbered `### CP<n>` heading instead only when the pull request of CP<m> is merged. -->
@@ -166,7 +164,7 @@
 **Acceptance:**
 **Todo:** [ ]
 
-**Verification:** <!-- A demonstrable result that ends the repair checkpoint. -->
+**Verification:** <!-- A demonstrable result that ends these repairs. -->
 
 **Findings not repaired:**
 

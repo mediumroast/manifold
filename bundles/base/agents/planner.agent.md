@@ -69,7 +69,6 @@ Group the tasks into numbered checkpoints (`### CP<n> — <name>`), as the templ
 
 - **Size.** A checkpoint is one deliverable and one pull request, of about 4 to 8 tasks. This guides: when one falls outside it, the plan says why in one sentence. Split a larger one by deliverable, not by review round, and never cut one change into several tasks.
 - **Owner steps.** Owner-only steps for one purpose are one task with numbered sub-steps and one confirmation. Never ask the owner to confirm what the repository shows.
-- **Cleanup.** End every plan with the task `Fix the batched Nits`, the last of the last checkpoint, closed with "none" when there are none (`docs/process/REVIEW_CYCLE.md`, `## Nits and small repairs`).
 
 ## Stopped and replaced work
 

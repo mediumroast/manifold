@@ -36,9 +36,10 @@ Nobody approves their own work in this sequence: the `planner` never fills in an
 A Nit is only what the `reviewer` marked `Nit`; no agent changes a finding's severity. An Important finding always gets a human decision.
 
 - **Small repair.** In a solo repository (the `Review process` section of `AGENTS.md`), a small repair is a Nit repair that changes only text or a comment, never code, rules, agent permissions, hooks or tests. It needs no amendment and no signature.
-- **Where it is made.** The `coder` makes it in the same pull request when that pull request already changes the file. Otherwise it is batched into the plan's cleanup task, `Fix the batched Nits`.
+- **Where it is made.** Every pull request makes its own small repairs: the `coder` makes them there, also in files it had not otherwise changed or that the plan's file inventory does not list, and names those files in its report.
+- **Which route.** In a pull request that changes code, a Nit follows this section and an Important finding takes the amendment; the light path is only for a pull request that changes nothing but text.
 - **Every other Nit repair**, and every Nit repair in a team repository, takes the signed amendment. A Nit that is not repaired is deferred or rejected, with a reason.
-- **Record.** Each Nit's end (`repaired`, `batched`, `deferred` or `rejected`) is recorded once, in the pull request. `batched` is not a deferral: the Nit is still to be repaired, by the cleanup task, and until then stays `open` in the review file. This rule is its decision, so line 2 of the ready check counts it as decided and no one signs for it; the owner may defer or reject it instead.
+- **Record.** Each Nit's end (`repaired`, `deferred` or `rejected`) is recorded once, in the pull request.
 - **Closing revision.** After small repairs the `reviewer` adds one short closing revision to the review file: it checks only the changes since the reviewed commit and names the new commit.
 
 ## How tests are handled
@@ -105,7 +106,7 @@ What it skips: the planner amendment and the repair checkpoint. What it keeps: a
 
 ## What earlier cycles taught
 
-These lessons are now part of the steps: the review must be a file, not a chat message; the amendment lists how every finding ends, so none is dropped; the first repair task is the failing tests and the last is a replay with the gates; the owner's decisions and answers are written into the plan, not left in chat; a completed task's note is not edited, so a correction goes in the note of a later task; and the loop has a limit, so a round can be declared the last.
+These lessons are now part of the steps: the review must be a file, not a chat message; every finding's end is recorded (in the pull request, and in the amendment when there is one), so none is dropped; the first repair task is the failing tests and the last is a replay with the gates; the owner's decisions and answers are written into the plan, not left in chat; a completed task's note is not edited, so a correction goes in the note of a later task; and the loop has a limit, so a round can be declared the last.
 
 ## Compatibility
 
