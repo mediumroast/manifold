@@ -3,6 +3,8 @@
 """Tests for scripts/phase_status.py: the read-only phase status."""
 import ast
 import importlib.util
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -542,6 +544,39 @@ def test_list_runs_as_a_program_is_stable_and_writes_nothing(tmp_path):
     assert [r.returncode for r in runs] == [0, 0]
     assert runs[0].stdout == runs[1].stdout and "Intents" in runs[0].stdout
     assert snapshot(tmp_path) == before
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
+def test_two_branches_with_their_own_plan_and_review_merge_without_conflict(tmp_path, capsys):
+    # a hook that runs the tests sets GIT_DIR and friends, which would point git at the real repository
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+
+    def git(*args):
+        done = subprocess.run(["git", *args], cwd=tmp_path, env=env, capture_output=True, text=True)
+        assert done.returncode == 0, "git %s: %s%s" % (" ".join(args), done.stdout, done.stderr)
+
+    def commit(message):
+        git("add", "docs")
+        git("commit", "-q", "-m", message)
+
+    git("init", "-q")
+    git("config", "user.name", "Pat Example")
+    git("config", "user.email", "pat@example.invalid")
+    git("config", "commit.gpgsign", "false")
+    write(tmp_path, "docs/plans/README.md", "# Plans\n")
+    commit("start")
+    git("branch", "-M", "base")
+    for number in (1, 2):
+        git("checkout", "-q", "-b", "work-%d" % number, "base")
+        write(tmp_path, "docs/plans/INT-%d_PLAN.md" % number, plan_text("in progress"))
+        write(tmp_path, "docs/plans/INT-%d_REVIEW.md" % number, "# review %d\n" % number)
+        commit("work %d" % number)
+    git("checkout", "-q", "base")
+    for number in (1, 2):
+        git("merge", "-q", "--no-ff", "--no-edit", "work-%d" % number)
+
+    plans = listed(tmp_path, capsys).split("\nPlans\n", 1)[1].split("\n\n")[0]
+    assert [line.split()[0] for line in plans.split("\n")] == ["INT-1", "INT-2"]
 
 
 def _calls(tree):
