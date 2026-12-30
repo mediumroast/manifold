@@ -75,15 +75,21 @@
 > continue. If a task is blocked, mark it `[~]` with a note and surface it
 > immediately; do not skip ahead. A task marked `[-]` is dropped: do not start
 > it. When all tasks are complete, fill in the completion summary under the
-> Completion checklist.
+> Completion checklist. The owner does not tick tasks; the notes are the
+> coder's evidence.
 
 <!--
   Group the tasks into numbered checkpoints, in dependency order, every task in
   exactly one. Each checkpoint ends in a demonstrable result (its Verification).
   Older plans stay valid: a plan without checkpoints is one checkpoint.
+  A checkpoint is a coherent deliverable of about 4 to 8 tasks and is
+  one pull request. This guides: the plan says in one sentence why a checkpoint
+  falls outside it.
 -->
 
 ### CP1 — <name>
+
+<!-- Owner-only steps for one purpose are one task with numbered sub-steps and one confirmation. -->
 
 ### Task 1 — <imperative short title>
 **Files:**
@@ -109,6 +115,8 @@
   A dropped task keeps its text and is marked
   `**Todo:** [-] dropped: <why> (<who>, <date>)`, only after the owner's yes.
 -->
+
+<!-- The last task of the last checkpoint is `Fix the batched Nits`, closed with "none" when there are none. -->
 
 **Verification:** <!-- A demonstrable result that ends this checkpoint: a command and the output that shows it. -->
 
@@ -136,8 +144,9 @@
 <!--
   Review amendment (planner, from a review document). Delete this whole section
   in a plan that has none. Add one section per review round, below the checklist.
-  The planner adds the repair checkpoint; a human fills in the approval line;
-  the coder runs the checkpoint only after that. Do not change completed tasks
+  Add it only when a finding needs a signed amendment. The planner adds the
+  repairs; a human fills in the approval line; the coder runs them only after
+  that. Do not change completed tasks
   or the original acceptance lines.
 -->
 
@@ -146,7 +155,8 @@
 **Amendment approved by:** <Insert Name of approver on Date of approval, ex. M. Kusanagi on Jan-01-2027> <!-- human only: the planner never fills in this line -->
 **Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is; the coder will not run the repair checkpoint while it holds a slug.
 
-### CP<n> — Repairs from review round <n>
+### Repairs to CP<m>
+<!-- A numbered `### CP<n>` heading instead only when the pull request of CP<m> is merged. -->
 
 ### Task <n> — <imperative short title>
 **Source:** `<review file> F<id>`

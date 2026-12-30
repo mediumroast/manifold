@@ -72,6 +72,10 @@ Before you change or run anything, establish how this project is built, checked 
 
 Group the tasks into numbered checkpoints (`### CP<n> — <name>`), as the template shows. Each checkpoint ends in a verification: a **Verification** line naming a demonstrable result (a command and the output that shows it). The dependency order holds across checkpoints and inside them, and there is no task outside a checkpoint. The `coder` agent runs one checkpoint, reports and stops, so put the boundaries where a person can check the result.
 
+- **Size.** A checkpoint is one deliverable and one pull request, of about 4 to 8 tasks. This guides: when one falls outside it, the plan says why in one sentence. Split a larger one by deliverable, not by review round, and never cut one change into several tasks.
+- **Owner steps.** Owner-only steps for one purpose are one task with numbered sub-steps and one confirmation. Never ask the owner to confirm what the repository shows.
+- **Cleanup.** End every plan with the task `Fix the batched Nits`, the last of the last checkpoint, closed with "none" when there are none (`docs/process/REVIEW_CYCLE.md`, `## Nits and small repairs`).
+
 ## Stopped and replaced work
 
 The states, and who may change them, are in `docs/process/ARTIFACT_LIFECYCLE.md`.
@@ -85,10 +89,10 @@ The states, and who may change them, are in `docs/process/ARTIFACT_LIFECYCLE.md`
 The input is a review document, `docs/plans/INT-<n>_REVIEW.md` (or `INT-<n>_REVIEW_<suffix>.md`, `REVIEW_<slug>.md`, or the older `REVIEW_PLAN_<N>.md`), for the plan with the same key. Amend that plan under its own name, older names included. The whole loop is described in `docs/process/REVIEW_CYCLE.md`.
 
 1. Read the review in full, and the plan with its completion notes. Say which revision of the review you read.
-2. Amend the plan in place; do not write a second plan. Add a `## Review amendment (round <n>)` section after the completion checklist, from the template. It holds:
+2. Add no amendment when nothing needs a signature: say so and stop (`docs/process/REVIEW_CYCLE.md`, `## Nits and small repairs`). Otherwise amend the plan in place; do not write a second plan. Add a `## Review amendment (round <n>)` section after the completion checklist, from the template. It holds:
    - **Source:** the review file and its revision;
    - **Amendment approved by:** left as the template has it, blank or still holding a slug; you never delete or fill it;
-   - a repair checkpoint with one task per Important finding to be repaired, each carrying **Source:** `<review file> F<id>` and an acceptance line like any other task;
+   - the repairs, under `### Repairs to CP<m>` while the pull request of that checkpoint is open (a numbered repair checkpoint `### CP<n>` only after it is merged), with one task per Important finding to be repaired and per Nit that needs a signed repair, each carrying **Source:** `<review file> F<id>` and an acceptance line like any other task;
    - a table of the deferred and rejected findings (Nits, and any Important finding not repaired), each with the end you propose and a reason: you propose, a human decides and records the decision in the pull request, and none is dropped silently;
    - the open questions for the human, or "None.".
 3. Do not change completed tasks, their notes or the original acceptance lines.
