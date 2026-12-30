@@ -459,6 +459,9 @@ def list_report(root: Path):
             for plan_rel, plan_state, count in plans_of.get(number, []):
                 if plan_state in ("draft", "accepted", "in progress"):
                     problems.append((rel, "implemented, but its plan %s is %s" % (plan_rel, plan_state)))
+                elif plan_state == "implemented" and count:
+                    problems.append((rel, "implemented, but its plan %s has %d task(s) still [ ] or [~]"
+                                     % (plan_rel, count)))
                 elif plan_state == NOT_RECORDED and count:  # an older plan: no state line, work visibly left
                     problems.append((rel, "implemented, but its plan %s has no state line and %d task(s) still [ ] or [~]"
                                      % (plan_rel, count)))

@@ -31,7 +31,7 @@ Older files keep their names and stay valid. Nothing is renamed.
 
 ## Fields
 
-An intent carries these as frontmatter keys. A plan carries them as lines under **Approved by**. Quote a frontmatter value that contains a colon.
+An intent carries these as frontmatter keys. A plan carries them as lines under **Approved by**. Quote a frontmatter value that contains a colon. Always put the `delivered_by` value in double quotes.
 
 | Field | Intent (frontmatter key) | Plan (line under **Approved by**) | Needed when |
 |---|---|---|---|
@@ -64,7 +64,7 @@ Nothing is deleted and earlier text is not rewritten: add the fields and marks, 
 
 1. Check that every task is `[x]` or `[-]`. With an open task (`[ ]` or `[~]`), do not mark the plan; say which tasks are open.
 2. Set the plan's status to `implemented` and add **Delivered by** (the pull request or release).
-3. Set the intent to `implemented`, with `delivered_by:`, only when every other plan of the intent is `implemented`, `abandoned` or `superseded`.
+3. Set the intent to `implemented`, with `delivered_by:`, only when every other plan of the intent is `implemented`, `abandoned` or `superseded`. Before you mark the intent, compare what its plans cover (in scope, out of scope, partial scope, and tasks marked `[-]`, dropped or deferred) with the intent, tell the owner what is left uncovered or that you found nothing, and ask. Mark it only after the owner's yes.
 4. The owner's merge confirms it.
 
 When the header of a plan or intent already has a "Delivered by" line, even an empty or placeholder one, change only its status and report the existing line.

@@ -64,12 +64,11 @@ The states are in `docs/process/ARTIFACT_LIFECYCLE.md`. Close only when the cycl
 
 1. Read the pull request with `gh pr view <number> --json number,url`.
 2. Set the plan's status from `in progress` to `implemented` and add **Delivered by** with that pull request.
-3. Set the intent's status from `in progress` to `implemented`, with `delivered_by:`, only when none of its plans is still open: every other plan of the intent is `implemented`, `abandoned` or `superseded`. A plan of the intent is one named for it or naming it on its **Source intent** line; one with no **Status** line counts as open. Otherwise leave the intent and say which plan is open and its state.
-
-When the header of a plan or intent already has a "Delivered by" line, even an empty or placeholder one, change only its status and report the existing line.
-
+3. Set the intent's status from `in progress` to `implemented`, with `delivered_by: "<value>"`, only when none of its plans is still open: every other plan of the intent is `implemented`, `abandoned` or `superseded`. A plan of the intent is one named for it or naming it on its **Source intent** line; one with no **Status** line counts as open. Otherwise leave the intent and say which plan is open and its state. Before you mark the intent, compare what its plans cover (in scope, out of scope, partial scope, and tasks marked `[-]`, dropped or deferred) with the intent, tell the owner what is left uncovered or that you found nothing, and ask. Mark it only after the owner's yes.
 4. Run `python3 .manifold/phase_status.py --list` and report its Problems.
 5. Commit and push only with the owner's go-ahead. The owner's merge confirms the state: until then, do not report the work as delivered.
+
+When the header of a plan or intent already has a "Delivered by" line, even an empty or placeholder one, change only its status and report the existing line.
 
 Make each change with one `Edit` of whole lines that changes nothing else; that is all the guard allows you. If the guard refuses it, or the status is not `in progress`, do not get the change in another way: show the lines you propose and ask the owner. You never set `abandoned`, `superseded` or `[-]` here: those are the owner's decision.
 
