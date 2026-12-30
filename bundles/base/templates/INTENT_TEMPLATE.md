@@ -22,6 +22,7 @@ accepted_by: "<Insert Name of acceptor on Date of acceptance, ex. M. Kusanagi on
     status_by (abandoned, superseded), delivered_by (implemented),
     replaces / replaced_by (superseded, on both files),
     built and left_to_clean_up (abandoned; "none" if nothing).
+  Always put the `delivered_by` value in double quotes.
   Claim the number before you write the intent: see "Claiming an intent number".
   Names, states and who changes them: `docs/process/ARTIFACT_LIFECYCLE.md`.
   "affects" lists the repositories or components that will need to change.

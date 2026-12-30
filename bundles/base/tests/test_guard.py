@@ -1424,6 +1424,50 @@ def test_int30_a_delivered_by_line_below_the_header_does_not_count(tmp_path):
     assert (p.returncode, p.stderr) == (0, "")
 
 
+@pytest.mark.parametrize("rel, value", [
+    (INTENT_REL, '"#1'),
+    (INTENT_REL, "["),
+    (INTENT_REL, "|"),
+    (INTENT_REL, "#45"),
+    (INTENT_REL, "pull request #45"),
+    (INTENT_REL, "see: x"),
+    (INTENT_REL, "45"),
+    (INTENT_REL, "true"),
+    (INTENT_REL, "null"),
+    (INTENT_REL, '""'),
+    (INTENT_REL, '"<pull request>"'),
+    (INTENT_REL, '"a" b'),
+    (INTENT_REL, "pull\trequest 45"),
+    (PLAN_REL, "<pull request>"),
+    (PLAN_REL, "<Insert pull request>"),
+    (PLAN_REL, '""'),
+])
+def test_int30_a_delivered_by_value_that_would_not_read_back_is_refused(tmp_path, rel, value):
+    if rel == INTENT_REL:
+        old, new = INTENT_OLD, "status: implemented\ndelivered_by: %s\naccepted_by: <slug>\n" % value
+    else:
+        old, new = PLAN_OLD, _done(PLAN_OLD) + "**Delivered by:** %s\n" % value
+    p = _edit(tmp_path, rel, old, new)
+    assert p.returncode == 2 and "coordinator" in p.stderr, value
+    assert log_lines(tmp_path)[-1]["rule"] == "write-allowlist"
+
+
+@pytest.mark.parametrize("value, read_back", [
+    ("pull request 45", "pull request 45"),
+    ("v0.3.1", "v0.3.1"),
+    ('"#35 to #40"', "#35 to #40"),
+    ("'#45'", "#45"),
+    ('"https://example.com/pull/45"', "https://example.com/pull/45"),
+])
+def test_int30_an_allowed_delivered_by_value_reads_back_from_the_frontmatter(tmp_path, value, read_back):
+    yaml = pytest.importorskip("yaml")
+    new = "status: implemented\ndelivered_by: %s\naccepted_by: <slug>\n" % value
+    p = _edit(tmp_path, INTENT_REL, INTENT_OLD, new)
+    assert (p.returncode, p.stderr) == (0, "")
+    front = yaml.safe_load(INTENT_DOC.replace(INTENT_OLD, new).split("---\n")[1])
+    assert (front["delivered_by"], front["accepted_by"]) == (read_back, "<slug>")
+
+
 @pytest.mark.parametrize("value", [True, "true", 1])
 def test_int30_the_delivery_edit_is_refused_with_replace_all(tmp_path, value):
     assert _edit(tmp_path, PLAN_REL, PLAN_OLD, _done(PLAN_OLD), replace_all=value).returncode == 2

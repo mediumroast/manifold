@@ -119,3 +119,7 @@ The same App lets people sign in from the command line (device flow) and, later,
 - One App or two, after the spike? (the product owner) Answer: I presume we are talking one app create by mediumroast and then one app by the company using manifold or both. I'd opt for both because if the user allows the mediumroast app then they will make their lives easier. However for clear control then they can create and install their own following a guide and our example app.
 - Does the repository-permission check work on repositories where the App is not installed, and what does it return? (answered by the spike)
 - Should the installer provision a service credential into component repositories' Actions secrets (Secrets write)? The default is no. (the product owner) Answer: likely, no but put details in the planning doc and then we can decide then.
+
+## Deferred from Phase 4
+
+Deferred on Dec 29, 2026 (the owner, in chat), to be resumed under this intent, not part of 0.4.0: `docs/plans/PHASE_4_PLAN.md` Task 32, Task 33 sub-step 3, Tasks 36, 37 and 77. INT-32 covers secret rules (Task 36). Task 33 sub-steps 1 and 2 are done on the owner's report, not checked.

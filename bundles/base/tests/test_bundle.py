@@ -2127,6 +2127,27 @@ def test_int30_lifecycle_keeps_an_existing_delivered_by_line():
         assert needle in section, needle
 
 
+def test_int30_delivery_value_is_always_quoted():
+    needle = "Always put the `delivered_by` value in double quotes."
+    assert needle in _lifecycle_section("## Fields")
+    assert needle in _doc("templates/INTENT_TEMPLATE.md")
+    for out in (_coordinator("claude"), _coordinator("copilot")):
+        assert 'with `delivered_by: "<value>"`' in out
+
+
+def test_int30_intent_coverage_is_checked_and_the_owner_asked():
+    needles = ("Before you mark the intent, compare what its plans cover",
+               "in scope, out of scope, partial scope, and tasks marked `[-]`, dropped or deferred",
+               "tell the owner what is left uncovered or that you found nothing, and ask.",
+               "Mark it only after the owner's yes.")
+    steps = [_lifecycle_section("### Implemented")]
+    steps += [_coordinator(fmt).split("\n## Closing work\n")[1].split("\n## ")[0] for fmt in ("claude", "copilot")]
+    for text in steps:
+        (step,) = [x for x in text.splitlines() if x.startswith("3. ")]
+        for needle in needles:
+            assert needle in step, needle
+
+
 def test_int30_review_exception_is_narrow_wherever_it_is_stated():
     cycle = _doc("process/REVIEW_CYCLE.md")
     (bullet,) = [x for x in cycle.splitlines() if x.startswith("- **What stops a pull request")]

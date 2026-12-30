@@ -86,8 +86,7 @@ Residual gaps (stated, not fixed), one per line:
 - worktrees: a checkout counts as part of the project's repository only when its `.git` proves it (a `.git` directory, or a `.git` file whose git directory sits in the common directory's `worktrees/` folder, holds `commondir` and points back at that `.git` file); a checkout of another repository, a forged or unreadable `.git`, or a path in no checkout is judged as a path outside the project and matches no allowlist; whoever can write inside the repository's own `.git` directory can forge that proof; `.manifold/guard-allow.json` and `.manifold/guard-log.jsonl` are always the project directory's own, never another checkout's, so every checkout that can be a project directory needs its own installed guard;
 - tools the guard does not look at;
 - the coordinator's delivery edit is judged on the lines only: the guard does not check that the work was
-  delivered, that the plan has no open task, or what the "delivered by" value says (for example an unclosed
-  quote in it can break a YAML reading of an intent's frontmatter);
+  delivered, that the plan has no open task, or that what the "delivered by" value says is true;
 - clients and sessions the hook does not cover: the main session under per-agent hooks, plugin agents, and
   Copilot, where enforcement is unverified;
 - Copilot agent identity is unverified, so the reviewer and coordinator allowlists may not apply there, while
@@ -1011,6 +1010,27 @@ def classify_write(agent_type, path, exists, allow=None, checkout_path=None):
 
 # ------------------------------------------------------- the delivery edit
 
+# The intent's delivery value goes into YAML frontmatter: double quoted with no backslash, single quoted, or a plain
+# word-like scalar that YAML cannot read as anything but the same string.
+QUOTED_VALUE_RE = re.compile(r"""^(?:"[^"\\]*"|'[^']*')$""")
+PLAIN_VALUE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9 ._,/()#+-]*$")
+YAML_WORDS = ("true", "false", "yes", "no", "on", "off", "null")
+
+
+def reads_back(value, is_intent):
+    """True when the "delivered by" value `value` (spaces stripped) would be read back as the value written."""
+    if is_intent:
+        plain = bool(PLAIN_VALUE_RE.fullmatch(value)) and " #" not in value and value.lower() not in YAML_WORDS
+        if not value.isprintable() or not (QUOTED_VALUE_RE.fullmatch(value) or plain):
+            return False
+    if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'":
+        value = value[1:-1]
+    value = value.strip()
+    # the values phase_status.field_value reads as empty
+    placeholder = value.startswith("<") and value.endswith(">") and "://" not in value
+    return bool(value) and not placeholder and not re.search(r"<Insert [^<>]*>", value)
+
+
 def header_end(lines, is_intent):
     """How many of `lines` hold the state fields: an intent's frontmatter, or a plan's lines before the first '## '."""
     if not is_intent:
@@ -1024,7 +1044,10 @@ def delivery_edit(args, full, listed):
     """True when the Claude Edit call `args` on the file `full` (judged as the repository path `listed`) only marks an
     intent or a plan delivered: `old_string` is whole lines found exactly once, the header's one `in progress` status
     line becomes `implemented`, at most one "delivered by" line is added to the header, and nothing else changes. No
-    line is added when the header already has one, even an empty or placeholder one."""
+    line is added when the header already has one, even an empty or placeholder one. The added value must read back
+    (see reads_back): in an intent it is double quoted with no backslash, single quoted, or a plain scalar that starts
+    with a letter, holds only letters, digits, spaces and `._,/()#+-`, has no ` #` and is not a YAML word such as
+    `true` or `null`; in an intent and in a plan it is never empty, a `<placeholder>` or an unreplaced slug."""
     if not isinstance(args, dict) or args.get("replace_all") not in (None, False):
         return False
     is_intent = bool(INTENT_RE.match(listed))
@@ -1062,6 +1085,7 @@ def delivery_edit(args, full, listed):
         line = after[k]
         # one line by every reader's rule (a lone CR or U+2028 would start a second), and no comment that hides others
         if (line.startswith(delivered) and line[len(delivered):].strip() and line.splitlines() == [line]
+                and reads_back(line[len(delivered):].strip(" "), is_intent)
                 and "<!--" not in line and "-->" not in line and after[:k] + after[k + 1:] == expected
                 # in frontmatter, only before a key, a comment or the end: elsewhere it takes over a value's next lines
                 and (not is_intent or FRONT_NEXT_RE.match(after[k + 1]))):

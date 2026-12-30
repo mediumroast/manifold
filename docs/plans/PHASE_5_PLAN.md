@@ -797,7 +797,8 @@ The rules under "Existing tests" above apply: an existing test that fails stops 
 - Under the round 10 "Abandoned" table add: "Correction (Dec 29, 2026, the owner, in chat): Tasks 32, 33 sub-step 3, 36, 37 and 77 are deferred to INT-7, not dropped. The text above stays as history."
 - Leave Task 22 (conformance run in CI) and Task 55 (slug code span) dropped: they are not GitHub App work.
   **Acceptance:** `grep -c 'Todo:\*\* \[-\] dropped' docs/plans/PHASE_4_PLAN.md` prints `2` (Tasks 22 and 55); `grep -nE '^- \[ \] \*\*Task (32|33|36|37|38|77|78)' docs/plans/PHASE_4_PLAN.md` prints nothing; `python3 .manifold/phase_status.py --list` prints `Problems: none`.
-  **Todo:** [ ]
+  **Todo:** [x]
+  Note: markers and the one correction note in `PHASE_4_PLAN.md` (18 lines added, 16 removed); Task 35's own line took the new prefix like Tasks 32, 36 and 37, and the round 9 Task 33 line keeps its closing parenthetical. The first `grep -c` printed `2`, the second printed nothing, `--list` printed `Problems: none`.
 
 ### Task 44 — Say "deferred" in the setup guide
 
@@ -806,7 +807,8 @@ The rules under "Existing tests" above apply: an existing test that fails stops 
 **Action:** MODIFY
 **Change:** Under Step 8, replace "Not run: dropped on Dec 29, 2026 (Phase 4 plan, round 10)." by "Not run: deferred to INT-7 on Dec 29, 2026 (Phase 4 plan, round 10)." Under Step 5 (reading GitHub's App documentation), add the same second sentence as one indented line of its own, directly below the list item, as under Step 8. Do not edit the Phase 4 Task 78 acceptance line, which greps the old wording; add to its note: "Wording changed to deferred on Dec 29, 2026; the grep in the acceptance line now matches `Not run: deferred to INT-7`, under Step 5 and Step 8."
 **Acceptance:** `grep -c 'Not run: deferred to INT-7 on Dec 29, 2026' docs/megaroast-setup.md` prints `2`; `grep -A1 -E '\*\*Step (5|8)\.\*\*' docs/megaroast-setup.md` shows that line directly under each of the two steps; `grep -c 'Not run: dropped' docs/megaroast-setup.md` prints `0`; `cd server && ../.venv/bin/python -m pytest tests/test_docs_links.py -q` passes.
-**Todo:** [ ]
+**Todo:** [x]
+Note: the two guide lines and the Task 78 note addition are in. The three `grep` commands gave `2`, the line directly under Step 5 and Step 8, and `0`; `tests/test_docs_links.py`: 12 passed.
 
 ### Task 45 — Point INT-7 to the deferred tasks
 
@@ -815,7 +817,8 @@ The rules under "Existing tests" above apply: an existing test that fails stops 
 **Action:** MODIFY
 **Change:** Add at the end a section `## Deferred from Phase 4`: "Deferred on Dec 29, 2026 (the owner, in chat), to be resumed under this intent, not part of 0.4.0: `docs/plans/PHASE_4_PLAN.md` Task 32, Task 33 sub-step 3, Tasks 36, 37 and 77. INT-32 covers secret rules (Task 36). Task 33 sub-steps 1 and 2 are done on the owner's report, not checked." Change no frontmatter, acceptance line or existing text.
 **Acceptance:** `git diff --numstat intent/INT-7-github-app.md` shows only added lines.
-**Todo:** [ ]
+**Todo:** [x]
+Note: added the `## Deferred from Phase 4` section at the end; `git diff --numstat` shows `4 0`.
 
 ### Task 46 — Refuse a "delivered by" value that would not read back
 
@@ -828,7 +831,8 @@ The rules under "Existing tests" above apply: an existing test that fails stops 
 - Intent and plan: after removing one pair of matching quotes and stripping, the value is not empty, is not `<...>` without `://`, and holds no `<Insert ...>` slug (the values `phase_status.field_value` reads as empty).
   Say the intent rule in the docstring, and remove the unclosed quote as a residual gap from the module docstring.
   **Acceptance:** covered by Task 47.
-  **Todo:** [ ]
+  **Todo:** [x]
+  Note: added `reads_back` (with its patterns) to `hooks/guard.py` and one condition on the added line; the earlier conditions stand; both docstrings updated. With the Task 47 tests: `test_guard.py` 16 failed, 1782 passed before; 1798 passed after. `build.py --check`: `lint ok`. Installed guard not touched here (Task 55).
 
 ### Task 47 — Test each refused and allowed value
 
@@ -837,7 +841,8 @@ The rules under "Existing tests" above apply: an existing test that fails stops 
 **Action:** MODIFY
 **Change:** Add one parametrized refused case per intent value: `"#1`, `[`, `|`, `#45`, `pull request #45`, `see: x`, `45`, `true`, `null`, `""`, `"<pull request>"`, `"a" b`, a value holding a tab; and per plan value: `<pull request>`, an `<Insert ...>` slug, `""`. Add allowed intent cases `pull request 45`, `v0.3.1`, `"#35 to #40"`, `'#45'`, `"https://example.com/pull/45"`, each asserting with `yaml.safe_load` that the resulting frontmatter gives back the value and `accepted_by` (`pytest.importorskip("yaml")`).
 **Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_guard.py -q` passes; the note gives the failing count against the unchanged guard.
-**Todo:** [ ]
+**Todo:** [x]
+Note: added `test_int30_a_delivered_by_value_that_would_not_read_back_is_refused` (16 cases) and `test_int30_an_allowed_delivered_by_value_reads_back_from_the_frontmatter` (5 cases); no existing case changed. Against the unchanged guard: 16 failed (all the refused cases), 1782 passed. After Task 46: 1798 passed.
 
 ### Task 48 — Say to always quote the delivery value
 
@@ -846,7 +851,8 @@ The rules under "Existing tests" above apply: an existing test that fails stops 
 **Action:** MODIFY
 **Change:** Add "Always put the `delivered_by` value in double quotes." to `## Fields` of the lifecycle document and to the template comment, and write `delivered_by: "<value>"` in Closing work step 3. Add `test_int30_delivery_value_is_always_quoted` over the three texts (the agent in both formats).
 **Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k "always_quoted or intent_template or lifecycle or coordinator"` passes.
-**Todo:** [ ]
+**Todo:** [x]
+Note: the sentence is in the lifecycle `## Fields` and the template comment; Closing work step 3 writes `delivered_by: "<value>"`; added `test_int30_delivery_value_is_always_quoted` (failed before the text change). The acceptance command: 38 passed, 347 deselected.
 
 ### Task 49 — Make the coordinator check coverage and ask before marking an intent
 
@@ -855,7 +861,8 @@ The rules under "Existing tests" above apply: an existing test that fails stops 
 **Action:** MODIFY
 **Change:** Add to Closing work step 3 and to `### Implemented` step 3: "Before you mark the intent, compare what its plans cover (in scope, out of scope, partial scope, and tasks marked `[-]`, dropped or deferred) with the intent, tell the owner what is left uncovered or that you found nothing, and ask. Mark it only after the owner's yes." Add `test_int30_intent_coverage_is_checked_and_the_owner_asked` over both texts (the agent in both formats).
 **Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k "coverage_is_checked or every_other_plan or lifecycle or coordinator"` passes.
-**Todo:** [ ]
+**Todo:** [x]
+Note: the quoted sentences are at the end of step 3 in both texts; added `test_int30_intent_coverage_is_checked_and_the_owner_asked` (failed before the text change). The acceptance command: 37 passed, 348 deselected; `build.py --check`: `lint ok`.
 
 ### Task 50 — Keep the closing steps in one numbered list
 
@@ -864,7 +871,8 @@ The rules under "Existing tests" above apply: an existing test that fails stops 
 **Action:** MODIFY
 **Change:** Move the paragraph that starts "When the header of a plan or intent already has" to after step 5, unchanged.
 **Acceptance:** steps 1 to 5 are consecutive lines; `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k "existing_delivered_by or coordinator"` passes.
-**Todo:** [ ]
+**Todo:** [x]
+Note: moved the paragraph below step 5, unchanged; the steps are on consecutive lines 54 to 58 of the source; the acceptance command: 30 passed, 355 deselected.
 
 ### Task 51 — Flag the intent of an implemented plan that has open tasks
 
@@ -873,7 +881,8 @@ The rules under "Existing tests" above apply: an existing test that fails stops 
 **Action:** MODIFY
 **Change:** In `list_report`'s loop over implemented intents, when a plan's state is `implemented` and its open count is above 0, add on the intent: `implemented, but its plan <path> has <n> task(s) still [ ] or [~]`.
 **Acceptance:** covered by Task 52.
-**Todo:** [ ]
+**Todo:** [x]
+Note: added the `elif` for an `implemented` plan with open tasks in `list_report`. `test_phase_status.py`: 86 passed; `--list --root .`: `Problems: none`.
 
 ### Task 52 — Test the flag on the intent
 
@@ -882,7 +891,8 @@ The rules under "Existing tests" above apply: an existing test that fails stops 
 **Action:** MODIFY
 **Change:** Add `test_an_implemented_intent_is_flagged_for_an_implemented_plan_with_open_tasks`: the problem appears on the intent beside the one on the plan, and not when every task is `[x]` or `[-]`.
 **Acceptance:** `.venv/bin/python -m pytest bundles/base/tests/test_phase_status.py -q` passes.
-**Todo:** [ ]
+**Todo:** [x]
+Note: added `test_an_implemented_intent_is_flagged_for_an_implemented_plan_with_open_tasks`; with the unchanged script: 1 failed, 85 passed; after Task 51: 86 passed.
 
 ### Task 53 — Fix the two unnumbered nits
 
@@ -891,7 +901,8 @@ The rules under "Existing tests" above apply: an existing test that fails stops 
 **Action:** MODIFY
 **Change:** In `REVIEW_CYCLE.md`, in both sentences that say `(see "The ready check" in `docs/process/REVIEW_CYCLE.md`)`, drop ` in `docs/process/REVIEW_CYCLE.md``. In `HOWTO.md`, `### 10. Close`, add to "What usually happens": "In the final pull request the `coordinator` marks the finished plan, and the intent when the owner agrees it is covered, `implemented`; it counts when you merge."
 **Acceptance:** `grep -c 'see "The ready check" in' bundles/base/process/REVIEW_CYCLE.md` prints `0`; `.venv/bin/python -m pytest bundles/base/tests/test_bundle.py -q -k "howto or review_exception or review_cycle"` passes.
-**Todo:** [ ]
+**Todo:** [x]
+Note: both sentences in `REVIEW_CYCLE.md` shortened and the sentence added under step 10 "What usually happens" in `HOWTO.md`. The `grep -c` printed `0`; the acceptance command: 23 passed, 362 deselected.
 
 ### Task 54 — Record the written states and the answer count
 
@@ -900,7 +911,24 @@ The rules under "Existing tests" above apply: an existing test that fails stops 
 **Action:** MODIFY
 **Change:** In this task's note, add a table of file and state for every plan and intent whose state commit `49bc467` wrote, read with `git show 49bc467`, and say that it records what was written, not a copy of the chat table. Note also that thirteen open questions are answered, not seven (that sentence stays as history).
 **Acceptance:** each row of the table matches `git show 49bc467`; no earlier line of the plan changes.
-**Todo:** [ ]
+**Todo:** [x]
+Note: read with `git show 49bc467`. This table records what that commit wrote; it is not a copy of the table shown in chat. Thirteen open questions are answered, not seven (the sentence "All seven are answered" stays as history).
+
+| File | State written | Delivered by written |
+|---|---|---|
+| `docs/plans/PHASE_1_PLAN.md` | in progress | none |
+| `docs/plans/PHASE_2_PLAN.md` | implemented | #28 (v0.2.0) |
+| `docs/plans/PHASE_3_PLAN.md` | implemented | #31 (v0.3.0) |
+| `docs/plans/PHASE_4_PLAN.md` | implemented | #35 to #40 and #44 (v0.3.1) |
+| `docs/plans/PHASE_5_PLAN.md` | in progress | none |
+| `intent/INT-20-agent-guardrails-hold.md` | implemented | "#28 (v0.2.0)" |
+| `intent/INT-21-review-to-repair-loop.md` | implemented | "#28 (v0.2.0)" |
+| `intent/INT-22-coordinator-agent.md` | implemented | "#28 (v0.2.0)" |
+| `intent/INT-23-review-policy.md` | implemented | "#28 (v0.2.0)" |
+| `intent/INT-25-skeptical-test-planner.md` | implemented | "#28 (v0.2.0)" |
+| `intent/INT-26-finishing-a-phase-clear-and-light.md` | implemented | "#31 (v0.3.0)" |
+| `intent/INT-27-clear-human-instructions-in-the-pr.md` | implemented | "#35 and #44 (v0.3.1)" |
+| `intent/INT-30-artifact-lifecycle.md` | in progress | none |
 
 ### Task 55 — Refresh this repository's own install
 
@@ -909,9 +937,12 @@ The rules under "Existing tests" above apply: an existing test that fails stops 
 **Action:** MODIFY
 **Change:** As Task 21. Commit apart from the source changes.
 **Acceptance:** `install.py --status` reports no modified file; `git diff --stat` lists only installer-managed files.
-**Todo:** [ ]
+**Todo:** [x]
+Note: built to `.manifold/scratch/dist` (0.3.1), unzipped to `.manifold/scratch/r1`; the dry run showed 8 updates, no file modified by a person, no settings or hook registration change, `AGENTS.md` skipped; `--apply` without `--force` exited 0. `--status` lists 26 files, all `ok`. The installer changed `.claude/agents/coordinator.md`, `.manifold/hooks/guard.py`, `.manifold/manifest.json`, `.manifold/phase_status.py`, `docs/process/{ARTIFACT_LIFECYCLE,HOWTO,REVIEW_CYCLE}.md` and `docs/templates/INTENT_TEMPLATE.md`; the other changed files in `git diff --stat` are this checkpoint's uncommitted source edits. Not committed (the coder was not asked to commit), so the separate commit of the Change line is still to be made.
 
 **Verification:** `python3 bundles/base/tools/build.py --check` prints `lint ok`; the bundle tests, `cd server && ../.venv/bin/python -m pytest -q`, `.venv/bin/python -m pytest tests/live -q` and `.venv/bin/python tools/vendor_web.py --check` pass, with counts; `python3 .manifold/phase_status.py --list` prints `Problems: none`.
+
+**CP6 result** (Dec 29, 2026, on head `d59f675` with the checkpoint's changes uncommitted): `build.py --check`: `lint ok`; bundle tests: 2268 passed, 1 skipped; server tests: 1146 passed, 5 xfailed, 33 warnings; live checker tests: 24 passed; `vendor_web.py --check`: match; `phase_status.py --list`: `Problems: none`; type-check: none exists; hosted CI: not run. No review of these repairs has been run. Rule exception: one Bash call held a `>` redirect into `.manifold/scratch/`; the guard refused the whole call, nothing was written, and it was not retried.
 
 **Findings not repaired:**
 

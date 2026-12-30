@@ -69,7 +69,7 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/I
 **What the agents will not do.** Delete or rewrite an earlier finding.
 
 ### 10. Close
-**What usually happens.** The cycle ends at a re-review with nothing open or only Nits. The limit is three runs (the first review is run 1), or until you say enough.
+**What usually happens.** The cycle ends at a re-review with nothing open or only Nits. The limit is three runs (the first review is run 1), or until you say enough. In the final pull request the `coordinator` marks the finished plan, and the intent when the owner agrees it is covered, `implemented`; it counts when you merge.
 **What you do.** Say the cycle is done, or accept the remainder in writing. After the third run with an Important finding open, you decide.
 **What the agents will not do.** Call the cycle done or run a fourth round on their own.
 

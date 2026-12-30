@@ -461,6 +461,19 @@ def test_an_implemented_intent_with_a_plan_that_has_no_state_line_and_open_tasks
         "and 1 task(s) still [ ] or [~]"]
 
 
+def test_an_implemented_intent_is_flagged_for_an_implemented_plan_with_open_tasks(tmp_path, capsys):
+    write(tmp_path, "intent/INT-3-a.md", intent_text("implemented", "delivered_by: 1.0\n"))
+    delivered = "**Delivered by:** 1.0\n"
+    write(tmp_path, "docs/plans/INT-3_PLAN.md",
+          plan_text("implemented", extra=delivered, body="### Task 1 - x\n**Todo:** [ ]\n"))
+    write(tmp_path, "docs/plans/INT-3_PLAN_done.md", plan_text(
+        "implemented", extra=delivered,
+        body="### Task 1 - x\n**Todo:** [x]\n\n### Task 2 - y\n**Todo:** [-] dropped: no (owner, today)\n"))
+    assert problems(listed(tmp_path, capsys)) == [
+        "docs/plans/INT-3_PLAN.md: implemented, but 1 task(s) are still [ ] or [~]",
+        "intent/INT-3-a.md: implemented, but its plan docs/plans/INT-3_PLAN.md has 1 task(s) still [ ] or [~]"]
+
+
 def test_problem_d_superseded_without_replaced_by(tmp_path, capsys):
     write(tmp_path, "docs/plans/PLAN_x.md", plan_text("superseded"))
     assert problems(listed(tmp_path, capsys)) == ["docs/plans/PLAN_x.md: superseded, but nothing says what replaced it"]
