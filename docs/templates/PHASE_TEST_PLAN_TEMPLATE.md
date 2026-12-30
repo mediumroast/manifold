@@ -1,11 +1,12 @@
-# PHASE_<N>_TEST_PLAN.md
+# INT-<n>_TEST_PLAN.md
 **Approved by:** <Insert Name of approver on Date of approval, ex. M. Kusanagi on Jan-01-2027>
 **Instructions:** read the whole test plan, then replace the whole slug above, brackets included, with your name and the date. An agent leaves it as it is; the test-coder will not start while it holds a slug.
 <!--
   Template for the test-planner agent.
-  Copy this file to docs/plans/PHASE_<N>_TEST_PLAN.md (same <N> as the phase
+  Copy this file to docs/plans/INT-<n>_TEST_PLAN.md (the same key as the phase
   plan), fill it in, and delete these comments before handing it to the
-  test-coder. Every case cites a source: an intent line, a "Must never", a
+  test-coder. The older forms `PHASE_<N>_TEST_PLAN.md` and `PHASE_<N>_PLAN.md` stay valid;
+  all names are in `docs/process/ARTIFACT_LIFECYCLE.md`. Every case cites a source: an intent line, a "Must never", a
   constraint, a plan acceptance line or "owner-confirmed". The plan judges the
   existing tests and adds only what is missing. Never invent acceptance criteria.
   **Approved by** is written by a human, never by an agent. Leave the slug as it is.
@@ -18,7 +19,7 @@
 -->
 
 ## Source
-**Phase plan:** `PHASE_<N>_PLAN.md`
+**Phase plan:** `INT-<n>_PLAN.md`
 **Tasks covered:**
 - Task 1 — <title>
 - Task 2 — <title>
@@ -61,7 +62,7 @@
 
 ## Checkpoints
 <!--
-  These checkpoints mirror the phase plan's: one row per checkpoint of PHASE_<N>_PLAN.md,
+  These checkpoints mirror the phase plan's: one row per checkpoint of INT-<n>_PLAN.md,
   with its tasks and its Verification line as the gate. The test-coder implements one
   checkpoint at a time and stops after each.
   A phase plan without checkpoints is one checkpoint (CP1).
@@ -76,7 +77,7 @@
 
 ### M1 — <short title>
 **Checkpoint:** CP<n>
-**Related task:** Task N from `PHASE_<N>_PLAN.md`
+**Related task:** Task N from `INT-<n>_PLAN.md`
 **Derived from:** <an intent line, a "Must never", a constraint, a plan acceptance line or "owner-confirmed"; with no source write "Unconfirmed: owner to confirm", which counts as neither pass nor fail>
 **Existing or new:** <new, or extends <existing test id>; a case that only repeats an existing test is not written>
 **Precondition:** Exact state the system must be in before starting.
@@ -99,7 +100,7 @@
 
 ### A1 — <short title>
 **Checkpoint:** CP<n>
-**Related task:** Task N from `PHASE_<N>_PLAN.md`
+**Related task:** Task N from `INT-<n>_PLAN.md`
 **Derived from:** <an intent line, a "Must never", a constraint, a plan acceptance line or "owner-confirmed">
 **Existing or new:** <new, or extends <existing test id>>
 **Precondition:** System state and any fixtures or mocks required.

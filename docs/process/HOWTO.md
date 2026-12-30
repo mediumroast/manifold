@@ -2,6 +2,8 @@
 
 This guide is for the people in a repository that has the base bundle installed. It says which agent to use, what happens at each step of the cycle, what you must decide, and what the agents will not do for you. It links to the procedures instead of repeating them: the loop is `docs/process/REVIEW_CYCLE.md`, breaches are `docs/process/BREACH_PROCEDURE.md`, and each agent's own rules are in its definition (`.claude/agents/<role>.md`, or `.github/agents/<role>.agent.md` in the Copilot format). Where this guide and one of those differ, they win; tell a maintainer.
 
+What intents, plans, test plans and reviews are called, what state each can be in and how work is ended is in `docs/process/ARTIFACT_LIFECYCLE.md`. Files with the older numbered names (`PHASE_<N>_PLAN.md`, `REVIEW_PLAN_<N>.md`) stay valid.
+
 ## When to use each agent
 
 | Agent | Use it when | Do not use it when |
@@ -19,7 +21,7 @@ The `build` profile installs every role except `scenario-writer`; `quality` inst
 
 ## The cycle in order
 
-The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/REVIEW_PLAN_<N>.md`, planner amendment, human approval, coder repair checkpoint, re-review of the same file. Each step ends by writing an artifact, and a person accepts it before the next step starts. Without a `coordinator`, or in a client that cannot start subagents, you start each agent yourself with the inputs that procedure names.
+The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/INT-<n>_REVIEW.md`, planner amendment, human approval, coder repair checkpoint, re-review of the same file. Each step ends by writing an artifact, and a person accepts it before the next step starts. Without a `coordinator`, or in a client that cannot start subagents, you start each agent yourself with the inputs that procedure names.
 
 ### 1. Intent
 **What usually happens.** You write an intent from `docs/templates/INTENT_TEMPLATE.md`, with public scenario seeds, or ask the `planner` to interview you.
@@ -27,7 +29,7 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/R
 **What the agents will not do.** Accept an intent. The `coordinator` can only draft one, with status `draft`.
 
 ### 2. Plan
-**What usually happens.** The `planner` asks what the intent leaves open, flags concerns it cannot resolve, and writes `docs/plans/PHASE_<N>_PLAN.md` from `docs/templates/PHASE_PLAN_TEMPLATE.md`, with tasks grouped into checkpoints.
+**What usually happens.** The `planner` asks what the intent leaves open, flags concerns it cannot resolve, and writes `docs/plans/INT-<n>_PLAN.md` (`PLAN_<slug>.md` when there is no intent) from `docs/templates/PHASE_PLAN_TEMPLATE.md`, with tasks grouped into checkpoints.
 **What you do.** Read it, answer the open questions, and send it back for changes if it is wrong.
 **What the agents will not do.** The `planner` never fills in **Approved by**, and it does not implement the plan.
 
@@ -42,7 +44,7 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/R
 **What the agents will not do.** Start the next checkpoint unasked, edit a test to make a run pass, work outside the plan's file inventory, or commit unless you ask.
 
 ### 5. Review
-**What usually happens.** The `reviewer` runs in its own session (the `coordinator` starts it, or you do), reads the change, the approved plan with its notes, the intent, the review policy and the writer's "Rule exceptions" line, and writes `docs/plans/REVIEW_PLAN_<N>.md` from `docs/templates/REVIEW_PLAN_TEMPLATE.md`: findings by pass and severity, with counts.
+**What usually happens.** The `reviewer` runs in its own session (the `coordinator` starts it, or you do), reads the change, the approved plan with its notes, the intent, the review policy and the writer's "Rule exceptions" line, and writes `docs/plans/INT-<n>_REVIEW.md` from `docs/templates/REVIEW_PLAN_TEMPLATE.md`: findings by pass and severity, with counts.
 **What you do.** Read the review document and decide what to repair, defer or reject.
 **What the agents will not do.** Review their own change, edit anything but that one file, or approve or block the change.
 
@@ -72,7 +74,7 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/R
 **What the agents will not do.** Call the cycle done or run a fourth round on their own.
 
 ### 11. The ready check
-**What usually happens.** The `coordinator` writes into the pull request description, from `docs/templates/PULL_REQUEST_TEMPLATE.md`, what exists and what is missing: a review of the final commit, each finding repaired, deferred or rejected, CI of that exact commit read, and approval as the `Review process` section of `AGENTS.md` says.
+**What usually happens.** The `coordinator` writes into the pull request description, from `docs/templates/PULL_REQUEST_TEMPLATE.md`, what exists and what is missing: a review of the final commit, each finding repaired, deferred or rejected, CI of that exact commit read, and approval as the `Review process` section of `AGENTS.md` says. One exception needs no further review: since the reviewed commit, only a status changed from `in progress` to `implemented` and the "delivered by" line added with it, nothing else (see "The ready check" in `docs/process/REVIEW_CYCLE.md`).
 **What you do.** Read the CI result for that commit yourself and confirm it.
 **What the agents will not do.** Say "ready" while a line is missing, or count a CI run for an older commit. The `coordinator` never moves a pull request out of draft.
 
@@ -89,6 +91,7 @@ Only a person does each of these:
 - approve a plan (**Approved by**);
 - answer a stop of the `coder` when a fix would change a test that pinned the old behavior;
 - decide what to repair, defer or reject from a review;
+- decide that work is abandoned or replaced (an agent may propose it);
 - approve a review amendment (**Amendment approved by**) and answer its open questions;
 - say the cycle is done, or accept the remainder in writing;
 - confirm a bug is fixed (a bug nobody can check yet stays `Pending human confirmation`);
@@ -132,5 +135,5 @@ The guard is the same file in every client. What differs is whether the client r
 2. Open `AGENTS.md`: fill in `Review process`, and confirm the build and test commands the first agent proposes under `Project commands`.
 3. Look at what arrived: the agents in `.claude/agents/` (and `.github/agents/`), templates in `docs/templates/`, procedures and this guide in `docs/process/`, the guard in `.manifold/hooks/guard.py` and the scratch folder `.manifold/scratch/`.
 4. Write your first intent, then ask the `planner` to plan it. Ask for an agent by name; the README, under "Using the agents", shows the other ways to start one.
-5. To run a whole review cycle, ask the `coordinator`, for example: "run the review cycle for docs/plans/PHASE_1_PLAN.md".
-6. To see what is open in a phase at any time, run `/phase-status <N>`: a Claude Code command and, in the Copilot format, a prompt file that works only in the Local harness and asks the agent to run the script, which is the agent's act and not a read the client does by itself. Elsewhere, ask the agent to run `python3 .manifold/phase_status.py <N>`. The script only reads files.
+5. To run a whole review cycle, ask the `coordinator`, for example: "run the review cycle for docs/plans/INT-1_PLAN.md".
+6. To see what is open in a phase at any time, run `/phase-status <N>`: a Claude Code command and, in the Copilot format, a prompt file that works only in the Local harness and asks the agent to run the script, which is the agent's act and not a read the client does by itself. Elsewhere, ask the agent to run `python3 .manifold/phase_status.py <N>`. The script only reads files. To see the state of every intent and plan on the current branch, run `/phase-status --list`, or ask the agent to run `python3 .manifold/phase_status.py --list`.
