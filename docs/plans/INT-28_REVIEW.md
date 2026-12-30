@@ -1,11 +1,11 @@
 # INT-28_REVIEW.md
 
-**Phase:** `docs/plans/INT-28_PLAN.md`, checkpoint CP1 (the whole plan) with review amendment (round 1)
+**Phase:** `docs/plans/INT-28_PLAN.md`, checkpoint CP1 (the whole plan) with review amendments (rounds 1 and 2)
 **Intent:** INT-28, `intent/INT-28-lighter-process.md`
-**Commit reviewed:** `f1b8016`, branch `claude/int-28-lighter-process-10177e`; whole change from `b54c91b`, repairs from `f22e91d`
-**Plan version:** plan last changed in `f02222d`; **Approved by:** Michael Hay on Dec 29, 2026; **Amendment approved by:** Michael Hay on Dec 29, 2026
+**Commit reviewed:** `d977d8a`, branch `claude/int-28-lighter-process-10177e`; whole change from `b54c91b`, repairs from `f1b8016`
+**Plan version:** plan last changed in `34ad7d4`; **Approved by:** Michael Hay on Dec 29, 2026; **Amendment approved by:** Michael Hay on Dec 29, 2026 (round 1) and on Dec 30, 2026 (round 2)
 **Policy used:** `REVIEW.md`, with the prose standard in `docs/process/REVIEW_CYCLE.md`. The `Review process` approval rule does not apply (solo repository, no second approver)
-**Revision:** 2, 2026-12-29 21:39
+**Revision:** 3, 2026-12-30 06:43 (run 3 of 3, the last under the limit)
 
 ## Revision log
 
@@ -13,19 +13,20 @@
 |---|---|---|---|
 | 1 | 2026-12-29 21:10 | `f22e91d` | First review (run 1 of 3) |
 | 2 | 2026-12-29 21:39 | `f1b8016` | Re-review (run 2 of 3): F1 to F5 and F7 to F9 repaired; F6 open, narrowed; new F10 to F13 |
+| 3 | 2026-12-30 06:43 | `d977d8a` | Re-review (run 3 of 3): F6 and F10 to F13 repaired; new Nits F14 and F15 |
 
 ## Counts by severity
 
 | Severity | Open | Repaired |
 |---|---|---|
-| Important | 1 | 4 |
-| Nit | 4 | 4 |
+| Important | 0 | 5 |
+| Nit | 2 | 8 |
 
 Deferred and rejected findings are a human's decision and are counted in the pull request, not here.
 
 ## Findings
 
-Line numbers are in the `bundles/base/` sources unless a path says otherwise. The installed copies carry the same text. In F1 to F9, **Location** and **Evidence** describe `f22e91d`; the **Revision 2** line describes `f1b8016`.
+Line numbers are in the `bundles/base/` sources unless a path says otherwise. The installed copies carry the same text. In F1 to F9, **Location** and **Evidence** describe `f22e91d`; the **Revision 2** line describes `f1b8016`. In F10 to F13 they describe `f1b8016`; the **Revision 3** line, and F14 and F15, describe `d977d8a`.
 
 The owner changed the design in the amendment: there is no `batched` status and no cleanup task, and every pull request makes its own small Nit repairs.
 
@@ -75,12 +76,20 @@ The owner changed the design in the amendment: there is no `batched` status and 
 - **Location:** `bundles/base/agents/reviewer.agent.md:49`, against `process/REVIEW_CYCLE.md:39` and `agents/coder.agent.md:38`
 - **Evidence:** the amendment lets the `coder` repair Nits in files "that the plan's file inventory does not list". The reviewer's compliance pass still says "Every changed file is in the plan's file inventory ... Report unplanned changes and unexplained gaps", with no exception, and its "Where you fit" text (`reviewer.agent.md:25`) says nothing about one. The closing revision checks exactly these changes. A reviewer following its definition reports a permitted repair as a departure from the plan, which the severity rules make Important ("contradict the plan"), so it then needs an owner decision and a signed amendment: the load this intent removes. `HOWTO.md:44` was given the exception; the reviewer was not.
 - **Direction:** say, in the reviewer's compliance pass or in "Nits and small repairs", that a small repair named in the coder's report is not an unplanned change. The plan puts the reviewer's passes out of scope, so the owner chooses where it goes.
-- **State:** `open`
+- **State:** `repaired`
+- **Revision 3:** `reviewer.agent.md:49` now says "A small Nit repair named in the coder's report is not an unplanned change, even outside the file inventory" and points to "Nits and small repairs". It is in the installed `.claude/agents/reviewer.md`, and `test_int28_review_round2` asserts it in both flavors. The signed round 2 amendment covers the change to the reviewer's pass. What the orchestrator passes to the reviewer is F15.
 
 **F13 (Nit, new in revision 2): the closing revision is stated as unconditional, but the coordinator skips it after an amendment** (pass: Bugs, consistency)
 - **Location:** `process/REVIEW_CYCLE.md:43` and `HOWTO.md:72`, against `agents/coordinator.agent.md:35`
 - **Evidence:** the cycle and the guide say that after small repairs the `reviewer` adds a closing revision. The coordinator says that with an amendment the re-review covers them. A person working without a coordinator could run one extra revision against the limit of three.
 - **Direction:** say in the cycle that a re-review that already covers the small repairs is the closing revision.
+- **State:** `repaired`
+- **Revision 3:** `REVIEW_CYCLE.md:43` and `HOWTO.md:72` say that with an amendment the re-review is the closing revision, and a separate one is added only without an amendment. This agrees with `coordinator.agent.md:35`.
+
+**F15 (Nit, new in revision 3): the reviewer's exception depends on a report that no step hands to it** (pass: Bugs, consistency)
+- **Location:** `bundles/base/agents/reviewer.agent.md:49`, against `agents/coordinator.agent.md:37` and `:41` and `process/REVIEW_CYCLE.md:15` and `:19`
+- **Evidence:** the exception covers a small repair "named in the coder's report". The reviewer runs in a new session. The coordinator's inputs are the writer's "Rule exceptions" line (first review) and "the same review file and the new commit" (re-review); neither names the coder's list of small repairs and the files. Graded Nit, a judgement call: each small repair answers a Nit already listed in the review file, so a reviewer can match the changed file to its finding without the report.
+- **Direction:** add the coder's list of small repairs to the reviewer's inputs for the re-review and closing revision.
 - **State:** `open`
 
 ### Security
@@ -97,11 +106,12 @@ Revision 2: Tasks 9 to 11 are `[x]` with a command and result. The signed amendm
 - **Location:** `HOWTO.md:11`, `:24`, `:62`; `agents/coordinator.agent.md:33`, `:40`; `agents/reviewer.agent.md:23`; `process/REVIEW_CYCLE.md:7`, `:104`, `:108`; `templates/PHASE_PLAN_TEMPLATE.md` (amendment Instructions and **Verification** comment); `bundles/base/README.md:30`, `:31`, `:151` (not in the plan's inventory)
 - **Evidence:** `grep -n "repair checkpoint"`. While the pull request is open, repairs now sit under `Repairs to CP<m>`, not in a checkpoint, and an amendment may not exist. README line 151 tells the user to sign an amendment after every review. Line 108 says the amendment lists how every finding ends; with no amendment the record is the pull request. Line 9 qualifies the one-line sequence, which the plan told Task 7 to keep.
 - **Direction:** say "repairs" where no new checkpoint is meant, and mark the amendment as conditional.
-- **State:** `open`
+- **State:** `repaired`
 - **Revision 2:** mostly repaired: the HOWTO agent table, the README (lines 30, 31, 151), coordinator step 4, the cycle's closing lessons and both template comments. The one-line sequences (`HOWTO.md:24`, `coordinator.agent.md:33`, `reviewer.agent.md:23`, `REVIEW_CYCLE.md:7`) stay on purpose, as existing tests pin their step names, and `REVIEW_CYCLE.md:9` qualifies them. Left over:
   - `REVIEW_CYCLE.md:105`, light path: "What it skips: the planner amendment and the repair checkpoint";
   - `agents/planner.agent.md:93`: "The coder does not run the repair checkpoint before then";
   - `HOWTO.md:62`: "The `coder` runs the approved repairs only", while `coordinator.agent.md:40` also gives it the small repairs not yet made.
+- **Revision 3:** `repaired`. The three left over are reworded: the light path says "the repairs" (see F14), `planner.agent.md` says "does not run the repairs before then", and `HOWTO.md:62` includes "any small repairs not yet made". `test_int28_review_round2` asserts the three old phrases are gone. The one-line sequences stay on purpose.
 
 **F7 (Nit): the light path and small repairs overlap without saying which applies** (the coder's follow-up 3)
 - **Location:** `process/REVIEW_CYCLE.md:34-42` and `:95-104`
@@ -139,15 +149,27 @@ Revision 2: Tasks 9 to 11 are `[x]` with a command and result. The signed amendm
 - **Location:** `HOWTO.md:44` (step 4, "What the agents will not do"); `docs/plans/INT-28_PLAN.md`, Tasks 9 to 11
 - **Evidence:** the added "(except a small Nit repair ...)" is not in any task's change or note, nor in the messages of `f02222d` or `f1b8016`. The review request says the orchestrating session added it at the owner's request in chat, built it under the scratchpad and reinstalled. The wording itself agrees with `REVIEW_CYCLE.md:39`.
 - **Direction:** record the change, who asked for it and its rule exception in the plan or the pull request.
-- **State:** `open`
+- **State:** `repaired`
+- **Revision 3:** the round 2 amendment (`INT-28_PLAN.md:315`) records the change, that the orchestrating session added it at the owner's request in chat, and its rule exception.
 
 **F12 (Nit, new in revision 2): the intent's outcome still describes batching and a cleanup task** (pass: Compliance; known leftover)
 - **Location:** `intent/INT-28-lighter-process.md:31` (Proposed outcome, item 1) and `:41` (Affected users, "one cleanup task")
 - **Evidence:** `grep -n -i -E "batch|cleanup" intent/INT-28-lighter-process.md`. The dated note at line 129 records the owner's change, but someone reading only the outcome, such as a `test-planner` deriving cases, gets the old design. No scenario seed mentions batching or a cleanup task; S1 ("fixed or listed in one place") still holds.
 - **Direction:** the owner decides whether to add a dated pointer at line 31 or leave the accepted text as history.
+- **State:** `repaired`
+- **Revision 3:** both lines now end "(Changed Dec 29, 2026: no batching and no cleanup task; see Open questions.)". `grep -c` for that text prints 2; the original wording is kept. The signed round 2 amendment covers it.
+
+**F14 (Nit, new in revision 3): the light path now says it skips "the repairs"** (pass: Bugs, consistency)
+- **Location:** `bundles/base/process/REVIEW_CYCLE.md:105`
+- **Evidence:** "What it skips: the planner amendment and the repairs." The light path is itself a route for text fixes, and it keeps a shown diff and a human tick, so the fixes are still made. The sentence came from the F6 repair, worded as the amendment prescribed. No agent is likely to act differently, hence Nit.
+- **Direction:** name what is skipped, such as the amendment's repair tasks.
 - **State:** `open`
 
+Revision 3: Task 12 is `[x]` with commands and results, and its changes stay within its file list and the installed copies. The round 2 amendment is signed. `34ad7d4` also re-pads the plan's Traceability table with no change of content. The plan is still `in progress`. No new security finding.
+
 ### Tests
+
+Revision 3: one test added (`test_int28_review_round2`); over `b54c91b..d977d8a` the test file has 78 lines added and none removed, so no earlier test was edited. F15 and F14 are not covered by any test.
 
 No finding. `git diff --numstat b54c91b..f1b8016 -- bundles/base/tests` shows 66 lines added and none removed, so no test that existed before this change was edited. In `f02222d`, assertions of five `test_int28_*` tests (written in this same change) were turned round to assert the old text is gone; the signed amendment's Task 9 names those assertions and records why.
 
@@ -167,7 +189,29 @@ The change includes no test plan.
 - **Orchestrating session:** the earlier `batched` follow-up fix is now recorded in the Task 9 note. The later `HOWTO.md` step 4 exception, built under `scratchpad/guide-build/` and reinstalled, is given in the review request but is in no plan note or commit message (F11).
 - Commits `f22e91d..f1b8016` (two) and the diff suggest no other exception. `.manifold/guard-log.jsonl` and `.manifold/guard-allow.json` do not exist in this worktree. Transcripts: not compared.
 
+Revision 3:
+
+- **Writer (Task 12):** build and unzip output under the session scratchpad in `/private/tmp` (`task12/`), no others. It matches the plan note and the diff (installed copies and manifest updated); the writes cannot be seen in git.
+- Commits `34ad7d4` and `d977d8a` and the diff suggest no other exception. `.manifold/guard-log.jsonl` does not exist. Transcripts: not compared.
+
 ## Gates run
+
+Revision 3, at `d977d8a` with a clean work tree before this edit:
+
+| Command | Counts | Result |
+|---|---|---|
+| `python3 bundles/base/tools/build.py --check` | | `lint ok` |
+| `.venv/bin/python -m pytest bundles/base/tests -q -p no:cacheprovider` | 2278 passed, 1 skipped | passed |
+| `cd server && ../.venv/bin/python -m pytest -q -p no:cacheprovider` | 1146 passed, 5 xfailed, 33 warnings | passed |
+| `.venv/bin/python -m pytest tests/live -q -p no:cacheprovider` | 24 passed | passed |
+| `.venv/bin/python tools/vendor_web.py --check` | | vendored files match |
+| SHA-256 of every file listed in `.manifold/manifest.json` | 26 of 26 match | passed |
+| `cmp` of `REVIEW_CYCLE.md`, `HOWTO.md` and the eight templates installed under `docs/` | 10 of 10 identical | passed |
+| `install.py --status` | | not run: it needs a built distribution, which would be written outside the one file the reviewer may write |
+
+CI on `d977d8a`: not checked, no remote branch contains it.
+
+Revision 2 follows.
 
 Run at `f1b8016` with a clean work tree.
 
@@ -195,6 +239,10 @@ Revision 2: two tests added (`test_int28_small_repairs_with_an_amendment`, `test
 - `install.py --status`, CI, and the writers' transcripts (see above).
 - That the amendment's approval line was written by the owner: it holds a name and date and no slug.
 - The Copilot format beyond what the bundle tests render.
+
+## Where the cycle stands
+
+This is the third run. No Important finding is open, so the cycle can end here (`REVIEW_CYCLE.md`, "How cycles end"). The two open Nits (F14, F15) need the owner's decision, recorded in the pull request: defer them, or repair them. A repair would be a change after the reviewed commit, and reviewing it would be a fourth run, which only the owner can allow. Real-use evidence for S1 to S7 is still "no evidence yet".
 
 ## A human decides
 
