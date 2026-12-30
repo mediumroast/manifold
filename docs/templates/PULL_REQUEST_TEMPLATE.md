@@ -30,7 +30,7 @@
 | Nit | | | | |
 
 <!-- One line for each Important finding that is deferred or rejected: its id and the reason. -->
-<!-- One line for each Nit: its id and `repaired`, `batched`, `deferred` (reason) or `rejected` (reason). A `batched` Nit counts as decided, not deferred: the cleanup task repairs it. -->
+<!-- One line for each Nit: its id and `repaired`, `deferred` (reason) or `rejected` (reason). -->
 
 ## Gates
 <!-- The project's gates (the commands under "Project commands" in AGENTS.md), run on the commit above. Real counts, not "passed". A gate that was not run is "not run" with the reason. -->
