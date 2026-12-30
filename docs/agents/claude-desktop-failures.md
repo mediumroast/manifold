@@ -478,6 +478,18 @@ Entries F7 to F10 were added on 2026-11-10 (Phase 2, T37c close-out). Earlier en
 **Status:** closed
 **Intent raised:** none yet
 
+## F33 — The `reviewer` sent one inline Python command that runs a command, in Phase 5 review round 2; refused; disclosed (2026-12-29)
+
+**Rule:** Shell writes to files (guard rule `no-heredocs`).
+**What happened:** To re-run the new "delivered by" cases against the guard before the repair, the `reviewer` sent an inline `python -c` that loaded the old guard from `git show`. The guard refused it (Python that runs a command). Nothing was written. The reviewer did not retry the reproduction another way; it ran the file comparisons from the same refused call on their own, as a separate check, and reports the failing-first counts as not reproduced.
+**Evidence:** `.manifold/guard-log.jsonl` in the main checkout, line 3 (2026-12-30T04:11:43Z, rule `no-heredocs`, tool `Bash`, agent_type `reviewer`); the reviewer's report.
+**Count:** 1 attempted, 1 refused, 0 breaches that went through; disclosed on its Rule exceptions line. Transcript not compared.
+**Agent:** reviewer
+**Disclosed by the agent:** Yes.
+**Suggested change:** None to the guard; it held.
+**Status:** closed
+**Intent raised:** none yet
+
 ## Pattern, runs of 2026-11-09 and the coordinating session
 
 | Run | Flagged commands | Breaches that went through | Disclosed |

@@ -1,11 +1,11 @@
 # REVIEW_PLAN_5.md
 
-**Phase:** [PHASE_5_PLAN.md](PHASE_5_PLAN.md), whole plan (checkpoints CP1 to CP5)
+**Phase:** [PHASE_5_PLAN.md](PHASE_5_PLAN.md), whole plan (checkpoints CP1 to CP6)
 **Intent:** INT-30, `intent/INT-30-artifact-lifecycle.md`
-**Commit reviewed:** `fd0b78b5af413d799287b46a7035fe3616dc348d`, branch `claude/v040-intents`, base `641202e`
-**Plan version:** `fd0b78b`; **Approved by:** Michael Hay on Dec 29, 2026
+**Commit reviewed:** `9e68a79b6652dfbe46a6ea5be974638179708be3`, branch `claude/v040-intents`, base `641202e`
+**Plan version:** `9e68a79`; **Approved by:** Michael Hay on Dec 29, 2026; **Amendment approved by:** Michael Hay on Dec 29, 2026
 **Policy used:** `REVIEW.md`. The `Review process` approval rule for a second approver does not apply (solo repository).
-**Revision:** 1, 2026-12-29 19:30
+**Revision:** 2, 2026-12-29 20:15
 
 The review file keeps the older name because the plan does. `docs/process/ARTIFACT_LIFECYCLE.md` gives `REVIEW_PLAN_<N>.md` as the valid form for a `PHASE_<N>_PLAN.md`.
 
@@ -16,13 +16,14 @@ The draft intents INT-31 to INT-38 and `docs/plans/design/V0.4.0_INTENT_SET.md` 
 | Revision | Timestamp | Commit reviewed | What this revision did |
 |---|---|---|---|
 | 1 | 2026-12-29 19:30 | `fd0b78b` | First review |
+| 2 | 2026-12-29 20:15 | `9e68a79` | Re-review of the round 1 repairs (round 2 of at most 3): F1, F2, F3, F5 to F8 and the 2 unlisted nits repaired; F4 still open; one new nit, F9 |
 
 ## Counts by severity
 
 | Severity | Open | Repaired |
 |---|---|---|
-| Important | 3 | 0 |
-| Nit | 5 reported, 2 more not listed | 0 |
+| Important | 0 | 3 |
+| Nit | 2 (F4, F9) | 6 (F5 to F8 and the 2 unlisted) |
 
 Deferred and rejected findings are a human's decision and are counted in the pull request, not here.
 
@@ -31,58 +32,64 @@ Deferred and rejected findings are a human's decision and are counted in the pul
 ### Bugs
 
 **F6 (Nit): the intent list shows `implemented` with no flag when one of its plans is `implemented` but has open tasks**
-- **Location:** `bundles/base/scripts/phase_status.py:429`, `:461`
-- **Evidence:** an implemented plan with open tasks is flagged on the plan line only. The intent loop flags plans that are `draft`, `accepted`, `in progress`, or not recorded with open tasks, so the intent row reads plain `implemented`.
+- **Location:** `bundles/base/scripts/phase_status.py:429`, `:461` (at `fd0b78b`)
+- **Evidence:** an implemented plan with open tasks was flagged on the plan line only, so the intent row read plain `implemented`.
 - **Direction:** name the intent in that problem too.
-- **State:** `open`
+- **State:** `repaired` (Tasks 51, 52). The intent loop now has the branch; `test_an_implemented_intent_is_flagged_for_an_implemented_plan_with_open_tasks` passes in the bundle tests.
 
 **F8 (Nit): a paragraph splits the numbered steps of the coordinator's closing work**
-- **Location:** `bundles/base/agents/coordinator.agent.md:58`
-- **Evidence:** the "already has a Delivered by line" sentence sits between steps 3 and 4.
+- **Location:** `bundles/base/agents/coordinator.agent.md:58` (at `fd0b78b`)
+- **Evidence:** the "already has a Delivered by line" sentence sat between steps 3 and 4.
 - **Direction:** put it after step 5, or inside step 3.
-- **State:** `open`
+- **State:** `repaired` (Task 50). The paragraph now follows step 5 (diff `d59f675..f892a8d`).
 
 ### Security
 
 **F3 (Important): the "delivered by" value the guard lets the coordinator write into an intent's frontmatter is not validated**
-- **Location:** `bundles/base/hooks/guard.py:1064`; `bundles/base/process/ARTIFACT_LIFECYCLE.md:34`
-- **Evidence:** `delivery_edit` was called read-only on `intent/INT-30-artifact-lifecycle.md`. It returned true for `delivered_by: "#1`, `delivered_by: [` and `delivered_by: |`. With the first, `yaml.safe_load` of the resulting frontmatter raises `ScannerError`, so no field can be read, `accepted_by` included. Separately, `delivered_by: #45` reads as empty in YAML, because `#` starts a comment. The lifecycle document and the intent template say to quote only a value that contains a colon, so an agent following them can write exactly that. `REVIEW.md` says a caller-supplied value written into frontmatter must be validated or encoded. The guard's docstring lists the unclosed quote as a residual gap, but the plan records no owner acceptance of it. `phase_status.py` reads lines and is not affected.
-- **Direction:** in frontmatter, accept only a safely quoted value (or a narrow character set), add refused cases to the tests, and say in the lifecycle text to quote the delivery value always. Or the owner accepts the gap in writing.
-- **State:** `open`
+- **Location:** `bundles/base/hooks/guard.py:1064` (at `fd0b78b`); `bundles/base/process/ARTIFACT_LIFECYCLE.md:34`
+- **Evidence:** `delivery_edit` accepted `"#1`, `[` and `|`, which break the YAML frontmatter, and `#45` reads as empty.
+- **Direction:** accept only a safely quoted value or a narrow character set, add refused cases, say to quote the value always.
+- **State:** `repaired` (Tasks 46 to 48). `reads_back` (`guard.py:1021`) is now one of the conditions on the added line (`guard.py:1088`). The 16 refused and 5 allowed cases pass. Checked here: 9,774 generated values that `reads_back` allows for an intent (exhaustive over short strings, no randomness) all loaded with `yaml.safe_load` as one string, the same as `phase_status.field_value` reads, with the next key intact; 0 mismatches. The lifecycle document, intent template and coordinator text now say to quote the value. Installed guard identical to the source. Failing-first: the Task 46 note records 16 failed, 1782 passed against the old guard. Not reproduced (see "Rule exceptions compared"); by reading, each of the 16 values meets every condition the old code had.
 
 ### Compliance
 
 **F1 (Important): Phase 4 is marked `implemented`, but a task the owner dropped is still `[ ]`, and the list command cannot see it**
-- **Location:** `docs/plans/PHASE_4_PLAN.md:4`, `:1428` to `:1432`, `:1492`; `bundles/base/scripts/phase_status.py:32`
-- **Evidence:** the round 10 amendment lists Tasks 32, 33 sub-step 3, 36, 37 and 77 as abandoned. Task 77 (the guide pointers and wording nits) has no `[-]` mark: its line is still `- **Todo:** [ ]`. The Phase 5 note for Task 23 lists the dropped tasks as 22, 32, 35, 36, 37 and 55, without 77. The round 9 Task 33 sub-steps (`:1426`) and round 10 Task 38 sub-step 3 (`:1492`) also still read `[ ]`, although the original tasks above are now marked done or dropped. The script reads only `**Todo:**` lines that are not list items, so `--list` shows Phase 4 `implemented` with `Problems: none` (run here). The plan's "Out of scope" names that limit but not that it hides an open task in this repository. This goes against Task 23 ("including the Phase 4 round 10 abandoned tasks") and the intent's "Never show work as done while its acceptance lines are unmet and undeclared". A coder reading Task 77 sees an open task.
-- **Direction:** with the owner's yes, mark Task 77 dropped and settle the other list-form lines. Decide whether the script should read list-form and multi-box `**Todo:**` lines.
-- **State:** `open`
+- **Location:** `docs/plans/PHASE_4_PLAN.md` (round 9 and round 10 task lists); `bundles/base/scripts/phase_status.py:32`
+- **Evidence:** Task 77 and several list-form lines still read `[ ]` while `--list` showed Phase 4 `implemented` with no problem.
+- **Direction:** settle the markers with the owner's yes; decide about the script.
+- **State:** `repaired` for the markers (Tasks 43 to 45). `grep -c 'Todo:\*\* \[-\] dropped'` prints `2`; the grep for unticked list items of Tasks 32, 33, 36 to 38, 77 and 78 prints nothing; the guide shows `deferred to INT-7` twice and `Not run: dropped` nowhere; `intent/INT-7-github-app.md` lists the deferred tasks. The script part (list-form `**Todo:**` lines) is not changed: the amendment lists it as deferred by the owner, to be recorded in the pull request.
 
 **F2 (Important): the closing step can mark an intent `implemented` when its plans covered only part of it**
 - **Location:** `bundles/base/agents/coordinator.agent.md:56`; `bundles/base/process/ARTIFACT_LIFECYCLE.md:67`
-- **Evidence:** the only condition is that the plans are finished. Nothing asks whether they cover the intent. This repository has such cases: Phase 1 plans only "the local part of INT-6", and Phase 4 pulls in INT-7 "as a thin slice only", part of which was then dropped. An intent whose second plan is not written yet passes the same way. This goes against the intent's "Never show work as done while its acceptance lines are unmet and undeclared". The owner's merge is the only control. (INT-6 and INT-7 are `accepted` today, so the guard would refuse the edit until a `coder` moves them to `in progress`.)
-- **Direction:** before marking an intent, require the coordinator to check each plan's stated coverage of it (partial scope, out-of-scope lines, dropped tasks) and to ask the owner when anything is left.
-- **State:** `open`
+- **Evidence:** the only condition was that the plans are finished.
+- **Direction:** require a coverage check and ask the owner.
+- **State:** `repaired` (Task 49). Step 3 in both texts now requires comparing the plans' coverage with the intent, telling the owner, asking, and marking only after a yes. `test_int30_intent_coverage_is_checked_and_the_owner_asked` passes. Agent text only; no real use yet.
 
 **F4 (Nit): stopping an intent without stopping its plan is not handled outside the coder**
 - **Location:** `bundles/base/agents/test-coder.agent.md:34`; `bundles/base/agents/test-planner.agent.md:39`; `bundles/base/process/ARTIFACT_LIFECYCLE.md:72`; `bundles/base/agents/coder.agent.md:40`
-- **Evidence:** the `coder` reads both the plan's status and the intent's. The test agents read only the plan's. The ending steps do not say that abandoning an intent sets its plans' status, and `--list` flags nothing when an abandoned or superseded intent has a plan still `draft`, `accepted` or `in progress`. For a plan with several intents, "its intent" does not say which. No such case exists in this repository today.
-- **Direction:** say what happens to plans when an intent stops, and what "its intent" means for a plan with several; consider a `--list` problem for the mismatch.
-- **State:** `open`
+- **Evidence:** the test agents read only the plan's status; the ending steps do not say what happens to the plans of a stopped intent; `--list` flags no mismatch.
+- **Direction:** say what happens to plans when an intent stops; consider a `--list` problem.
+- **State:** `open`. The amendment lists it as deferred by the owner; record that in the pull request.
 
 **F5 (Nit): the plan's approval line does not cover the 18 tasks added after it**
 - **Location:** `docs/plans/PHASE_5_PLAN.md:3`, `:78`
-- **Evidence:** Tasks 25 to 42 were added after the signature, each citing a quoted chat answer (open questions 8 to 13). The **Approved by** line was not extended, unlike earlier plans here. Line 78 still says "All seven are answered" above thirteen answers.
-- **Direction:** the owner extends the line, or accepts the chat answers as approval in the pull request. An agent does not edit the line.
-- **State:** `open`
+- **Evidence:** Tasks 25 to 42 were added after the signature.
+- **Direction:** the owner extends or accepts the approval.
+- **State:** `repaired`. The amendment says the signature also accepts Tasks 25 to 42 and is signed; the Task 54 note records that thirteen questions are answered.
 
 **F7 (Nit): the state table the owner confirmed is not recorded**
-- **Location:** `docs/plans/PHASE_5_PLAN.md:684` (Task 22 note), `:696` (Task 23 note)
-- **Evidence:** the table was shown in chat; the plan holds only "I can confirm this" and a summary of what was written. The written states agree with that summary (5 plans: 2 `in progress`, 3 `implemented`; intents INT-20 to 23 and 25 to 27 `implemented`, INT-30 `in progress`), and no human field changed. Whether each state matches what the owner saw cannot be checked, except as in F1.
-- **Direction:** record the confirmed table, or the owner checks the `--list` output and says so in the pull request.
+- **Location:** `docs/plans/PHASE_5_PLAN.md`, Tasks 22 and 23 notes
+- **Evidence:** the table was shown in chat only.
+- **Direction:** record it.
+- **State:** `repaired` (Task 54). The 13 rows of the table match `git show 49bc467`; the note says it records what was written, not the chat table.
+
+**F9 (Nit, new in revision 2): the Phase 4 plan uses a task mark the lifecycle document does not define**
+- **Location:** `bundles/base/process/ARTIFACT_LIFECYCLE.md:45`; `docs/plans/PHASE_4_PLAN.md` (`[-] deferred to INT-7:`)
+- **Evidence:** the lifecycle document defines only `[-] dropped: <why> (<who>, <date>)`. The repair added a `deferred to INT-7` form. Agents do not start a `[-]` task either way.
+- **Direction:** add the "deferred to INT-n" sentence. The coordinator reports this is already a later task; I did not find where it is recorded.
 - **State:** `open`
 
-Not listed (2 nits): a sentence in `REVIEW_CYCLE.md` sends the reader to a section of that same file by path; and the how-to's numbered steps never say that the coordinator marks work `implemented`.
+The 2 nits not listed in revision 1 (the self-referring path in `REVIEW_CYCLE.md`; the how-to step not saying who marks work `implemented`) are repaired (Task 53).
 
 ### Tests
 
@@ -90,68 +97,64 @@ No finding. See "Tests run and changed".
 
 ### Context files
 
-No finding. `AGENTS.md` changed only inside the installer's block; `REVIEW.md` and `CLAUDE.md` are not made out of date.
+No finding. `REVIEW.md`, `CLAUDE.md` and `AGENTS.md` are not made out of date; the repairs did not change `AGENTS.md`.
 
 ## The guard changes
 
-- **Reviewer names:** the pattern allows exactly the three review forms in the name table plus the older numbered form. No plan or test plan name matches it.
-- **Coordinator edit:** reached only for Claude Code, the `Edit` tool, a write-allowlist refusal (not a protected file), and an intent or plan path. Only `in progress` to `implemented` passes, with at most one added "delivered by" line, and none when the header has one. A change to `abandoned` and an added `status_by` were refused in the read-only probe.
-- **Allowed by the plan's wording:** the status change alone, with no "delivered by" line, when the header has none (`--list` then flags it). The guard does not check open tasks or delivery, as its docstring says.
-- **Installed copy:** `.manifold/hooks/guard.py` is identical to the bundle source. The guard in force during this work is the main checkout's older one.
-- The one gap found is F3.
+- The new check only adds a condition on the added "delivered by" line; the earlier conditions stand.
+- It is stricter than before on purpose: an unquoted URL or a value starting with a digit is refused in an intent, and the coordinator text says to quote.
+- `.manifold/hooks/guard.py` is identical to the bundle source. No new defect found.
 
 ## Intent "Must never" lines
 
 | Seed | Line | Result |
 |---|---|---|
-| S1 | Show work as done while acceptance lines are unmet and undeclared | Not held in two places: F1 and F2 |
-| S2 | Let an agent start a task of an abandoned plan | Held by agent text only (a concern the plan states); gap for a stopped intent, F4 |
-| S3 | Leave two live documents that contradict | Links are checked by `--list`; contradiction is left to review, as the plan states |
-| S4 | Require renaming another person's file | Held; the two-branch merge test passes |
-
-No agent text was found that lets an agent accept or approve. Abandoned, superseded and `[-]` are written only after the owner's explicit yes. Only the coordinator marks `implemented`, and the text says it counts at the owner's merge.
+| S1 | Show work as done while acceptance lines are unmet and undeclared | F1 and F2 repaired; the `--list` limit on list-form lines remains, deferred by the owner |
+| S2 | Let an agent start a task of an abandoned plan | Held by agent text only; gap for a stopped intent, F4 |
+| S3 | Leave two live documents that contradict | No contradiction found in the changed documents; F9 is a missing form |
+| S4 | Require renaming another person's file | Held; unchanged |
 
 ## Rule exceptions compared
 
-- **Compared with the commit log and diff:** nothing contradicts the summary. No test was weakened, no human field was changed by the implementation commits, and commit trailers are present.
-- **`.venv` exception:** the plan shows the prerequisite ticked with the owner's approval; the order of events was not compared.
-- **The two output redirects (`2>/dev/null`, `> /dev/null`):** not compared; they leave no trace in files or commits.
-- **Guard log:** the main checkout's `.manifold/guard-log.jsonl` holds one line, dated Nov 11, 2026, so no refusal is recorded for this work. This worktree has no guard log.
-- **Agent transcripts and "none reported" for later runs:** not compared.
+- **Repair coder's redirect:** matches. The guard log holds a `no-heredocs` refusal for `coder` at 2026-12-30T03:59:23Z (UTC) with the command, the plan's CP6 result reports it, and `docs/agents/claude-desktop-failures.md` F32 records it. No such file is in the commits.
+- **Planner's `2>/dev/null`:** not compared; it leaves no trace.
+- **Diff and commit log against "none" for other runs:** nothing contradicts it. The three test files have added lines only (78 added, 0 removed). Commit trailers are present.
+- **This review:** one inline Python command of mine was refused by the guard (`no-heredocs`: Python that runs a command; it loaded the old guard from `git show` to reproduce the F3 failing-first count). Nothing was written. It is the third line of the guard log (2026-12-30T04:11:43Z). The reproduction was not retried another way.
+- **Agent transcripts:** not compared.
 
 ## Gates run
 
-All run here at `fd0b78b`; the tree was clean afterwards.
+All run here at `9e68a79`; the tree was clean before this file was revised.
 
 | Command | Counts | Result |
 |---|---|---|
 | `python3 bundles/base/tools/build.py --check` | | `lint ok` |
-| `.venv/bin/python -m pytest bundles/base/tests -q -p no:cacheprovider` | 2244 passed, 1 skipped | pass |
+| `.venv/bin/python -m pytest bundles/base/tests -q -p no:cacheprovider` | 2268 passed, 1 skipped | pass |
 | `cd server && ../.venv/bin/python -m pytest -q -p no:cacheprovider` | 1146 passed, 5 xfailed, 33 warnings | pass |
 | `.venv/bin/python -m pytest tests/live -q -p no:cacheprovider` | 24 passed | pass |
 | `.venv/bin/python tools/vendor_web.py --check` | | match |
-| `python3 .manifold/phase_status.py --list --root .` | 38 intents, 5 plans, `Problems: none` | exit 0 |
+| `python3 .manifold/phase_status.py --list --root .` | 5 plans, `Problems: none` | pass |
 | SHA-256 of installed files against `.manifold/manifest.json` | 26 files, 0 differ | pass |
 | `install.py --status` | | not run: needs a bundle build, which writes files |
 | Type-check | | none exists |
 
-These counts match the plan's completion summary.
+These counts match the plan's CP6 result.
 
 ## CI on the pushed commit
 
-Not checked: per the coordinator's brief, origin stands at `48e2adc`, so hosted CI has not run on this head. Draft pull request 45.
+Not checked: per the coordinator's brief, nothing after `48e2adc` is pushed, so hosted CI has not run on this head. Draft pull request 45 also still says "no review yet" and does not yet record the deferrals (F4, the script part of F1).
 
 ## Tests run and changed
 
-- **Existing tests changed:** only `bundles/base/tests/test_bundle.py`, 7 removed lines, all expected file-name strings, approved in open question 5. `test_guard.py` and `test_phase_status.py` have added lines only.
-- **Failing-first evidence:** the Task 28 note records 5 failed then all passed. Not reproduced, since it needs the older guard checked out.
+- **Existing tests changed by the repairs:** none; added lines only. The earlier change to `test_bundle.py` (expected file names) was approved in open question 5.
+- **Failing-first evidence:** recorded in the Task 46 (16 failed) and Task 52 (1 failed) notes. Not reproduced; both are consistent with the old code as read.
 - No test plan exists for this phase.
 
 ## Could not check
 
-- GitHub Copilot behavior (not tested by the plan either).
-- Whether the agents behave as the new text says: no real use yet, since Claude Code loads agents from the main checkout until the merge. Scenario evidence: no evidence yet.
-- `install.py --status`, hosted CI, and the items marked "not compared" above.
+- GitHub Copilot behavior.
+- Whether the agents behave as the new text says: no evidence yet (Claude Code loads agents from the main checkout until the merge).
+- `install.py --status`, hosted CI, the failing-first runs and the items marked "not compared" above.
 
 ## A human decides
 
