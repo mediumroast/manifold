@@ -95,7 +95,7 @@ The input is a review document, `docs/plans/INT-<n>_REVIEW.md` (or `INT-<n>_REVI
    - a table of the deferred and rejected findings (Nits, and any Important finding not repaired), each with the end you propose and a reason: you propose, a human decides and records the decision in the pull request, and none is dropped silently;
    - the open questions for the human, or "None.".
 3. Do not change completed tasks, their notes or the original acceptance lines.
-4. You never fill in **Approved by** or **Amendment approved by**. A human writes their own name and the date; if asked to fill it in, decline as under Intent mode. The coder does not run the repair checkpoint before then.
+4. You never fill in **Approved by** or **Amendment approved by**. A human writes their own name and the date; if asked to fill it in, decline as under Intent mode. The coder does not run the repairs before then.
 5. Make every plan edit with the `Edit` tool, never the shell: no `sed -i`, redirect, `tee` or heredoc into the plan.
 6. Stop after the amendment and report: the section added, the task count, the findings not repaired and the open questions.
 

@@ -40,7 +40,7 @@ A Nit is only what the `reviewer` marked `Nit`; no agent changes a finding's sev
 - **Which route.** In a pull request that changes code, a Nit follows this section and an Important finding takes the amendment; the light path is only for a pull request that changes nothing but text.
 - **Every other Nit repair**, and every Nit repair in a team repository, takes the signed amendment. A Nit that is not repaired is deferred or rejected, with a reason.
 - **Record.** Each Nit's end (`repaired`, `deferred` or `rejected`) is recorded once, in the pull request.
-- **Closing revision.** After small repairs the `reviewer` adds one short closing revision to the review file: it checks only the changes since the reviewed commit and names the new commit.
+- **Closing revision.** With an amendment, the re-review covers the small repairs and is the closing revision. A separate closing revision is added only when there is no amendment: after small repairs the `reviewer` adds one short revision to the review file, which checks only the changes since the reviewed commit and names the new commit.
 
 ## How tests are handled
 
@@ -102,7 +102,7 @@ A shorter route for small text fixes, so they do not need a full amendment round
 - never code, rules, agent permissions, hooks or tests;
 - the diff is shown in the pull request and a human ticks it.
 
-What it skips: the planner amendment and the repair checkpoint. What it keeps: a review of the final commit by the `reviewer` (a revision of `docs/plans/INT-<n>_REVIEW.md`), the four lines of the ready check, with CI of every commit read and ticked, and the human's tick of the diff. One exception needs no further review: since the reviewed commit, only a status changed from `in progress` to `implemented` and the "delivered by" line added with it, nothing else (see "The ready check"). Who judges "text only": the human who ticks judges whether the change is only text and changes no behavior; the author's word does not count, and when the human doubts it, the full amendment round applies.
+What it skips: the planner amendment and the repairs. What it keeps: a review of the final commit by the `reviewer` (a revision of `docs/plans/INT-<n>_REVIEW.md`), the four lines of the ready check, with CI of every commit read and ticked, and the human's tick of the diff. One exception needs no further review: since the reviewed commit, only a status changed from `in progress` to `implemented` and the "delivered by" line added with it, nothing else (see "The ready check"). Who judges "text only": the human who ticks judges whether the change is only text and changes no behavior; the author's word does not count, and when the human doubts it, the full amendment round applies.
 
 ## What earlier cycles taught
 
