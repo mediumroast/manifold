@@ -28,7 +28,7 @@ The cost: the human is the bottleneck for work that is mostly wording, and the p
 
 The human is asked to decide only what needs a human, once, and the work is cut into units a person can judge as a whole. Direction from the owner and coordinator (the planner confirms or changes it; see Open questions):
 
-1. **Signature by severity.** Only Important or higher findings need a signed amendment round. Nits and small repairs are either fixed inside the checkpoint's own pull request before it is signed, or batched into one cleanup task at the end of the phase. The nit decisions are recorded once, in the pull request.
+1. **Signature by severity.** Only Important or higher findings need a signed amendment round. Nits and small repairs are either fixed inside the checkpoint's own pull request before it is signed, or batched into one cleanup task at the end of the phase. The nit decisions are recorded once, in the pull request. (Changed Dec 29, 2026: no batching and no cleanup task; see Open questions.)
 2. **A checkpoint is a coherent deliverable of about 4 to 8 tasks and one pull request.** A checkpoint that would need more is split by deliverable, not by round. Repairs from review stay in the checkpoint they belong to and do not create a new checkpoint heading unless they are Important and a person asks.
 3. **Related owner-only confirmations or one release are one task with sub-steps**, not several tasks (for example the owner's setup steps for one testbed).
 4. **One review per pull request, at the end,** not one revision per amendment round. The limit of three review runs in `REVIEW_CYCLE.md` stays.
@@ -38,7 +38,7 @@ The human is asked to decide only what needs a human, once, and the work is cut 
 ## Affected users and systems
 
 - **The owner** (solo repository), who signs, ticks and approves less often. A team repository keeps its second approver.
-- **Agents:** `planner` (sizing, one cleanup task, owner-only sub-steps), `coordinator` (one ready check per pull request, one-tick form), `reviewer` (one review per pull request, severity of nits), `coder` (repairs nits inside the checkpoint).
+- **Agents:** `planner` (sizing, one cleanup task, owner-only sub-steps), `coordinator` (one ready check per pull request, one-tick form), `reviewer` (one review per pull request, severity of nits), `coder` (repairs nits inside the checkpoint). (Changed Dec 29, 2026: no batching and no cleanup task; see Open questions.)
 - **Files:** `docs/process/REVIEW_CYCLE.md` (sequence, "How findings become plan tasks", light path), `docs/process/HOWTO.md`, `docs/templates/PHASE_PLAN_TEMPLATE.md` (task and checkpoint format, completion checklist, amendment section), `docs/templates/PULL_REQUEST_TEMPLATE.md` ("What remains for you", ticks), `docs/templates/REVIEW_PLAN_TEMPLATE.md`, and their sources under `bundles/base/`.
 - **Both flavors** (`claude` and `copilot`) and every repository that installs the bundle.
 

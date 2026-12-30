@@ -207,15 +207,15 @@ Note: built to the session scratchpad, dry run (9 UPDATE, no conflict), then `in
 
 **Traceability** (intent "We will know when" to file and section, under `bundles/base/`):
 
-| Scenario | File and section |
-|---|---|
-| S1 no signature for Nits | `process/REVIEW_CYCLE.md`, "Nits and small repairs"; `agents/coordinator.agent.md`, "The loop" |
+| Scenario                                 | File and section                                                                                                                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1 no signature for Nits                 | `process/REVIEW_CYCLE.md`, "Nits and small repairs"; `agents/coordinator.agent.md`, "The loop"                                                                   |
 | S2 Important findings decided and signed | the same section; "Where each fact is recorded"; "Light path for text fixes" allows an Important text fix without an amendment, only in a text-only pull request |
-| S3 checkpoint size, repairs in place | `templates/PHASE_PLAN_TEMPLATE.md`, checkpoint and amendment comments; `agents/planner.agent.md`, "Checkpoints" |
-| S4 owner steps are one task | the same two places |
-| S5 one review | `process/REVIEW_CYCLE.md`, "How cycles end"; `agents/reviewer.agent.md`, "Where you fit" |
-| S6 one tick | `templates/PULL_REQUEST_TEMPLATE.md`, "What remains for you" |
-| S7 protections unchanged | unchanged: coder approval check, held-out rule, "Human fields and slugs" |
+| S3 checkpoint size, repairs in place     | `templates/PHASE_PLAN_TEMPLATE.md`, checkpoint and amendment comments; `agents/planner.agent.md`, "Checkpoints"                                                  |
+| S4 owner steps are one task              | the same two places                                                                                                                                              |
+| S5 one review                            | `process/REVIEW_CYCLE.md`, "How cycles end"; `agents/reviewer.agent.md`, "Where you fit"                                                                         |
+| S6 one tick                              | `templates/PULL_REQUEST_TEMPLATE.md`, "What remains for you"                                                                                                     |
+| S7 protections unchanged                 | unchanged: coder approval check, held-out rule, "Human fields and slugs"                                                                                         |
 
 ## Review amendment (round 1)
 
@@ -300,5 +300,42 @@ Note: replaced the step 6 wording. `test_int28_howto_nit_tasks` failed before, p
 | `F7`: light path and small repairs overlap             | repaired     | Fold into Task 9, one sentence: in a pull request that changes code, a Nit follows "Nits and small repairs" and an Important finding takes the amendment; the light path is only for a pull request that changes nothing but text. It states a rule, so it needs your signature. |
 | `F8`: plan notes keep the old `batched` wording        | repaired     | Fold into Task 9: its completion note records that the wording no longer applies, and the unrecorded follow-up fix.                                                                                                                                                              |
 | `F9`: no traceability table                            | repaired     | Small repair: add the review's S1 to S7 table under the Completion checklist. The review standard asks for it.                                                                                                                                                                   |
+
+**Open questions:** None.
+
+## Review amendment (round 2)
+
+**Source:** `docs/plans/INT-28_REVIEW.md`, revision 2 (commit `f1b8016`)
+**Amendment approved by:** Michael Hay on Dec 30, 2026
+**Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is; the coder will not run these repairs while it holds a slug.
+
+**Owner's decision** (the owner, in chat, Dec 30, 2026): asked "Should the planner write a second amendment to fix these?", the answer was "Yes, write it".
+
+- Signing approves one added sentence in the reviewer's compliance pass, although "Out of scope" above leaves the reviewer's passes alone. No other pass or severity definition changes.
+- Recorded here (`F11`): the step 4 exception in `HOWTO.md` ("except a small Nit repair ...") was added by the orchestrating session at the owner's request in chat, then built and reinstalled. Rule exception: build output under `/private/tmp`, in the session scratchpad.
+
+### Repairs to CP1
+
+### Task 12 — Fix the five open findings of review revision 2
+
+Note: added the reviewer sentence (`F10`), the closing-revision wording (`F13`), "the repairs" wording (`F6`) and the two intent pointers (`F12`); `F11` is recorded in the amendment text above. `test_int28_review_round2` failed before the change (`pytest bundles/base/tests -q -k int28_review_round2`: 1 failed) and passes after (`-k int28`: 10 passed); no existing test edited. `grep -c` on the intent: 2. `build.py --check`: lint ok; `pytest bundles/base/tests -q`: 2278 passed, 1 skipped. Reinstalled with `install.py --apply` (no `--force`), `--status`: 26 ok, no `MODIFIED` or `MISSING`. Rule exception: build and unzip output in the session scratchpad, which is under `/private/tmp`.
+
+**Source:** `INT-28_REVIEW.md F10`, `F6`, `F11`, `F12`, `F13`
+**Files:** under `bundles/base/`: `agents/reviewer.agent.md`, `agents/planner.agent.md`, `process/REVIEW_CYCLE.md`, `HOWTO.md`, `tests/test_bundle.py`; `intent/INT-28-lighter-process.md`; and the installed copies, written by `install.py`
+**Action:** MODIFY
+**Change:** First add `test_int28_review_round2` and show it failing. Do not edit an existing test. Then:
+
+- `F10`, reviewer, compliance pass: after "Report unplanned changes and unexplained gaps." add "A small Nit repair named in the coder's report is not an unplanned change, even outside the file inventory (see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`)."
+- `F13`, "Closing revision" in the cycle and step 10 of the guide: say that with an amendment the re-review covers the small repairs and is the closing revision; a separate closing revision is added only when there is no amendment.
+- `F6`: in the cycle's light path, "the repair checkpoint" becomes "the repairs"; in the planner, "does not run the repair checkpoint" becomes "does not run the repairs"; in the guide, "runs the approved repairs only" becomes "runs the approved repairs, and any small repairs not yet made".
+- `F12`, intent: leave its text as it is and add, after "Proposed outcome" item 1 and after the "Agents" line of "Affected users and systems": "(Changed Dec 29, 2026: no batching and no cleanup task; see Open questions.)"
+- Reinstall as in Task 8. Do not hand-edit installed files.
+
+**Acceptance:** `test_int28_review_round2` asserts `is not an unplanned change` (both reviewer flavors) and `is the closing revision` (cycle and guide), and that `and the repair checkpoint` (cycle), `does not run the repair checkpoint` (both planner flavors) and `approved repairs only` (guide) are gone. `grep -c "Changed Dec 29, 2026: no batching" intent/INT-28-lighter-process.md` prints `2`.
+**Todo:** [x]
+
+**Verification:** `python3 bundles/base/tools/build.py --check` prints `lint ok`, `.venv/bin/python -m pytest bundles/base/tests -q` passes with 0 failures, and after the reinstall `install.py --status` reports no `MODIFIED` or `MISSING` file.
+
+**Findings not repaired:** none. Signing accepts the repair of the four Nits (`F6`, `F11`, `F12`, `F13`).
 
 **Open questions:** None.

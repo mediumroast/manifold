@@ -59,7 +59,7 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/I
 **What the agents will not do.** Start the repair before that line is filled in by a person.
 
 ### 8. Repair
-**What usually happens.** The `coder` runs the approved repairs only: failing tests first, the fixes, then the gates with counts, and a stop. It is not the agent that reviewed.
+**What usually happens.** The `coder` runs the approved repairs, and any small repairs not yet made: failing tests first, the fixes, then the gates with counts, and a stop. It is not the agent that reviewed.
 **What you do.** Read the report and tell it to continue or stop.
 **What the agents will not do.** Edit the review document (only the `reviewer` writes it), or start the next checkpoint unasked.
 
@@ -69,7 +69,7 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/I
 **What the agents will not do.** Delete or rewrite an earlier finding.
 
 ### 10. Close
-**What usually happens.** The cycle ends at a re-review with nothing open or only Nits. The limit is three runs per pull request (the first review is run 1), or until you say enough. After small repairs the `reviewer` adds one short closing revision (see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`). In the final pull request the `coordinator` marks the finished plan, and the intent when the owner agrees it is covered, `implemented`; it counts when you merge.
+**What usually happens.** The cycle ends at a re-review with nothing open or only Nits. The limit is three runs per pull request (the first review is run 1), or until you say enough. With an amendment, the re-review covers the small repairs and is the closing revision. A separate closing revision is added only when there is no amendment: after small repairs the `reviewer` adds one short revision (see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`). In the final pull request the `coordinator` marks the finished plan, and the intent when the owner agrees it is covered, `implemented`; it counts when you merge.
 **What you do.** Say the cycle is done, or accept the remainder in writing. After the third run with an Important finding open, you decide.
 **What the agents will not do.** Call the cycle done or run a fourth round on their own.
 

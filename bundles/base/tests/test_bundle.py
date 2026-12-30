@@ -2986,3 +2986,15 @@ def test_int28_howto_nit_tasks():
     t = _howto()
     assert "turn Nits into tasks unless you ask" not in t
     assert "How findings become plan tasks" in t
+
+
+def test_int28_review_round2():
+    for out in _both_flavors("reviewer"):
+        assert "is not an unplanned change" in out
+    cycle, howto = _review_cycle(), _howto()
+    for text in (cycle, howto):
+        assert "is the closing revision" in text
+    assert "and the repair checkpoint" not in cycle
+    for out in _both_flavors("planner"):
+        assert "does not run the repair checkpoint" not in out
+    assert "approved repairs only" not in howto
