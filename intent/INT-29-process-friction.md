@@ -3,10 +3,10 @@ id: INT-29
 title: Remove process friction that earns nothing
 author: Michael Hay
 created: 2026-11-27
-status: draft
+status: accepted
 affects: [bundles/base/agents/coordinator.agent.md, bundles/base/agents/reviewer.agent.md, bundles/base/agents/coder.agent.md, docs/templates/PULL_REQUEST_TEMPLATE.md, docs/templates/PHASE_PLAN_TEMPLATE.md, docs/templates/REVIEW_PLAN_TEMPLATE.md, docs/process/REVIEW_CYCLE.md, docs/process/BREACH_PROCEDURE.md, .manifold/hooks/guard.py]
 drafted_with: [claude-sonnet-5-5]
-accepted_by: "<Insert Name of acceptor on Date of acceptance, ex. M. Kusanagi on Jan-01-2027>"
+accepted_by: Michael Hay on Dec 30, 2026
 # Instructions: read the intent, set status to accepted, then replace the whole quoted slug above (the quotes stay, the brackets go) with your name and the date. An agent leaves it as it is.
 ---
 
@@ -68,6 +68,7 @@ Each ritual either has a way to be done by the agent that is asked to do it, or 
 ## Scenario seeds
 
 ### S1 — The coordinator can do what it is told
+
 **Who:** The owner.
 **Wants:** The pull request description to be updated by the coordinator, or to get one complete block to paste once.
 **So that:** I do not paste a changed body after each push.
@@ -75,6 +76,7 @@ Each ritual either has a way to be done by the agent that is asked to do it, or 
 **Must never:** Let the coordinator write a human field, tick a box, or edit the body without the owner's go-ahead.
 
 ### S2 — A push does not make the description wrong
+
 **Who:** The owner.
 **Wants:** The description's commit-specific facts to be written for the final commit.
 **So that:** I do not read stale hashes.
@@ -82,6 +84,7 @@ Each ritual either has a way to be done by the agent that is asked to do it, or 
 **Must never:** Accept a CI tick for a commit that is not the head.
 
 ### S3 — A shorter pull request description
+
 **Who:** The owner.
 **Wants:** About five sections and one **Instructions** block.
 **So that:** I read less and tick once.
@@ -89,6 +92,7 @@ Each ritual either has a way to be done by the agent that is asked to do it, or 
 **Must never:** Drop the review, findings or CI lines, or the **Instructions** the owner needs for the tick.
 
 ### S4 — One exceptions check per pull request
+
 **Who:** The coordinator and the owner.
 **Wants:** The guard log compared with the agents' Rule exceptions lines once at the end.
 **So that:** A real breach is still found, with less repeated work.
@@ -96,6 +100,7 @@ Each ritual either has a way to be done by the agent that is asked to do it, or 
 **Must never:** Hide a breach, skip recording one, or edit the guard log.
 
 ### S5 — A short review for a small change
+
 **Who:** The owner and the reviewer.
 **Wants:** A re-review that covers only the findings and the new diff.
 **So that:** The review file stays readable.
@@ -103,6 +108,7 @@ Each ritual either has a way to be done by the agent that is asked to do it, or 
 **Must never:** Skip the review of the final commit or delete a finding.
 
 ### S6 — Fewer fields to fill
+
 **Who:** The owner.
 **Wants:** The plan approval and one confirmation per pull request.
 **So that:** I sign what needs me.
@@ -120,9 +126,9 @@ Each ritual either has a way to be done by the agent that is asked to do it, or 
 
 ## Open questions
 
-- **May the coordinator run `gh pr edit` on a pull request body?** Why: the template tells it to fill the description and the guard blocks it (guard log, Nov 27, 2026). Consequence: yes means a recorded owner go-ahead per pull request and a narrow guard allowance (a body file in the scratchpad, or an inline body); no means it gives one block to paste. Recommendation: no change to the guard; one paste block at ready time. Who: the owner. Answer:
-- **Is the CI tick the CI confirmation?** Why: **Confirmed by** and the tick are two acts for one fact. Consequence: one fewer field. Recommendation: yes, with the commit hash written next to the tick. Who: the owner. Answer:
-- **Is the guard log compared once per pull request?** Why: the Rule exceptions line comes from the Phase 2 guardrails work (INT-20). Consequence: fewer repeated checks; a breach is found later. Recommendation: yes, by the reviewer at the end; the coordinator only on a refusal. Who: the owner. Answer:
-- **Widen the light path to any no-behavior change?** Why: it covers only text today (INT-26). Recommendation: yes for a solo repository, a human judges. Who: the owner. Answer:
-- **Drop the file inventory and empty Needs and Provides lines from the plan template?** Recommendation: yes. Who: the owner. Answer:
-- **Which release carries this?** Recommendation: the release after INT-28; do not hold Phase 4. Who: the owner. Answer:
+- **May the coordinator run `gh pr edit` on a pull request body?** Why: the template tells it to fill the description and the guard blocks it (guard log, Nov 27, 2026). Consequence: yes means a recorded owner go-ahead per pull request and a narrow guard allowance (a body file in the scratchpad, or an inline body); no means it gives one block to paste. Recommendation: no change to the guard; one paste block at ready time. Who: the owner. Answer: Yes (Dec 30, 2026, in chat). The coordinator updates the description, with the owner's go-ahead once per pull request.
+- **Is the CI tick the CI confirmation?** Why: **Confirmed by** and the tick are two acts for one fact. Consequence: one fewer field. Recommendation: yes, with the commit hash written next to the tick. Who: the owner. Answer: Yes (Dec 30, 2026, in chat). The tick is the only CI confirmation, with the commit hash next to it.
+- **Is the guard log compared once per pull request?** Why: the Rule exceptions line comes from the Phase 2 guardrails work (INT-20). Consequence: fewer repeated checks; a breach is found later. Recommendation: yes, by the reviewer at the end; the coordinator only on a refusal. Who: the owner. Answer: Yes (Dec 30, 2026, in chat). Once per pull request, by the reviewer at the end; the coordinator only on a refusal.
+- **Widen the light path to any no-behavior change?** Why: it covers only text today (INT-26). Recommendation: yes for a solo repository, a human judges. Who: the owner. Answer: Yes (Dec 30, 2026, in chat). Any change the owner judges alters no behavior, in a solo repository; review, final-commit CI and the tick stay.
+- **Drop the file inventory and empty Needs and Provides lines from the plan template?** Recommendation: yes. Who: the owner. Answer: Yes (Dec 30, 2026, in chat). Drop the file inventory, empty Needs and Provides lines and a Prerequisites list with nothing outstanding.
+- **Which release carries this?** Recommendation: the release after INT-28; do not hold Phase 4. Who: the owner. Answer: 0.4.0 (Dec 30, 2026, in chat).
