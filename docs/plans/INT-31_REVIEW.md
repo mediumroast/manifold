@@ -1,24 +1,25 @@
 # INT-31_REVIEW.md
 
-**Phase:** INT-31_PLAN.md, whole plan (CP1)
+**Phase:** INT-31_PLAN.md, whole plan (CP1 and review amendment round 1)
 **Intent:** INT-31, `intent/INT-31-main-session.md`
-**Commit reviewed:** `7debbcee33251e567bdd676c06e4d09191e8020a`, branch `claude/exciting-shirley-e140f4` (diff `208b589..HEAD`, three commits)
-**Plan version:** `79fe938`; Approved by "Michael Hay on Dec 30, 2026"; no amendment
+**Commit reviewed:** `f39b538b1dc57bdb17d6ecc6842814f2725ff5f1`, branch `claude/exciting-shirley-e140f4` (this revision: `git diff 7debbce..HEAD`, four commits)
+**Plan version:** as of `97c4b9c`; Approved by "Michael Hay on Dec 30, 2026"; amendment approved by "Michael Hay on Dec 31, 2026"
 **Policy used:** `REVIEW.md`. The `Review process` second-approver rule does not apply (solo repository).
-**Revision:** 1, 2026-12-31 06:56
+**Revision:** 2, 2026-12-31 07:23
 
 ## Revision log
 
 | Revision | Timestamp | Commit reviewed | What this revision did |
 |---|---|---|---|
 | 1 | 2026-12-31 06:56 | `7debbce` | First review |
+| 2 | 2026-12-31 07:23 | `f39b538` | Checked the round 1 repairs: F1 to F7 repaired; added F8 (Nit) |
 
 ## Counts by severity
 
 | Severity | Open | Repaired |
 |---|---|---|
-| Important | 2 | 0 |
-| Nit | 5 | 0 |
+| Important | 0 | 2 |
+| Nit | 1 | 5 |
 
 Deferred and rejected findings are a human's decision and are counted in the pull request, not here.
 
@@ -27,58 +28,52 @@ Deferred and rejected findings are a human's decision and are counted in the pul
 ### Bugs
 
 **F1 (Important): the "Without Python" steps add a hook that needs Python and then blocks every tool call**
-- **Location:** `bundles/base/INSTALL.md:139` (the new bullet under "Without Python", line 130)
-- **Evidence:** the JSON to add by hand runs `command -v python3 ... || { ... exit 2; }`, with matcher `Bash|Edit|Write|MultiEdit|NotebookEdit` (read in the block and in `.claude/settings.json`). A reader of that section who has no `python3` and follows it loses those tools in every session in the project, the main session included. Before this change only the agents were blocked. The message then says the guard script is missing, which is the wrong cause, and suggests running `install.py`, which needs Python. The `python3` warning at line 83 is in another section.
-- **Direction:** say at the bullet that the hook needs `python3`, and that without it the hook should not be added (the main session is then instruction only). The wrong "script is missing" text for a missing `python3` predates this change (`GUARD_COMMAND`); it now also reaches the main session, so consider it as a follow-up.
-- **State:** `open`
+- **Location:** `bundles/base/INSTALL.md:139`
+- **Evidence (revision 1):** the hand-added JSON blocks `Bash`, `Edit` and `Write` calls in every session when `python3` is missing, and the bullet did not say so.
+- **State:** `repaired` in `e0acc79`. Line 139 now says the hook needs `python3`, not to add it without, and that the main session is then instruction only. `test_int31_repair_without_python` passes. The "script is missing" message for a missing `python3` is unchanged; the plan records it as a follow-up.
 
 **F2 (Important, rare case): `--uninstall` can leave its own hook in `settings.json` and say nothing**
-- **Location:** `bundles/base/install.py:617` (`if GUARD_SCRIPT_REL in recorded:`), against plan Task 5, item 2
-- **Evidence:** read, not run. Install does not record a file it skipped as a conflict (`install.py:537-539`). If a different `.manifold/hooks/guard.py` already existed at first install (for example an older copy placed by hand), the hook is still added and recorded under `guard_hook`. Uninstall then skips the whole removal because `guard.py` is not in `files`, deletes the manifest and prints "Uninstalled". The plan says to remove the recorded handler, and `INSTALL.md` says uninstall removes its own hook. No test covers this.
-- **Direction:** decide the removal from the recorded hook, not from whether the script is recorded; keep the script-retention logic separate; add a test with a pre-existing `guard.py`.
-- **State:** `open`
+- **Location:** `bundles/base/install.py:622-627`
+- **Evidence (revision 1):** removal was skipped when `guard.py` had never been recorded.
+- **State:** `repaired` in `e0acc79`. Removal now runs when `guard_hook` is recorded, and an unreadable settings file gets a `KEEP` row and exit 2 on `--apply`. Both `test_int31_repair_uninstall_foreign_script*` tests pass. A hook the user has since edited is still left without a row in this case; that follows Task 5 item 2 (remove only the equal handler), and the script it names is not the bundle's and stays.
 
 **F3 (Nit): a failed settings write leaves a half-recorded install**
-- **Location:** `bundles/base/install.py:557-563`
-- **Evidence:** read, not run. `path.write_bytes(content)` runs after the payload files and before the instructions block and manifest. `main()` catches only `InstallError`, so a read-only `.claude/settings.json` would end in a traceback with no manifest written.
-- **Direction:** report it as a CONFLICT row and finish the install.
-- **State:** `open`
+- **Location:** `bundles/base/install.py:557-570`
+- **State:** `repaired` in `e0acc79`. `OSError` is caught (line 565), a `CONFLICT` row is printed, the manifest is still written and the exit is 2. `test_int31_repair_unwritable_settings` passes (not skipped).
 
 ### Security
 
 **F4 (Nit): the `--force` copy of `settings.json` is not git-ignored**
-- **Location:** `bundles/base/install.py:558-561`; `.manifold/.gitignore` (its only entry is `guard-log.jsonl`)
-- **Evidence:** the file is copied to `.manifold/archive/<stamp>/.claude/settings.json`. Claude Code settings can hold environment values (unverified here: confirm with the settings documentation). `INSTALL.md`'s commit step stages `.manifold`. A user who ignores their own `settings.json` would still commit the copy.
-- **Direction:** ignore `.manifold/archive/`, or tell the user to check the copy before staging.
+- **Location:** `bundles/base/config/manifold.gitignore`, `.manifold/.gitignore`
+- **State:** `repaired` in `e0acc79` (bundle) and `f39b538` (installed copy, equal to its source). `archive/` is ignored; `test_int31_repair_archive_ignored` passes. The case after uninstall is F8.
+
+**F8 (Nit): after `--uninstall` the archived copies are no longer git-ignored**
+- **Location:** `bundles/base/install.py:640-652` (uninstall removes every recorded, unmodified file); `.manifold/manifest.json:21` records `.manifold/.gitignore`; statements at `bundles/base/README.md:131` and `:139`, `bundles/base/INSTALL.md:85`
+- **Evidence:** read, not run. Uninstall removes `.manifold/.gitignore` and leaves `.manifold/archive/`, so an archived `.claude/settings.json` becomes an ordinary untracked file that `git add .manifold` would stage. It needs a `--force` replacement first, then an uninstall.
+- **Direction:** keep that `.gitignore` while an archive exists, or say at uninstall (and in `INSTALL.md`) that the copies are no longer ignored.
 - **State:** `open`
 
 ### Compliance
 
-No unplanned file: every changed file is named on a task's **Files** line or is an installed copy (Task 8) or the intent and plan themselves. The recorded deviations (Tasks 4, 6, 7) match the diff. `guard.py` changes in its docstring only. All three client settings constraints are met in the code read: the change is shown first, unreadable files are left alone, and other clients are stated as instruction only or unverified.
+No unplanned file: every file changed since `7debbce` is named on a task's **Files** line (Tasks 9 to 15), is one of the two files of the amendment's F5 small repair, or is the plan or this review. Tasks 9 to 15 each carry a note with a command and result. The signed amendment's texts for F1, F5, F6 and F7 match the diff.
 
 **F5 (Nit): the guide's statement of live evidence is now out of date**
-- **Location:** `bundles/base/HOWTO.md:123` and its installed copy `docs/process/HOWTO.md:123`, against `docs/agents/harness-capabilities.md` ("Observed in a plain main session")
-- **Evidence:** the guide says it is limited to what that record holds and that "the only live evidence recorded is one refusal in a Claude Code subagent". This change adds main-session refusals to the record. It errs on the side of claiming less, and plan Concern 2 chose to ship no main-session observation.
-- **Direction:** reword so the sentence is true without claiming more for users' installs.
-- **State:** `open`
+- **Location:** `bundles/base/HOWTO.md:123`, `docs/process/HOWTO.md:123`, `bundles/base/INSTALL.md:106`
+- **State:** `repaired` in `e0acc79` and `f39b538`. All three carry the amendment's replacement sentences; a search of the bundle, `docs/process` and `docs/agents` found no remaining "only a subagent" statement. "Documented, not seen" stays by the owner's answer to the amendment's second open question.
 
 **F6 (Nit): the bad-brief rule names a narrower set of valid permissions in its last sentence than in its first**
 - **Location:** `bundles/base/agents/coordinator.agent.md:19`, `bundles/base/agents/reviewer.agent.md:15`
-- **Evidence:** the first sentence counts a repository document and a recorded line a rule names as human sources; "Still valid:" lists only this definition and the person's quoted words. The text matches Task 3, but an agent could read the second list as complete and stop on a permission `AGENTS.md` or a recorded go-ahead gives.
-- **Direction:** make the two lists agree, or mark the second as examples.
-- **State:** `open`
+- **State:** `repaired` in `e0acc79`; installed in `f39b538` (`.claude/agents/coordinator.md:24`, `reviewer.md:20`). Both lists now agree. `test_int31_repair_bad_brief` and `test_int31_bad_brief` pass.
 
 **F7 (Nit): the double-hook counting rule covers refusals only**
-- **Location:** `bundles/base/process/BREACH_PROCEDURE.md` "How to record", item 5
-- **Evidence:** `guard.py` `run()` also logs `exception-used` for each allowed exception, so a subagent under both hooks would log each use twice. `INSTALL.md` says the coordinator lists every use. Allow entries are not single-use (`excepted`, `path_exception`), so no grant is consumed twice.
-- **Direction:** say that the same applies to `exception-used` lines.
-- **State:** `open`
+- **Location:** `bundles/base/process/BREACH_PROCEDURE.md:21`
+- **State:** `repaired` in `e0acc79`; installed copy equal to its source. `test_int31_repair_exception_lines` passes.
 
 ### Tests
 
-No finding. The test diff only appends after the previous last line of `bundles/base/tests/test_bundle.py`; no existing test was edited. This is not a bug fix, so no failing-first test is required; the plan's "failed before" notes were not reproduced.
+No finding. The test diff since `7debbce` adds `import os` and appends seven `test_int31_repair_*` tests; no existing test was edited. The plan records that all seven failed before their repairs. That was not reproduced by running them against the old code; from reading `7debbce`, each asserts something that code or text did not have.
 
-Scenario seeds (documents and agent instructions):
+Scenario seeds (documents and agent instructions), unchanged by this round:
 
 | Seed | Where met | Behavior |
 |---|---|---|
@@ -88,52 +83,57 @@ Scenario seeds (documents and agent instructions):
 
 ### Context files
 
-No finding. `AGENTS.md` carries the new section and rule sentence; the installed process documents, template and `guard.py` compare equal to their sources.
+No finding. The repairs leave `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` current.
 
 ## Rule exceptions compared
 
 | Line | Compared with | Result |
 |---|---|---|
-| planner: one refused `python3 -c` on `settings.local.json` (`protected-file`), not retried; an earlier allowed `head -c 600` | main checkout guard log, 2026-12-31T03:41:13Z, `planner`, `protected-file` | Refusal matches, no retry logged. The allowed `head` leaves no log line: not verifiable. |
-| coder, Tasks 1 to 7: one refused `python3 -B -c` (`no-heredocs`) | main checkout guard log, 04:07:23Z, `coder`; plan summary | Matches. |
-| coder, Task 8 record and README: none | guard log, diff | No later `coder` line. Matches. |
-| main session: none | guard logs, commit log | No contrary line. Weak check: a desktop-app main session loads `.claude/` from the main checkout, which has no `settings.json`, so its refusals would not be logged. Whether each commit was asked for was not compared (no transcript read). |
+| planner (first plan): one refused `python3 -c` on `settings.local.json` (`protected-file`), not retried; an earlier allowed `head -c 600` (revision 1) | main checkout guard log, 03:41:13Z | Refusal matches, no retry logged. The allowed `head` is not verifiable. |
+| coder, Tasks 1 to 7: one refused `python3 -B -c` (`no-heredocs`) (revision 1) | main checkout guard log, 04:07:23Z; plan summary | Matches. |
+| coder, Task 8 record and README: none (revision 1) | guard log, diff | Matches. |
+| main session: none (revision 1) | guard logs, commit log | No contrary line; weak check. |
+| planner (amendment): none | main checkout guard log, commit `a1b52a0` | No later `planner` line; matches. |
+| coder (repairs): none; four edits held once by the auto mode classifier for a re-check, reissued unchanged | main checkout guard log, commit `e0acc79` | No `coder` line after 04:07:23Z. The four holds are the client's, not the guard's: not verifiable from the logs or the diff, and no transcript was read. Whether a hold for re-check counts under "A refusal is final" is for the owner; as reported, the same call was repeated and no other route was used. |
+| coder (Task 15 note): none | guard log, commit `97c4b9c` | No contrary line. |
+| reviewer (run 1): none | guard logs | No `reviewer` line from that run; matches. |
+| main session: none | guard logs, commits `a1b52a0`, `e0acc79`, `97c4b9c`, `f39b538` | No contrary line. Whether each commit was asked for: not compared (no transcript read). |
 
-The worktree log's four lines (14:45:11Z to 14:46:15Z) are the owner's deliberate Task 8 test and match the capability record word for word. The main checkout's lines of 2026-11-11 and 2026-12-30 (03:59:23Z, 04:11:43Z) predate this worktree's work and are not this change's (inference from their times). No `.manifold/guard-allow.json` exists in either checkout and there is no `exception-used` line. No diff file was found that a logged refusal had tried to write.
+The main checkout's log has five lines, the last at 2026-12-31T04:07:23Z. The worktree's log holds the owner's four Task 8 lines only. No `.manifold/guard-allow.json` exists in either checkout and there is no `exception-used` line.
 
 ## Gates run
 
-All with the system `python3` 3.11.3 (no `.venv`), bytecode and pytest cache off.
+On `f39b538`, system `python3` 3.11.3 (no `.venv`), bytecode and pytest cache off.
 
 | Command | Counts | Result |
 |---|---|---|
 | `python3 bundles/base/tools/build.py --check` | | `lint ok` |
-| `python3 -m pytest bundles/base/tests -q` | 2323 passed, 1 skipped | pass |
-| `python3 -m pytest bundles/base/tests -q -k int31` | 25 passed, 2299 deselected | pass |
+| `python3 -m pytest bundles/base/tests -q` | 2330 passed, 1 skipped | pass |
+| `python3 -m pytest bundles/base/tests -q -k int31` | 32 passed, 2299 deselected | pass |
+| `python3 -m pytest bundles/base/tests -q -k int31_repair` | 7 passed, 2324 deselected | pass |
 | `cd server && python3 -m pytest -q` | 770 passed, 76 skipped | pass |
 | `python3 -m pytest tests/live -q` | 24 passed | pass |
 | `python3 tools/vendor_web.py --check` | | vendored files match a fresh build |
 | `python3 .manifold/scratch/dist/manifold-base-0.3.1/install.py --target . --status` | 26 files `ok` | `guard hook ok` |
 
-The bundle used for `--status` was built before the last `README.md` edit; that file is not installed.
-
 ## CI on the pushed commit
 
-Not checked: there is no pull request, and `gh run list --commit 7debbce...` returned no runs.
+Not checked: `f39b538` is on no remote branch and there is no pull request.
 
 ## Tests run and changed
 
-No existing test changed. New tests: the `test_int31_*` cases (25 run).
+No existing test changed. New since revision 1: seven `test_int31_repair_*` cases.
 
 ## Could not check
 
-- F2 and F3 were read from the code, not reproduced: the reviewer writes only this file.
+- F8 was read from the code, not reproduced: the reviewer writes only this file.
+- The failing-first results of the seven repair tests.
+- The coder's four held edits, and whether each commit was asked for.
+- The owner's Task 15 `--apply` output (the status check above was rerun).
 - Vendor statements (settings hooks in subagents, trust dialog, mid-session reload, `${CLAUDE_PROJECT_DIR}`): the pages were not re-read.
-- Whether a user setting that disables hooks would leave `--status` saying `guard hook ok` (it reads only the hook entry): unverified, confirm with the Claude Code hooks page.
+- Whether a user setting that disables hooks would leave `--status` saying `guard hook ok`: unverified, confirm with the Claude Code hooks page.
 - The guard in the desktop app, other clients and plugin agents.
-- The dry-run output of Task 7 as it stood before the install.
-- The planner's allowed `head` read.
 
 ## A human decides
 
-This review does not approve or block the change. A human approves, informed by the findings above. The new text that changes agent behavior (the main-session section, the bad-brief rule, the exceptions sentences) needs the owner's approval; the plan approval covers the plan, and no approval of the final wording is recorded yet.
+This review does not approve or block the change. A human approves, informed by the findings above. The text that changes agent behavior (the main-session section, the bad-brief rule, the exceptions sentences) needs the owner's approval. The plan and amendment approvals cover the planned and quoted wording; no separate approval of the final wording is recorded.
