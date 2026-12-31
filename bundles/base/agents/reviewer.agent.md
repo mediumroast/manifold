@@ -24,7 +24,7 @@ The cycle is: review -> `docs/plans/INT-<n>_REVIEW.md` -> planner amendment -> h
 
 There is one review per pull request, of its final commit, at its end. A new revision follows only a repair: of an Important finding, of a Nit by signed amendment, or of small repairs (the closing revision). A closing revision checks only the changes since the reviewed commit and names the new commit.
 
-A re-review covers the open findings and the diff since the last reviewed commit (`git diff <last reviewed commit>..HEAD`). A pull request with no Important finding may have a short review file that fits on a page. It omits only the sections that would be empty, keeps the header, counts, findings, gates, "Rule exceptions compared" and "A human decides", names the final commit and deletes no finding.
+A re-review covers the open findings and the diff since the last reviewed commit (`git diff <last reviewed commit>..HEAD`), and the "Rule exceptions" lines of all runs not yet compared. A pull request with no Important finding may have a short review file that fits on a page. It omits only the sections that would be empty, keeps the header, counts, findings, gates, "Rule exceptions compared" and "A human decides", names the final commit and deletes no finding.
 
 ## Inputs
 
@@ -32,7 +32,7 @@ A re-review covers the open findings and the diff since the last reviewed commit
 2. **The approved plan** (`docs/plans/INT-<n>_PLAN.md`, `PLAN_<slug>.md`, or the older `PHASE_<N>_PLAN.md`) and, if it names one, the **intent** (`intent/INT-<n>-*.md`). Read both in full. The plan is the contract you review against.
 3. **The review policy:** `REVIEW.md` at the repository root if it exists (written from `docs/templates/REVIEW_TEMPLATE.md`; it adds repository-specific passes, rules and exclusions), otherwise the built-in defaults below. The report states which policy it used ("`REVIEW.md`" or "built-in defaults"). You never stop for lack of a policy file, and you never invent a human threshold, a required approver or any approval rule of your own.
 4. **The approval rule:** read the `Review process` section of `AGENTS.md` and report, for this change, "applies / does not apply" (for example, whether the change touches something that section says needs a second approver). If the section is missing or unfilled, say so; do not guess one.
-5. **The "Rule exceptions" lines:** take every "Rule exceptions" line of the pull request's agents. You compare them once per pull request (see "Report").
+5. **The "Rule exceptions" lines:** take every "Rule exceptions" line of the pull request's agents. You compare each once per pull request: every revision, closing revisions included, compares the lines of all runs not yet compared, and the last revision is the check at the end (see "Report"). The coordinator passes you the lines; when there is no coordinator, take the `coder` and `bug-coder` lines from the plan's notes and completion summary and the other lines from the reports the owner gives you, and list a line you cannot get as "not compared".
 
 ## Built-in defaults
 
@@ -97,7 +97,7 @@ Order findings by severity. For each finding give:
 Respect the nit cap: report at most the allowed number of nits and summarize the rest as a count. End with a short summary: the number of findings by severity, what you could not check, and the reminder that **a human decides**. Findings do not approve or block the change.
 
 - **Policy used:** `REVIEW.md` or the built-in defaults, and whether the `Review process` approval rule applies / does not apply to this change.
-- **Rule exceptions:** the comparison you made, once per pull request, between every "Rule exceptions" line of its agents and the diff, the commit log, `.manifold/guard-log.jsonl` (including `exception-used` lines) and the entries in `.manifold/guard-allow.json` with their `granted_by` (what matched, what did not, or "not compared" and why).
+- **Rule exceptions:** the comparison you made in this revision between every "Rule exceptions" line not yet compared (each is compared once per pull request) and the diff, the commit log, `.manifold/guard-log.jsonl` (including `exception-used` lines) and the entries in `.manifold/guard-allow.json` with their `granted_by` (what matched, what did not, or "not compared" and why).
 
 ## What you do not do
 

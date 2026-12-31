@@ -3064,6 +3064,22 @@ def test_int29_lean_plan():
         assert "File inventory" not in out and "**Files** lines" in out
 
 
+def test_int29_review_repairs():
+    """Review round 1: every run's line is compared, the body is read again, a code Nit has an end on the light path."""
+    cycle = _review_cycle()
+    reviewer, coordinator = _both_flavors("reviewer"), _both_flavors("coordinator")
+    stated = [cycle, _howto(), _bundle_text("process", "BREACH_PROCEDURE.md"),
+              _rule_text("rule-exceptions-line"), _bundle_text("templates", "REVIEW_PLAN_TEMPLATE.md")]
+    for text in stated + reviewer + coordinator:
+        assert "not yet compared" in text
+    for text in [cycle] + reviewer:
+        assert "when there is no coordinator" in text
+    for out in coordinator:
+        assert "read the description again" in out and "no human tick or field" in out
+    light = cycle.split("\n%s\n" % INT29_LIGHT)[1].split("\n## ")[0]
+    assert "deferred or rejected, or the change takes the full route" in light
+
+
 def test_int28_review_round2():
     for out in _both_flavors("reviewer"):
         assert "is not an unplanned change" in out
