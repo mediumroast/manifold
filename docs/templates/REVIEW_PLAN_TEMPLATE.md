@@ -60,7 +60,7 @@ Order by pass, then by severity. One block per finding, ids never reused (`F1`, 
 
 ## Rule exceptions compared
 
-Every "Rule exceptions" line of the pull request's agents, compared once: each revision adds the lines of all runs not yet compared and keeps the earlier rows, and the last revision is the check at the end. Compare against the diff, the commit log, `.manifold/guard-log.jsonl` (including `exception-used` lines) and the `.manifold/guard-allow.json` entries with their `granted_by`: what matched, what did not, or "not compared" and why.
+Every "Rule exceptions" line of the pull request's agents, and the main session's, compared once: each revision adds the lines of all runs not yet compared and keeps the earlier rows, and the last revision is the check at the end. Compare against the diff, the commit log, `.manifold/guard-log.jsonl` (including `exception-used` lines) and the `.manifold/guard-allow.json` entries with their `granted_by`: what matched, what did not, or "not compared" and why.
 
 ## Gates run
 
