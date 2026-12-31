@@ -5,7 +5,7 @@ How a rule breach by an agent is found, recorded and fed back into the rules. It
 ## Who and when
 
 - **Who:** the `coordinator` records breaches. Where there is none, the owner (the person who approves plans here) does.
-- **When:** the comparison is made once per pull request: the `reviewer` compares the "Rule exceptions" lines of all the pull request's agents. The `coordinator` compares only where the guard log shows a refusal, or where there is no review; for work with no pull request it compares after the run. A breach the review finds that the agent did not report is recorded too.
+- **When:** each "Rule exceptions" line of the pull request's agents is compared once per pull request, by the `reviewer`: every review revision compares the lines of all runs not yet compared, and the last revision is the check at the end. When there is no coordinator, the `reviewer` takes the `coder` and `bug-coder` lines from the plan's notes and completion summary and the other lines from the reports the owner gives it, and lists a line it cannot get as "not compared". The `coordinator` compares only where the guard log shows a refusal, or where there is no review; for work with no pull request it compares after the run. A breach the review finds that the agent did not report is recorded too.
 - **A breach by the coordinator** is recorded the same way, by the owner or by the `reviewer`, never left out because the coordinator is the one recording.
 
 ## How to record

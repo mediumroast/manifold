@@ -217,8 +217,15 @@ Note: the owner ran the install with `--apply`; the coder did not. Verified afte
 - **Deviations from the plan:** (1) `REVIEW_CYCLE.md`'s closing line "Confirmed by the owner (Michael Hay), 2026-11-03." was reworded to "The owner (Michael Hay) confirmed this on 2026-11-03.", so Task 2's acceptance holds. (2) `test_int29_cycle`, `test_int29_howto` and `test_int29_pr_template` were not run before their change; `git show HEAD:` showed that the old text lacked what they assert. The other new tests failed before their change. (3) The only existing tests edited are those of Open question 1, listed in the task notes.
 - **Gates run** (after the install, sources at `60c41f5`): `build.py --check`: lint ok. Bundle tests: 2297 passed, 1 skipped. Server tests: 1146 passed, 5 xfailed, 33 warnings. `pytest tests/live -q`: 24 passed. `tools/vendor_web.py --check`: vendored files match a fresh build.
 - **Rule exceptions:** none.
-- **Deferred and follow-ups:** `bundles/base/README.md` line 86 still says the coordinator compares each agent's "Rule exceptions" line with the diff and the guard log; the reviewer now does that once per pull request. No task named that file. There is no real-use evidence for the description route or the single exceptions check yet (concern 4). `tests/live/` text that names the file inventory is for the next live run (out of scope).
+- **Deferred and follow-ups:** There is no real-use evidence for the description route or the single exceptions check yet (concern 4). `tests/live/` text that names the file inventory is for the next live run (out of scope).
 - **Not done here:** review, pull request, and committing the installed copies.
+
+**Coder summary (review amendment, round 1).** This is newer than the CP1 summary above.
+
+- **Done:** Task 9 (`F1`, `F5`, `F6`), the `F3` small repair in `bundles/base/README.md` and `bundles/base/INSTALL.md`, and Task 10 (installed by the owner). `F2` rejected, `F4` and the unlisted Nit deferred, as in the amendment's table. Deviations: none.
+- **Gates run** (after the second install, on the uncommitted tree): `build.py --check`: lint ok. Bundle tests: 2298 passed, 1 skipped. Server tests: 1146 passed, 5 xfailed, 33 warnings. `pytest tests/live -q`: 24 passed. `tools/vendor_web.py --check`: vendored files match a fresh build.
+- **Rule exceptions:** none.
+- **Not done here:** commit, re-review and pull request.
 
 | Seed                     | Where it is met                                                                     |
 | ------------------------ | ----------------------------------------------------------------------------------- |
@@ -246,3 +253,57 @@ Note: the owner ran the install with `--apply`; the coder did not. Verified afte
 
 2. **May a later coordinator session rely on the recorded go-ahead line?** Why: you chose one go-ahead per pull request, and a new session cannot see the earlier chat. Consequence: relying on it means anyone who can edit the description could add the line; not relying means one ask per session. Recommendation and default: rely on it, for body updates only. **Answer:** rely on it, for body updates only (owner, Dec 30, 2026, in chat).
 3. **Does the once-per-pull-request go-ahead also apply in a team repository?** Why: the intent rules out any weakening for a team, and today every write is asked each time. Consequence: limiting it to solo keeps team repositories unchanged and adds one condition to Tasks 2 and 4. Recommendation and default: apply to both, since no signature, tick or approval is removed. **Answer:** apply to both (owner, Dec 30, 2026, in chat).
+
+## Review amendment (round 1)
+
+**Source:** `docs/plans/INT-29_REVIEW.md`, revision 1 (commit `a8b6ba9`)
+**Amendment approved by:** Michael Hay on Dec 30, 2026
+**Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is; the coder will not run the repairs while it holds a slug.
+
+### Repairs to CP1
+
+The owner asked for at most two tasks, so one task answers `F1`, `F5` and `F6`. `F3` is a small repair with no task: the coder also makes `bundles/base/README.md` line 86 and `bundles/base/INSTALL.md` line 91 say that the `reviewer` compares the lines and the `coordinator` only on a guard-log refusal or without a review, and names both files in its report.
+
+### Task 9 — Close the three gaps in the lighter process
+
+**Source:** `INT-29_REVIEW.md F1`, `F5`, `F6`
+**Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/process/BREACH_PROCEDURE.md`, `bundles/base/rules/core/rule-exceptions-line.md`, `bundles/base/HOWTO.md`, `bundles/base/agents/{reviewer,coordinator}.agent.md`, `bundles/base/templates/REVIEW_PLAN_TEMPLATE.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:**
+
+1. `F1`, in every file above that states the exceptions check: each line is still compared once per pull request, and every review revision covers the lines of all runs not yet compared (the last revision is the check "at the end"). Say that when there is no coordinator, the `reviewer` takes the `coder` and `bug-coder` lines from the plan's notes and completion summary and the other lines from the reports the owner gives it, and lists a line it cannot get as "not compared".
+2. `F5`, in the coordinator's "The pull request description": just before `gh pr edit`, read the description again with the step 1 command and check that no human tick or field changed since the first read; if one did, rewrite the body file from the new text and check again.
+3. `F6`, in "Light path for changes that alter no behavior" in `REVIEW_CYCLE.md`: a code Nit in a light-path change is deferred or rejected, or the change takes the full route.
+
+**Acceptance:** new `test_int29_review_repairs` fails before the change and passes after, asserting `not yet compared` (cycle, breach procedure, rule, guide, template, reviewer and coordinator in both flavors), `when there is no coordinator` (cycle, reviewer), `read the description again` and `no human tick or field` (coordinator), and `deferred or rejected, or the change takes the full route` (light path section). No existing test is edited. `python3 bundles/base/tools/build.py --check` prints `lint ok`; `.venv/bin/python -m pytest bundles/base/tests -q` has 0 failures.
+**Todo:** [x]
+Note: `F1`, `F5` and `F6` repaired in the files named above; `F3` small repair in `bundles/base/README.md` (line 86) and `bundles/base/INSTALL.md` (line 91). `test_int29_review_repairs` added: before the change `-k int29_review_repairs` gave 1 failed, after it 1 passed. `build.py --check`: lint ok; bundle tests: 2298 passed, 1 skipped; server tests: 1146 passed, 5 xfailed, 33 warnings; `tests/live`: 24 passed; `vendor_web.py --check`: matches. No existing test edited; guard unchanged.
+
+---
+
+### Task 10 — Owner: install the repaired text here
+
+**Source:** `INT-29_REVIEW.md F1`, `F5`
+**Files:** installed copies under `.claude/agents/`, `docs/process/`, `docs/templates/`, `AGENTS.md`, `.manifold/manifest.json`
+**Action:** MODIFY
+**Change:** One owner task, because the install replaces agent definitions (as in Task 8; the guard is unchanged).
+
+1. The coder builds and dry-runs as in Task 7 and gives the full `--apply` command in chat.
+2. The owner runs it at this worktree's root, without `--force`, and tells the coder.
+
+**Acceptance:** `install.py --target . --status`, run from the new build, shows no `MODIFIED` or `MISSING`.
+**Rollback:** as in Task 8.
+**Todo:** [x]
+Note: the owner ran the install with `--apply`; the coder did not. Verified after it: `install.py --target . --status` from the new build (manifold 0.3.1, profile build) shows every file `ok`, none `MODIFIED` or `MISSING`; `cmp bundles/base/hooks/guard.py .manifold/hooks/guard.py` prints nothing. The installed copies are not committed yet. Before the run, the coder's part: build and unzip into `.manifold/scratch/dist` (0.3.1), `install.py --target .` without `--apply`: UPDATE for 7 agents, `REVIEW_PLAN_TEMPLATE.md`, `REVIEW_CYCLE.md`, `BREACH_PROCEDURE.md`, `HOWTO.md` and the `AGENTS.md` block; `guard.py` already up to date; no conflict; "nothing was written".
+
+**Verification:** Task 9's two gates and Task 10's status check hold.
+
+**Findings not repaired:**
+
+| Finding              | End      | Reason                                                                                                                                                              |
+| -------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `F2`                 | rejected | The owner chose to rely on the recorded go-ahead line, for body updates only (Open question 2; owner, Dec 30, 2026, in chat). Write the reason in the pull request. |
+| `F4`                 | deferred | Owner, Dec 30, 2026, in chat; the guard is not changed in this pull request.                                                                                        |
+| Unlisted counted Nit | deferred | Owner, Dec 30, 2026, in chat.                                                                                                                                       |
+
+**Open questions:** None.
