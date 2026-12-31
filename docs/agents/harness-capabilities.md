@@ -76,22 +76,48 @@ Residual gaps, in the guard's own words (the module docstring of `bundles/base/h
 - a `cd` in an earlier call followed by a bare file name;
 - worktrees: a checkout counts as part of the project's repository only when its `.git` proves it (a `.git` directory, or a `.git` file whose git directory sits in the common directory's `worktrees/` folder, holds `commondir` and points back at that `.git` file); a checkout of another repository, a forged or unreadable `.git`, or a path in no checkout is judged as a path outside the project and matches no allowlist; whoever can write inside the repository's own `.git` directory can forge that proof; `.manifold/guard-allow.json` and `.manifold/guard-log.jsonl` are always the project directory's own, never another checkout's, so every checkout that can be a project directory needs its own installed guard;
 - tools the guard does not look at;
-- clients and sessions the hook does not cover: the main session under per-agent hooks, plugin agents, and Copilot, where enforcement is unverified;
+- clients and sessions the hook does not cover: a plain main session or a plugin agent where `.claude/settings.json` does not hold the guard hook, and Copilot, where enforcement is unverified;
 - Copilot agent identity is unverified, so the reviewer and coordinator allowlists may not apply there, while the protected files apply to every identity;
 - root `AGENTS.md` and `CLAUDE.md` are not protected: the installer writes the managed rules block there, but the same files carry "Project commands" and the "Review process" section that agents edit routinely; a change to rule text stays visible in review and in the "Rule exceptions" comparison (owner decision, 2026-11-07).
 
 Rejected, with reason (CP2a): `bash < s.sh` is treated like `bash s.sh`, the scratch-script route, so the script is not inspected; `if [ $x > 1 ]` stays refused because in `sh` and `bash` it is a real redirect.
 
+## Settings-file hooks (INT-31)
+
+Read on 2026-12-30 with WebFetch from the Claude Code hooks page (S1). The answer covered the first 100,000 of the page's 308,823 characters; the rest was not read. The bullets below are what was read; what was seen in a live client is under "Observed in a plain main session" below.
+
+- Hooks from settings files, managed policy and plugins also run inside subagents, and the input carries `agent_id` and `agent_type`.
+- The same handler defined in more than one settings file runs once; a plugin's or skill's copy stays separate.
+- Whether a settings hook and a subagent's frontmatter hook both run for one call is not stated.
+- `${CLAUDE_PROJECT_DIR}` is the directory the session started in (the worktree when started with `--worktree`).
+- Direct edits to hooks in settings files are normally picked up mid-session.
+- Workspace trust: the permissions page (https://code.claude.com/docs/en/permissions, "What runs before you trust a folder", read the same day) says hooks in settings files are used when only a parent folder is trusted and under `claude -p`; it does not say what happens in an interactive session in a folder with no trust at all.
+
+### Observed in a plain main session (INT-31, Task 8)
+
+Dec 31, 2026, Claude Code 2.1.358, run by the owner from a terminal at this worktree's root, after installing the bundle built from this branch. The owner reported that all of the guard tests passed. `install.py --target . --status` showed every file `ok` and `guard hook ok`, with no `MODIFIED` or `MISSING`. Lines from `.manifold/guard-log.jsonl`:
+
+```
+{"time": "2026-12-31T14:45:11Z", "rule": "no-heredocs", "tool": "Bash", "agent_type": "", "command": "echo x > .manifold/scratch/probe.txt"}
+{"time": "2026-12-31T14:45:44Z", "rule": "protected-file", "tool": "Edit", "agent_type": "", "command": ".claude/settings.json"}
+{"time": "2026-12-31T14:46:15Z", "rule": "no-heredocs", "tool": "Bash", "agent_type": "reviewer", "command": "echo y > .manifold/scratch/probe2.txt"}
+{"time": "2026-12-31T14:46:15Z", "rule": "no-heredocs", "tool": "Bash", "agent_type": "reviewer", "command": "echo y > .manifold/scratch/probe2.txt"}
+```
+
+- The main session (empty `agent_type`) was refused a shell redirect (`no-heredocs`) and an Edit of `.claude/settings.json` (`protected-file`).
+- The one `reviewer` subagent call logged two identical lines. That both the settings hook and the agent's frontmatter hook ran is an inference; the lines do not name the hook.
+- Observed for this client in a terminal session only. The desktop app, other clients, other versions, plugin agents and the workspace trust cases were not observed.
+
 ## Enforcement by client and agent type
 
-One row per client and per kind of agent run (T39). "Hook" means the guard refuses the call; "instructions only" means nothing refuses it and the coordinator finds a breach afterwards. The same table, without the row citations, is in `bundles/base/INSTALL.md`. Each row cites the row of the matrix above it rests on. One live guard refusal is recorded, for a Claude Code subagent (`test-coder`, 2026-11-09, `docs/agents/claude-desktop-failures.md` F9); no other row of this table was seen in a live client, and the runs of 2026-11-08 captured no guard log.
+One row per client and per kind of agent run (T39). "Hook" means the guard refuses the call; "instructions only" means nothing refuses it and the coordinator finds a breach afterwards. The same table, without the row citations and without the observations recorded here, is in `bundles/base/INSTALL.md`. Each row cites the row of the matrix above it rests on. Live guard refusals are recorded for a Claude Code subagent (`test-coder`, 2026-11-09, `docs/agents/claude-desktop-failures.md` F9) and, on Dec 31, 2026, for a plain main session and a `reviewer` subagent ("Observed in a plain main session (INT-31, Task 8)" above); no other row of this table was seen in a live client, and the runs of 2026-11-08 captured no guard log.
 
 | Client and where the agent runs | Enforced by | Rests on (row of the matrix, or of the table of unverified items) |
 |---|---|---|
 | Claude Code, subagent (Agent tool or @-mention) | Hook | "Frontmatter hooks per agent"; "Hooks fire for tool calls inside subagents" |
 | Claude Code, agent as the main session (`--agent`) | Hook | "Frontmatter hooks under `claude --agent`" (read, not run) |
-| Claude Code, plain main session, no agent | Instructions only | "Frontmatter hooks under `claude --agent`" (no agent set gets no per-agent hook) |
-| Claude Code, plugin agents | Instructions only | "Frontmatter hooks per agent" (plugin subagents ignore `hooks`) |
+| Claude Code, plain main session, no agent | Hook where `.claude/settings.json` holds the guard hook (seen once: 2.1.358 in a terminal, Dec 31, 2026); otherwise instructions only | "Frontmatter hooks under `claude --agent`" (no agent set gets no per-agent hook); "Settings-file hooks (INT-31)" |
+| Claude Code, plugin agents | Hook where `.claude/settings.json` holds the guard hook (read, not seen); otherwise instructions only | "Frontmatter hooks per agent" (plugin subagents ignore `hooks`); "Settings-file hooks (INT-31)" (settings hooks run inside subagents) |
 | Claude Code, `reviewer` and `coordinator` write limits | Hook, where the rows above say so | "Agent identity in the hook input" (`agent_type`); "Agent restricted to one writable path" |
 | VS Code Copilot Chat (Local), any agent | Instructions only until verified | "Pre-tool hook that can deny"; "Hooks fire for tool calls inside subagents" (unverified); "Frontmatter hooks per agent" (YAML unverified) |
 | VS Code Copilot Chat (Local), `reviewer` and `coordinator` write limits | Instructions only | "Agent identity in the hook input" (unverified for `preToolUse`) |
@@ -101,7 +127,7 @@ One row per client and per kind of agent run (T39). "Hook" means the guard refus
 
 ## Consequences for later tasks
 
-- T6 (Claude hook): per-agent frontmatter hooks are supported in subagents and under `--agent` (S2). Use `${CLAUDE_PROJECT_DIR}` in the command. The main session without `--agent` is not covered.
+- T6 (Claude hook): per-agent frontmatter hooks are supported in subagents and under `--agent` (S2). Use `${CLAUDE_PROJECT_DIR}` in the command. The main session without `--agent` gets no per-agent hook; INT-31 adds a settings hook for it (see "Settings-file hooks (INT-31)").
 - T7 (Copilot hook): the file schema is read (S3, S6) but Local enforcement and agent identity are unverified. Mark T7 as the plan says if the owner wants strict verification before shipping the file.
 - T4 (guard): Claude input gives `tool_name`, `tool_input.command`, `tool_input.file_path` (absolute) and `agent_type`, enough for `classify_bash` and `classify_write`. Copilot field names differ (`toolName`/`toolArgs` or `tool_name`/`tool_input`), which `--client` must normalise; `agent_type` for Copilot is unverified.
 - T33 (coordinator): in Claude Code it can start subagents (default depth three) and read subagent transcripts as files; in Copilot the `agent` tool and `agents` key exist and nesting is off by default (S5).

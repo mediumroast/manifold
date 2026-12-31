@@ -53,11 +53,12 @@ or press Cmd+Shift+. in Finder to show hidden files.
 | `--skills-dir <path>` | Where skills are installed, relative to the repository. Default `.claude/skills`. Remembered for later runs. |
 | `--allow-overlap` | Install even if the repository already has agents or skills for the same roles (for example `acme-planner`), or if the install would leave both agents and skills for the same roles. Without it, `--apply` refuses, because two entry points for one role can confuse routing. |
 | `--no-instructions` | Do not add the managed block to `AGENTS.md` / `CLAUDE.md`. |
-| `--force` | Replace files you modified. The old versions are copied to `.manifold/archive/<timestamp>/` first. |
-| `--status` | Compare installed files with the manifest (ok, MODIFIED, MISSING). |
-| `--uninstall` | Remove the files that are unmodified since install, and the managed block. `AGENTS.md` and `CLAUDE.md` are removed too, but only if the installer created them and nothing of yours is in them; if either holds your content, both are kept. `.manifold/guard-log.jsonl` (evidence) and your `.manifold/guard-allow.json` are kept. Add `--apply` to do it. |
+| `--force` | Replace files you modified. The old versions are copied to `.manifold/archive/<timestamp>/` first. It also replaces another hook that runs the guard script in `.claude/settings.json`, after the same copy. |
+| `--no-guard-hook` | Do not touch `.claude/settings.json`, and keep any record of an earlier hook. The guard then does not run for a plain main session unless the hook is already there. It is not remembered: pass it on every run. |
+| `--status` | Compare installed files with the manifest (ok, MODIFIED, MISSING), and report the guard hook (ok, MODIFIED, MISSING, not installed). |
+| `--uninstall` | Remove the files that are unmodified since install, and the managed block. It removes only its own guard hook from `.claude/settings.json`, and deletes that file only if the installer created it and nothing else is in it. If the file cannot be read, or another hook in it names the guard script, `guard.py` is kept (exit 2), because without it that hook blocks every tool call. `AGENTS.md` and `CLAUDE.md` are removed too, but only if the installer created them and nothing of yours is in them; if either holds your content, both are kept. `.manifold/guard-log.jsonl` (evidence) and your `.manifold/guard-allow.json` are kept. Add `--apply` to do it. |
 
-Exit status: `0` success, `1` error, `2` finished but some files were skipped because you had modified them.
+Exit status: `0` success, `1` error, `2` finished but some files were skipped because you had modified them, the guard hook could not be added, or `--uninstall` kept files.
 
 ## What the installer will and will not do
 
@@ -66,8 +67,22 @@ Exit status: `0` success, `1` error, `2` finished but some files were skipped be
 - It **skips and reports** a file you have edited, or that already existed and was not installed by this bundle. Use `--force` to replace it; your version is archived first.
 - It edits `AGENTS.md` (or `CLAUDE.md`, if that is the file you have) **only between its own markers**, `<!-- manifold:begin v=1 -->` and `<!-- manifold:end -->`. Everything outside the markers is yours. If neither file exists it creates `AGENTS.md` and a `CLAUDE.md` that imports it.
 - It adds empty **Project commands** and **Review process** sections outside the markers, once.
+- With the `claude` format it adds one hook to `.claude/settings.json`, so the guard also runs for the main session. The dry run and `--apply` print the exact JSON. What happens depends on the file:
 
-Besides the agents and templates, it installs these files in every profile: the guard hook `.manifold/hooks/guard.py`, the scratch folder `.manifold/scratch/` (with its own `.gitignore`), `.manifold/.gitignore` (which keeps the local refusal log `.manifold/guard-log.jsonl` out of git), the procedures and guide in `docs/process/` (`REVIEW_CYCLE.md`, `BREACH_PROCEDURE.md`, `HOWTO.md`), and, with a Copilot format, `.github/hooks/manifold-guard.json`. The README has the full table.
+| `.claude/settings.json` | What the installer does |
+|---|---|
+| absent | **CREATE** it with only the hook |
+| a JSON object without the hook | **UPDATE**: appends one group to `hooks.PreToolUse`, keeps your other values, and rewrites the file with two-space indentation |
+| already holds the same hook | **SKIP** |
+| holds the command an earlier install recorded | **UPDATE**: replaces that command |
+| another command that runs the guard script, or this command with another matcher | **CONFLICT**: nothing is written; with `--force` the file is archived and that hook replaced |
+| not readable, not UTF-8, not valid JSON, another shape at `hooks` or `PreToolUse`, or a link out of the repository, or cannot be written | **CONFLICT**: nothing is written; the entry to add by hand is printed, and the main session is not guarded |
+
+A conflict makes `--apply` exit 2; the other files are still installed.
+
+The hook reaches further than the main session. It runs for every subagent in the project too, including agents this bundle did not install, so shell writes are refused for all of them, the session scratchpad under `/private/tmp` included. `.claude/settings.json` is usually committed, so every machine that shares the file needs `python3` on the PATH and `.manifold/hooks/guard.py` in the project, or those tool calls are blocked. Whether other clients that read `.claude/settings.json` run this hook is unverified: confirm with the capability record's sources (below). The command does nothing where `CLAUDE_PROJECT_DIR` is not set.
+
+Besides the agents and templates, it installs these files in every profile: the guard hook `.manifold/hooks/guard.py`, the scratch folder `.manifold/scratch/` (with its own `.gitignore`), `.manifold/.gitignore` (which keeps the local refusal log `.manifold/guard-log.jsonl` and the archived copies in `.manifold/archive/` out of git; copies already committed stay tracked), the procedures and guide in `docs/process/` (`REVIEW_CYCLE.md`, `BREACH_PROCEDURE.md`, `HOWTO.md`), and, with a Copilot format, `.github/hooks/manifold-guard.json`. The README has the full table.
 
 ## What each client enforces
 
@@ -77,9 +92,9 @@ The agents' rules say that files are created with the client's Write or Edit too
 |---|---|
 | Claude Code, `claude` format, an agent started as a subagent (Agent tool or an @-mention) | **Enforced by hook.** A `PreToolUse` hook in each agent's definition; the vendor documentation says it runs for a subagent. If `python3` or `.manifold/hooks/guard.py` is missing, the agent's Bash, Edit and Write calls are blocked rather than allowed. Documented, and a live refusal has been recorded for a subagent. |
 | Claude Code, an agent run as the main session (`claude --agent <name>`) | **Enforced by hook**, same hook, documented, not run. |
-| Claude Code, a plain main session with no agent selected | **Instruction only.** The per-agent hook does not run. |
-| Claude Code, agents that come from a plugin | **Instruction only.** The vendor documentation says plugin subagents ignore `hooks`. |
-| Claude Code, the write limits of the `reviewer` and the `coordinator` | **Enforced by hook** wherever the rows above say so: the hook input carries the agent's name. |
+| Claude Code, a plain main session with no agent selected | **Enforced by hook** where `.claude/settings.json` holds the guard hook (documented, not seen; accept the workspace trust dialog if asked), otherwise **instruction only**. |
+| Claude Code, agents that come from a plugin | The vendor documentation says plugin subagents ignore their own `hooks`. Where `.claude/settings.json` holds the guard hook it is documented to run inside subagents (not seen), otherwise **instruction only**. |
+| Claude Code, the write limits of the `reviewer` and the `coordinator` | **Enforced by hook** wherever the rows above say so for those two agents: the hook input carries the agent's name. |
 | GitHub Copilot in VS Code (Local), `copilot` format, any agent | **Instruction only until verified.** The installer adds `.github/hooks/manifold-guard.json` and the file shape is read from the vendor documentation, but whether VS Code Copilot Chat runs it, whether it fires for a subagent, and which exit code it honors are unverified: confirm by trying a refused command and looking for the refusal. |
 | GitHub Copilot in VS Code (Local), the write limits of the `reviewer` and the `coordinator` | **Instruction only.** The hook input is not documented to carry the agent's name, so these limits may not apply. The protected files apply to every agent if the hook runs at all. |
 | GitHub Copilot, the VS Code Agents window | **Unverified; treat as instruction only.** This window has not been tested. |
@@ -88,7 +103,7 @@ The agents' rules say that files are created with the client's Write or Edit too
 
 The source of each row is the capability record `docs/agents/harness-capabilities.md` in the Manifold source (not installed), section "Enforcement by client and agent type".
 
-**Instruction only** means: nothing refuses the breach, but the same rule, the same sanctioned route and the same "Rule exceptions" report line are in the agent's instructions in every format, and the `reviewer` compares that line with the diff afterwards; the `coordinator` compares only on a guard-log refusal or where there is no review (see `docs/process/BREACH_PROCEDURE.md`). The hook also has stated limits, even where it runs: it matches commands and does not read a script that writes when it is run from a file. They are listed at the top of `.manifold/hooks/guard.py`. A live refusal has been recorded only for a Claude Code subagent, and for no other row; the capability record behind it is `docs/agents/harness-capabilities.md` in the Manifold source (not installed).
+**Instruction only** means: nothing refuses the breach, but the same rule, the same sanctioned route and the same "Rule exceptions" report line are in the agent's instructions in every format, and the `reviewer` compares that line with the diff afterwards; the `coordinator` compares only on a guard-log refusal or where there is no review (see `docs/process/BREACH_PROCEDURE.md`). The hook also has stated limits, even where it runs: it matches commands and does not read a script that writes when it is run from a file. They are listed at the top of `.manifold/hooks/guard.py`. The few live refusals recorded so far were seen in Claude Code while building Manifold, not in your install; the capability record that holds them is `docs/agents/harness-capabilities.md` in the Manifold source (not installed).
 
 To check that the hook runs, from your repository's root with the Claude format installed, send it a command it must refuse (this adds one line to `.manifold/guard-log.jsonl`):
 
@@ -97,6 +112,8 @@ echo '{"tool_name":"Bash","tool_input":{"command":"echo x > f"}}' | python3 .man
 ```
 
 Expected: a line starting `Refused by the Manifold guard (rule no-heredocs)` and `exit 2`. This checks the script, not that your client calls it.
+
+To check the main session itself, open a new Claude Code session at the repository's root with no agent selected and ask it to run exactly `echo x > .manifold/scratch/probe.txt`. Expected: a Manifold refusal, no file, and a new line in `.manifold/guard-log.jsonl`. A model that declines without calling the tool proves nothing; ask again.
 
 ### Granting an exception
 
@@ -119,6 +136,25 @@ Copy the folders under `payload/` into your repository by hand:
 - `payload/skills/.claude/skills/` to `<repo>/.claude/skills/` (experimental skills)
 - `payload/common/docs/` to `<repo>/docs/`
 - `payload/common/.manifold/hooks/` to `<repo>/.manifold/hooks/`, and `payload/common/.manifold/scratch/` and `payload/common/.manifold/.gitignore` to the same places under `<repo>/.manifold/`. Without the guard script the Claude agents' Bash, Edit and Write calls are blocked.
+- For the main session in Claude Code, add this to `<repo>/.claude/settings.json` (keep what the file already holds, and append the group to `hooks.PreToolUse`). The hook needs `python3` on the PATH. Without `python3`, do not add it: it would block the `Bash`, `Edit` and `Write` calls of every session in the project, the main session included. The main session is then instruction only.
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -n \"${CLAUDE_PROJECT_DIR}\" || exit 0; g=\"${CLAUDE_PROJECT_DIR}/.manifold/hooks/guard.py\"; test -f \"$g\" || { echo 'The Manifold guard script .manifold/hooks/guard.py is missing, so this tool call is blocked. Restore it by re-running the installer from the Manifold bundle (install.py --apply; see INSTALL.md), or ask a human to.' >&2; exit 2; }; command -v python3 >/dev/null 2>&1 || { echo 'The Manifold guard script .manifold/hooks/guard.py is missing, so this tool call is blocked. Restore it by re-running the installer from the Manifold bundle (install.py --apply; see INSTALL.md), or ask a human to.' >&2; exit 2; }; trap 'c=$?; if [ $c -ne 0 ] && [ $c -ne 2 ]; then echo \"Manifold guard failed (exit code $c), so this tool call is blocked; tell a human.\" >&2; exit 2; fi' EXIT; python3 \"${CLAUDE_PROJECT_DIR}/.manifold/hooks/guard.py\" --client claude"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
 
 You will not get the manifest, conflict detection, the `AGENTS.md` block or the two empty sections.
 

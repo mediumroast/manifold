@@ -3,10 +3,11 @@ id: INT-31
 title: Give the main session a role and a guard
 author: Michael Hay
 created: 2026-12-29
-status: draft
+status: implemented
+delivered_by: "#48"
 affects: [bundles/base, docs/process, .manifold/hooks/guard.py]
 drafted_with: [claude-sonnet-5-6]
-accepted_by: "<Insert Name of acceptor on Date of acceptance, ex. M. Kusanagi on Jan-01-2027>"
+accepted_by: Michael Hay on Dec 30, 2026
 # Instructions: read the intent, set status to accepted, then replace the whole quoted slug above (the quotes stay, the brackets go) with your name and the date. An agent leaves it as it is.
 ---
 
@@ -34,6 +35,7 @@ Everyone who works through a main session; the `coordinator`; the installed `AGE
 ## Scenario seeds
 
 ### S1 — Plan work goes to the agent
+
 **Who:** The owner.
 **Wants:** "Carry out this plan" to start the right agent.
 **So that:** The writer, reviewer and coordinator stay separate.
@@ -41,6 +43,7 @@ Everyone who works through a main session; the `coordinator`; the installed `AGE
 **Must never:** Act as the coordinator or coder by imitation when asked for the role.
 
 ### S2 — The same guard applies
+
 **Who:** The owner.
 **Wants:** A shell write or a protected file edit from the main session to be refused and logged.
 **So that:** The strongest protection is not on the least active actor.
@@ -48,6 +51,7 @@ Everyone who works through a main session; the `coordinator`; the installed `AGE
 **Must never:** Claim protection in a client where it was not tested.
 
 ### S3 — A bad brief is stopped
+
 **Who:** The `coordinator` or `reviewer`.
 **Wants:** To refuse a brief that asks for another role's work or grants a forbidden permission.
 **So that:** Rules are not loosened by relay.
@@ -60,5 +64,6 @@ Everyone who works through a main session; the `coordinator`; the installed `AGE
 
 ## Open questions
 
-- **What may the main session do itself?** Recommendation: read-only work and documents it is asked for; code, plans, reviews and commits of agent work go to agents, except a trivial edit the person names. Who: the owner. Answer:
-- **Is the project-level guard on by default?** Recommendation: offered at install, on by default, with the settings change shown first. Who: the owner. Answer:
+- **What may the main session do itself?** Recommendation: read-only work and documents it is asked for; code, plans, reviews and commits of agent work go to agents, except a trivial edit the person names. Who: the owner. Answer: Use the recommendation given in chat (Dec 30, 2026), which changes the one above on commits. The main session does read-only work and documents it is asked for. Code, plans, reviews and the review cycle go to agents. It may make a trivial edit the person names, and the normal review still applies. It commits and pushes only when asked, each request covering that one time, agent work included.
+- **Is the project-level guard on by default?** Recommendation: offered at install, on by default, with the settings change shown first. Who: the owner. Answer: Yes, on by default (Dec 30, 2026, in chat). As recommended in chat: the installer adds only the guard's hook entry to `.claude/settings.json`, the preview run shows the change, `--apply` writes it, and a flag skips it.
+- **Does the main session report a "Rule exceptions" line, and is it checked?** Recommendation: yes, whenever it changed files or ran commands, compared by the `reviewer` in the same once-per-pull-request pass as the agents' lines; work with no pull request gets no new check. Who: the owner. Answer: Yes, report it (Dec 30, 2026, in chat).

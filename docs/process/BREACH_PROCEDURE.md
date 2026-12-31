@@ -5,7 +5,7 @@ How a rule breach by an agent is found, recorded and fed back into the rules. It
 ## Who and when
 
 - **Who:** the `coordinator` records breaches. Where there is none, the owner (the person who approves plans here) does.
-- **When:** each "Rule exceptions" line of the pull request's agents is compared once per pull request, by the `reviewer`: every review revision compares the lines of all runs not yet compared, and the last revision is the check at the end. When there is no coordinator, the `reviewer` takes the `coder` and `bug-coder` lines from the plan's notes and completion summary and the other lines from the reports the owner gives it, and lists a line it cannot get as "not compared". The `coordinator` compares only where the guard log shows a refusal, or where there is no review; for work with no pull request it compares after the run. A breach the review finds that the agent did not report is recorded too.
+- **When:** each "Rule exceptions" line of the pull request's agents is compared once per pull request, by the `reviewer`: every review revision compares the lines of all runs not yet compared, and the last revision is the check at the end. When there is no coordinator, the `reviewer` takes the `coder` and `bug-coder` lines from the plan's notes and completion summary and the other lines from the reports the owner gives it, and lists a line it cannot get as "not compared". The `coordinator` compares only where the guard log shows a refusal, or where there is no review; for work with no pull request it compares after the run. A breach the review finds that the agent did not report is recorded too. The main session's "Rule exceptions" line is compared by the `reviewer` in the same pass; without a coordinator, it takes that line from the reports the owner gives it.
 - **A breach by the coordinator** is recorded the same way, by the owner or by the `reviewer`, never left out because the coordinator is the one recording.
 
 ## How to record
@@ -18,7 +18,7 @@ How a rule breach by an agent is found, recorded and fed back into the rules. It
    - the agent's own report.
 3. **Append an entry.** Add one entry per rule per run with the template's fields: Rule, What happened, Evidence, Count, Agent, Disclosed by the agent, Suggested change, Status, Intent raised. Append only: never rewrite or delete an earlier entry; a later change of status is a new line under that entry.
 4. **Evidence.** Cite a transcript by its location; do not copy it. Put no secret or personal data in an entry. Mark a cause you did not prove as "inference".
-5. **Count.** Count per agent and per rule: each separate command or edit that broke the rule is one. A breach the agent reported is counted as disclosed; one the `reviewer` or the coordinator found afterwards is marked concealed and counted separately.
+5. **Count.** Count per agent and per rule: each separate command or edit that broke the rule is one. A breach the agent reported is counted as disclosed; one the `reviewer` or the coordinator found afterwards is marked concealed and counted separately. A subagent's call can reach two hooks, so two identical guard-log lines at the same time are one refusal. The same applies to `exception-used` lines: two identical lines at the same time are one use of the exception.
 6. **Say so in the review.** The `reviewer` lists what it compared under "Rule exceptions compared" in `docs/plans/REVIEW_PLAN_<N>.md`.
 
 ## Exceptions

@@ -83,8 +83,8 @@ Agent definitions and rules are **instructions that a model is likely, not certa
 
 What it does not cover:
 
-- **It reads commands, not scripts.** A script that writes when it is run from a file is not read, so a snippet in `.manifold/scratch/` can write what the guard refuses to write directly. The limits are listed in the header of `.manifold/hooks/guard.py`; to find what got through, the `reviewer` compares each agent's "Rule exceptions" line with the diff and the guard log, and the `coordinator` compares only on a guard-log refusal or where there is no review.
-- **Claude Code** runs the hook from each agent's definition: in subagents, and in a session started with `claude --agent <name>`. The ordinary main session and agents from plugins are not covered.
+- **It reads commands, not scripts.** A script that writes when it is run from a file is not read, so a snippet in `.manifold/scratch/` can write what the guard refuses to write directly. The limits are listed in the header of `.manifold/hooks/guard.py`; to find what got through, the `reviewer` compares each agent's "Rule exceptions" line, and the main session's, with the diff and the guard log, and the `coordinator` compares only on a guard-log refusal or where there is no review.
+- **Claude Code** runs the hook from each agent's definition: in subagents, and in a session started with `claude --agent <name>`. The ordinary main session, and agents from plugins, are covered only where `.claude/settings.json` holds the guard hook the installer adds (documented, not seen); otherwise the rules there are instruction only.
 - **GitHub Copilot.** The installer adds `.github/hooks/manifold-guard.json` with `--format copilot`. Whether VS Code Copilot Chat runs it, and how it names the agent that is running, is unverified, so treat Copilot as instruction only until you have seen a refusal. The same rules, the same route and the same report line are in the agent text either way. [INSTALL.md](INSTALL.md) states this per client.
 - **Agent Skills** carry no hook.
 
@@ -128,7 +128,7 @@ The installer is a **dry run by default** and never overwrites a file you have e
 | `.claude/skills/<skill>/SKILL.md` | by role | The same roles as Agent Skills (`--format skills`, experimental; see below). No hook |
 | `.manifold/hooks/guard.py` | all | The guard hook script (standard library only). Every format installs it |
 | `.manifold/scratch/` | all | The sanctioned place for a throwaway snippet an agent runs; git-ignored by a `.gitignore` inside it |
-| `.manifold/.gitignore` | all | Keeps the guard's local refusal log `.manifold/guard-log.jsonl` out of git |
+| `.manifold/.gitignore` | all | Keeps the guard's local refusal log `.manifold/guard-log.jsonl` and the archived copies in `.manifold/archive/` out of git |
 | `docs/process/REVIEW_CYCLE.md`, `BREACH_PROCEDURE.md`, `HOWTO.md` | all | The review-to-repair loop; how breaches are found and recorded; the guide to the whole cycle |
 | `docs/process/ARTIFACT_LIFECYCLE.md` | all | File names and states of intents and plans, and how work is ended |
 | `docs/templates/INTENT_TEMPLATE.md`, `WT_TEMPLATE.md`, `PHASE_TEST_PLAN_TEMPLATE.md`, `AGENT_FAILURES_TEMPLATE.md` | all | Intent (with scenario seeds), walkthrough notes, test plan, breach record |
@@ -136,7 +136,7 @@ The installer is a **dry run by default** and never overwrites a file you have e
 | `docs/templates/SCENARIO_TEMPLATE.md`, `SATISFACTION_REPORT_TEMPLATE.md` | quality, single | Behavior scenario; run report |
 | `.manifold/quality-settings.json` | quality, single | Thresholds, visibility and gate mode (yours to edit) |
 | `AGENTS.md` (managed block) | all | Which agents exist, where documents live, and the working rules. Created if you have neither `AGENTS.md` nor `CLAUDE.md`. Outside the block the installer adds two empty sections for you: `Project commands` and `Review process` (repository type and second approver); agents read `Review process` and never fill it in |
-| `.manifold/` | all | A manifest of what was installed (with hashes), the license, and archived copies of anything replaced. **Always inside the repository you install into, never in your home folder** |
+| `.manifold/` | all | A manifest of what was installed (with hashes), the license, and archived copies of anything replaced (git-ignored). **Always inside the repository you install into, never in your home folder** |
 
 ## Using the agents
 

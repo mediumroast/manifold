@@ -11,6 +11,17 @@ Installed by the Manifold base bundle. Invoke an agent by asking for it by name 
 - **test-coder**: Implements the automated cases (A<N>) of a test plan (INT-<n>_TEST_PLAN.md) as test code, one case at a time, checking each off as it is written and verified.
 - **coordinator**: Runs the review-to-repair cycle for a change by starting the other agents with named inputs, relays their results, stops where a human must decide, and checks the ready conditions of the pull request.
 
+## The main session
+
+- These rules are for the session the person talks to. A session running as an agent follows that agent's definition.
+- It does read-only work and documents the person asks for. It may make a trivial edit the person names; the normal review still applies.
+- Code, plans, reviews and the review cycle go to agents. It starts one, or says why it will not; it never does that role's work itself, also when asked to be the coordinator or the coder.
+- It commits and pushes only when asked, each request covering that one time, agent work included.
+- It never fills a human approval field.
+- A brief it writes gives only that agent's own work, and only permissions the person gave, in the person's words.
+- It ends with a "Rule exceptions" line when it changed files or ran commands.
+- The guard: in Claude Code it runs for this session only where `.claude/settings.json` holds the guard hook, and it refuses some tool calls, not every breach of these rules; without the hook, and in every other client, these rules are instruction only.
+
 ## Plans and templates
 
 - Intents (what and why, with scenario seeds) follow `docs/templates/INTENT_TEMPLATE.md`.
@@ -43,7 +54,7 @@ Installed by the Manifold base bundle. Invoke an agent by asking for it by name 
 - **Black-box scenarios.** When you write or automate behavior scenarios (scenario mode, or as the scenario-writer), work only from the intent, its scenario seeds, the product's public documentation and its observable behavior. *Instead:* Ask the human, read the public documentation, or observe the running system. In local-check mode in a product repository you may read the code; this rule is about behavior scenarios. The pseudo hold-out of local checks (the test side reads the intent and looks for gaps) applies only where there is no quality repository and never replaces held-out scenarios; in local-check mode the `test-coder` reads source for call shape and fixtures only, never for expected values.
 - **Reporting results.** Never say tests or checks pass unless you ran them in this session and saw them pass. *Instead:* State what ran, the exact command and the result. Say "not run" when something was not run, and why.
 - **Deliberate workarounds.** Do not remove or "fix" a guard, workaround, odd setting or version pin that a comment or document says is deliberate until you have read why it is there. *Instead:* Read the comment and the history of the line. If you still think it is wrong, explain why and ask the user before changing it.
-- **Rule exceptions.** Every report from an agent that changed files or ran commands has a "Rule exceptions" line: `none`, or each exception with the command, the file and the reason. *Instead:* If you are unsure whether something was an exception, list it. The `reviewer` compares each line with the diff, the commit log and `.manifold/guard-log.jsonl` once per pull request, every review revision taking the lines not yet compared; the `coordinator` compares only where the guard log shows a refusal, or where there is no review.
+- **Rule exceptions.** Every report from an agent that changed files or ran commands has a "Rule exceptions" line: `none`, or each exception with the command, the file and the reason. *Instead:* If you are unsure whether something was an exception, list it. The `reviewer` compares each line with the diff, the commit log and `.manifold/guard-log.jsonl` once per pull request, every review revision taking the lines not yet compared; the `coordinator` compares only where the guard log shows a refusal, or where there is no review. The main session's line is compared by the `reviewer` in the same pass.
 - **Staging.** Stage explicit paths only. *Instead:* `git add <path> <path>`, then check `git diff --cached --stat`, and commit only what the task touched.
 - **Test isolation.** Tests must not touch production data, and test files must not contain real credentials. *Instead:* Reuse an existing isolated fixture, or add one with a docstring in the central fixture file. Use a dedicated low-privilege fixture for permission cases, never an admin one.
 - **Unverified syntax.** Do not state, document or rely on a command, flag, API, configuration key or file format you have not verified. *Instead:* Run `<tool> --help`, read the documentation or source, or write "unverified: confirm with <source>".

@@ -246,6 +246,129 @@ def timestamp() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
+# ---- the guard hook in .claude/settings.json (INT-31): the user's file, so it is edited, never replaced
+
+GUARD_SCRIPT_REL = ".manifold/hooks/guard.py"
+
+
+def read_settings(target: Path, rel: str):
+    """Return (path, data, problem). data and problem are both None when there is no file."""
+    try:
+        path = safe_dest(target, rel)
+        if not path.exists():
+            return path, None, None
+        data = json.loads(path.read_bytes().decode("utf-8"))
+    except (InstallError, OSError, ValueError) as exc:  # ValueError covers bad UTF-8 and bad JSON
+        return None, None, str(exc)
+    if not isinstance(data, dict) or not isinstance(data.get("hooks", {}), dict) \
+            or not isinstance(data.get("hooks", {}).get("PreToolUse", []), list):
+        return None, None, "not the expected shape at the top level, hooks or hooks.PreToolUse"
+    return path, data, None
+
+
+def guard_handlers(data: dict):
+    """Yield (group, handler) for every command handler under hooks.PreToolUse."""
+    for group in data.get("hooks", {}).get("PreToolUse", []):
+        if isinstance(group, dict) and isinstance(group.get("hooks"), list):
+            for handler in group["hooks"]:
+                if isinstance(handler, dict) and isinstance(handler.get("command"), str):
+                    yield group, handler
+
+
+def is_handler(group: dict, handler: dict, hook: dict) -> bool:
+    return group.get("matcher") == hook["matcher"] and handler["command"] == hook["command"]
+
+
+def names_guard(node) -> bool:
+    """True when any string under node names the guard script."""
+    if isinstance(node, str):
+        return GUARD_SCRIPT_REL in node
+    if isinstance(node, dict):
+        return any(names_guard(v) for v in node.values())
+    return isinstance(node, list) and any(names_guard(v) for v in node)
+
+
+def settings_bytes(data: dict) -> bytes:
+    try:
+        return (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    except UnicodeEncodeError:  # a lone surrogate in the user's file: keep it escaped
+        return (json.dumps(data, indent=2) + "\n").encode("utf-8")
+
+
+def plan_guard_hook(bundle: dict, target: Path, recorded, force: bool = False):
+    """Return (action, detail, path, content, snippet). content is the bytes to write, or None to write nothing."""
+    hook = bundle["guard_hook"]
+    group = {"matcher": hook["matcher"], "hooks": [{"type": "command", "command": hook["command"]}]}
+    snippet = json.dumps({"hooks": {"PreToolUse": [group]}}, indent=2)
+    path, data, problem = read_settings(target, hook["path"])
+    if problem:
+        return "CONFLICT", "cannot be edited: %s" % problem, None, None, snippet
+    if data is None:
+        return "CREATE", "new file with only the guard hook", path, settings_bytes(json.loads(snippet)), snippet
+    handlers = list(guard_handlers(data))
+    if any(is_handler(g, h, hook) for g, h in handlers):
+        return "SKIP", "already holds the guard hook", path, None, snippet
+    older = [(g, h) for g, h in handlers if recorded and is_handler(g, h, recorded)]
+    foreign = [(g, h) for g, h in handlers if names_guard(h["command"]) or h["command"] == hook["command"]]
+    foreign = [(g, h) for g, h in foreign if not any(h is o for _g, o in older)]
+    if foreign:
+        detail = "another hook already runs the guard script, or runs ours under another matcher"
+        if not force:
+            return "CONFLICT", detail, path, None, snippet
+        groups = data["hooks"]["PreToolUse"]
+        drop = [h for _g, h in foreign + older]
+        for g in [g for g, _h in foreign + older]:
+            if any(g is x for x in groups):
+                g["hooks"] = [h for h in g["hooks"] if not any(h is d for d in drop)]
+                if not g["hooks"]:
+                    groups.remove(g)
+        groups.append(group)
+        return "REPLACE", detail + "; old version will be archived", path, settings_bytes(data), snippet
+    if older:
+        for _g, handler in older:
+            handler["command"] = hook["command"]
+        detail = "replaces the guard command an earlier install added"
+    else:
+        data.setdefault("hooks", {}).setdefault("PreToolUse", []).append(group)
+        detail = "adds the guard hook, keeps your other settings"
+    return "UPDATE", detail + "; the file is rewritten with two-space indentation", path, settings_bytes(data), snippet
+
+
+def guard_hook_state(target: Path, rel: str, recorded) -> str:
+    if not recorded:
+        return "not installed"
+    path, data, problem = read_settings(target, rel)
+    if problem:
+        return "MODIFIED"
+    if data is None:
+        return "MISSING"
+    if any(is_handler(g, h, recorded) for g, h in guard_handlers(data)):
+        return "ok"
+    return "MODIFIED" if names_guard(data.get("hooks", {})) else "MISSING"
+
+
+def plan_guard_removal(target: Path, rel: str, recorded):
+    """Return (path, content, delete, keep_reason) for --uninstall. keep_reason says why guard.py must stay."""
+    path, data, problem = read_settings(target, rel)
+    if problem:
+        return None, None, False, "%s cannot be read (%s)" % (rel, problem)
+    if data is None:
+        return path, None, False, None
+    ours = [(g, h) for g, h in guard_handlers(data) if recorded and is_handler(g, h, recorded)]
+    for group, handler in ours:
+        group["hooks"] = [h for h in group["hooks"] if h is not handler]
+    if ours:
+        hooks = data["hooks"]
+        hooks["PreToolUse"] = [g for g in hooks["PreToolUse"] if not any(g is x and not x["hooks"] for x, _h in ours)]
+        if not hooks["PreToolUse"]:
+            del hooks["PreToolUse"]
+        if not hooks:
+            del data["hooks"]
+    reason = "%s still holds a hook that names it" % rel if names_guard(data.get("hooks", {})) else None
+    delete = bool(ours) and recorded.get("created") is True and data == {}
+    return path, (settings_bytes(data) if ours and not delete else None), delete, reason
+
+
 KNOWN_ROLES = ("scenario-writer", "bug-coder", "test-planner", "test-coder", "reviewer", "planner", "coder", "coordinator")
 AGENT_DIRS = {"claude": (".claude/agents", ".md"), "copilot": (".github/agents", ".agent.md")}
 
@@ -314,6 +437,8 @@ def cmd_status(bundle, target, formats) -> int:
         if state != "ok":
             bad += 1
         print("  %-9s %s" % (state, rel))
+    hook = bundle["guard_hook"]
+    print("  guard hook %s" % guard_hook_state(target, hook["path"], manifest.get("guard_hook")))
     print("Bundle in this folder: version %s" % bundle["version"])
     return 0
 
@@ -326,7 +451,8 @@ SINGLE_WARNING = (
 )
 
 
-def cmd_install(bundle, target, formats, apply_, force, with_instructions, allow_overlap=False, skills_dir_arg=None, profile_arg=None) -> int:
+def cmd_install(bundle, target, formats, apply_, force, with_instructions, allow_overlap=False, skills_dir_arg=None,
+                profile_arg=None, guard_hook=True) -> int:
     manifest = load_manifest(target)
     recorded = dict(manifest.get("files", {}))
     skills_dir = resolve_skills_dir(bundle, manifest, skills_dir_arg)
@@ -361,6 +487,23 @@ def cmd_install(bundle, target, formats, apply_, force, with_instructions, allow
         for note in notes:
             print("  NOTE      " + note)
 
+    hook_record = manifest.get("guard_hook")
+    hook_plan = None
+    if "claude" in set(manifest.get("formats", [])) | set(formats):
+        rel = bundle["guard_hook"]["path"]
+        if not guard_hook:
+            print("  %-9s %s   (--no-guard-hook: left as it is)" % ("SKIP", rel))
+        else:
+            hook_plan = plan_guard_hook(bundle, target, hook_record, force)
+            action, detail, path, _content, snippet = hook_plan
+            print("  %-9s %s   (%s)" % (action, rel, detail))
+            if action == "CONFLICT":
+                print("  NOTE      The main session is not guarded. To guard it, add this to %s by hand%s:"
+                      % (rel, ", or re-run with --force" if path else ""))
+            elif action != "SKIP":
+                print("  The guard hook entry being added to %s:" % rel)
+            if action != "SKIP":
+                print(snippet)
 
     if overlaps:
         print()
@@ -404,6 +547,28 @@ def cmd_install(bundle, target, formats, apply_, force, with_instructions, allow
         dest.write_bytes(data)
         recorded[entry["path"]] = entry["sha256"]
 
+    # after the payload files, so the hook never points at a guard script that is not there yet
+    hook_conflict = False
+    if hook_plan:
+        action, _detail, path, content, _snippet = hook_plan
+        hook = bundle["guard_hook"]
+        hook_conflict = action == "CONFLICT"
+        if not hook_conflict:
+            try:
+                if action == "REPLACE":
+                    archive = safe_dest(target, "%s/%s/%s" % (ARCHIVE_REL, stamp, hook["path"]))
+                    archive.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(path, archive)
+                if content is not None:
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(content)
+            except OSError as exc:  # the rest of the install and its manifest must still be finished
+                hook_conflict = True
+                print("  %-9s %s   (cannot be written: %s)" % ("CONFLICT", hook["path"], exc))
+            else:
+                hook_record = {"matcher": hook["matcher"], "command": hook["command"],
+                               "created": action == "CREATE" or bool((hook_record or {}).get("created"))}
+
     instr_info = manifest.get("instructions")
     if instr:
         file, updated, action, extra, _notes = instr
@@ -429,6 +594,8 @@ def cmd_install(bundle, target, formats, apply_, force, with_instructions, allow
         new_manifest["skills_dir"] = skills_dir
     if instr_info:
         new_manifest["instructions"] = instr_info
+    if hook_record:
+        new_manifest["guard_hook"] = hook_record
     mpath = target / MANIFEST_REL
     mpath.parent.mkdir(parents=True, exist_ok=True)
     mpath.write_text(json.dumps(new_manifest, indent=2) + "\n", encoding="utf-8")
@@ -437,8 +604,9 @@ def cmd_install(bundle, target, formats, apply_, force, with_instructions, allow
     print("\nInstalled %s %s into %s" % (bundle["name"], bundle["version"], target))
     if skipped:
         print("%d file(s) were skipped because you modified them. Review them, or re-run with --force." % skipped)
-        return 2
-    return 0
+    if hook_conflict:
+        print("The guard hook was not written: see the CONFLICT line for %s above." % bundle["guard_hook"]["path"])
+    return 2 if skipped or hook_conflict else 0
 
 
 def cmd_uninstall(bundle, target, apply_) -> int:
@@ -448,9 +616,28 @@ def cmd_uninstall(bundle, target, apply_) -> int:
         print("Nothing to uninstall: no manifest at %s." % MANIFEST_REL)
         return 0
     left = 0
+    # the settings file first: a hook must never outlive the guard script it calls
+    keep_guard = None
+    hook_rel = bundle["guard_hook"]["path"]
+    if manifest.get("guard_hook") or GUARD_SCRIPT_REL in recorded:
+        path, content, delete, keep_guard = plan_guard_removal(target, hook_rel, manifest.get("guard_hook"))
+        if path is None and GUARD_SCRIPT_REL not in recorded:  # no script of ours to keep, so say it here
+            left += 1
+            print("  KEEP      %s   (%s; remove the guard hook from it by hand)" % (hook_rel, keep_guard))
+        elif delete:
+            print("  REMOVE    %s   (created by the installer, holds nothing but the guard hook)" % hook_rel)
+            if apply_:
+                path.unlink()
+        elif content is not None:
+            print("  REMOVE    %s   (the guard hook only; the file is rewritten with two-space indentation)" % hook_rel)
+            if apply_:
+                path.write_bytes(content)
     for rel, known in sorted(recorded.items()):
         dest = safe_dest(target, rel)
-        if not dest.exists():
+        if rel == GUARD_SCRIPT_REL and keep_guard and dest.exists():
+            left += 1
+            print("  KEEP      %s   (%s; without the script that hook blocks every tool call)" % (rel, keep_guard))
+        elif not dest.exists():
             print("  GONE      %s" % rel)
         elif sha256_file(dest) == known:
             print("  REMOVE    %s" % rel)
@@ -530,6 +717,8 @@ def main(argv=None) -> int:
     ap.add_argument("--force", action="store_true", help="replace files you modified, archiving the old versions first")
     ap.add_argument("--allow-overlap", action="store_true", help="install even if agents for the same roles already exist")
     ap.add_argument("--no-instructions", action="store_true", help="do not add the managed block to AGENTS.md / CLAUDE.md")
+    ap.add_argument("--no-guard-hook", action="store_true",
+                    help="do not touch .claude/settings.json; the guard then does not run for the main session")
     ap.add_argument("--status", action="store_true", help="compare installed files with the manifest")
     ap.add_argument("--uninstall", action="store_true", help="remove unmodified installed files and the managed block")
     args = ap.parse_args(argv)
@@ -546,7 +735,8 @@ def main(argv=None) -> int:
             return cmd_status(bundle, target, formats)
         if args.uninstall:
             return cmd_uninstall(bundle, target, args.apply)
-        return cmd_install(bundle, target, formats, args.apply, args.force, not args.no_instructions, args.allow_overlap, args.skills_dir, args.profile)
+        return cmd_install(bundle, target, formats, args.apply, args.force, not args.no_instructions, args.allow_overlap, args.skills_dir, args.profile,
+                           not args.no_guard_hook)
     except InstallError as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 1
