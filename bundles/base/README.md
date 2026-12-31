@@ -128,7 +128,7 @@ The installer is a **dry run by default** and never overwrites a file you have e
 | `.claude/skills/<skill>/SKILL.md` | by role | The same roles as Agent Skills (`--format skills`, experimental; see below). No hook |
 | `.manifold/hooks/guard.py` | all | The guard hook script (standard library only). Every format installs it |
 | `.manifold/scratch/` | all | The sanctioned place for a throwaway snippet an agent runs; git-ignored by a `.gitignore` inside it |
-| `.manifold/.gitignore` | all | Keeps the guard's local refusal log `.manifold/guard-log.jsonl` out of git |
+| `.manifold/.gitignore` | all | Keeps the guard's local refusal log `.manifold/guard-log.jsonl` and the archived copies in `.manifold/archive/` out of git |
 | `docs/process/REVIEW_CYCLE.md`, `BREACH_PROCEDURE.md`, `HOWTO.md` | all | The review-to-repair loop; how breaches are found and recorded; the guide to the whole cycle |
 | `docs/process/ARTIFACT_LIFECYCLE.md` | all | File names and states of intents and plans, and how work is ended |
 | `docs/templates/INTENT_TEMPLATE.md`, `WT_TEMPLATE.md`, `PHASE_TEST_PLAN_TEMPLATE.md`, `AGENT_FAILURES_TEMPLATE.md` | all | Intent (with scenario seeds), walkthrough notes, test plan, breach record |
@@ -136,7 +136,7 @@ The installer is a **dry run by default** and never overwrites a file you have e
 | `docs/templates/SCENARIO_TEMPLATE.md`, `SATISFACTION_REPORT_TEMPLATE.md` | quality, single | Behavior scenario; run report |
 | `.manifold/quality-settings.json` | quality, single | Thresholds, visibility and gate mode (yours to edit) |
 | `AGENTS.md` (managed block) | all | Which agents exist, where documents live, and the working rules. Created if you have neither `AGENTS.md` nor `CLAUDE.md`. Outside the block the installer adds two empty sections for you: `Project commands` and `Review process` (repository type and second approver); agents read `Review process` and never fill it in |
-| `.manifold/` | all | A manifest of what was installed (with hashes), the license, and archived copies of anything replaced. **Always inside the repository you install into, never in your home folder** |
+| `.manifold/` | all | A manifest of what was installed (with hashes), the license, and archived copies of anything replaced (git-ignored). **Always inside the repository you install into, never in your home folder** |
 
 ## Using the agents
 

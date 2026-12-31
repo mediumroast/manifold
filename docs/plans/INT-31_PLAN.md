@@ -197,7 +197,7 @@ Note (Dec 31, 2026): the owner installed and ran the test in Claude Code 2.1.358
 
 ## Completion checklist
 
-- [x] All tasks marked [x] by the coder
+- [ ] All tasks marked [x] by the coder (Tasks 1 to 14 are; Task 15, the owner's install, is open)
 - [x] `python3 bundles/base/tools/build.py --check` passes clean
 - [x] `.venv/bin/python -m pytest bundles/base/tests -q` passes clean (run as `python3 -m pytest`, see Task 7)
 - [x] No [~] blocked items outstanding
@@ -247,7 +247,8 @@ The owner, in chat: "Repair all seven". New tests are named `test_int31_repair_*
 **Action:** MODIFY
 **Change:** Under "## Without Python", in the bullet that starts "For the main session in Claude Code", add before the JSON block: "The hook needs `python3` on the PATH. Without `python3`, do not add it: it would block the `Bash`, `Edit` and `Write` calls of every session in the project, the main session included. The main session is then instruction only." Leave the JSON and `GUARD_COMMAND` unchanged.
 **Acceptance:** `test_int31_repair_without_python` asserts `do not add it` and `instruction only` in the "## Without Python" section; `test_int31_enforcement_docs` still passes.
-**Todo:** [ ]
+**Todo:** [x]
+Note: added the `python3` warning before the JSON block in INSTALL.md. `python3 -m pytest bundles/base/tests -q -k int31_repair` before any repair: 7 failed, this test among them; after, `-k int31` 32 passed.
 
 ---
 
@@ -259,7 +260,8 @@ The owner, in chat: "Repair all seven". New tests are named `test_int31_repair_*
 **Change:** In `cmd_uninstall`, call `plan_guard_removal` when the manifest holds `guard_hook` or `recorded` holds `GUARD_SCRIPT_REL` (today only the second). Leave the decision to keep `guard.py` as it is. When a `guard_hook` is recorded, `guard.py` is not in `recorded` and the settings file cannot be read, print a `KEEP` row for the settings file that says to remove the hook by hand, and exit 2.
 **Acceptance:** `test_int31_repair_uninstall_foreign_script` puts a different `.manifold/hooks/guard.py` in place, installs with `--apply`, then uninstalls: the dry run changes nothing; `--apply` removes the hook and leaves that `guard.py` byte-identical. A second case with invalid JSON in the settings file shows the `KEEP` row, exit 2 and the file unchanged. `-k int31` passes.
 **Rollback:** run the installer with `--apply` again.
-**Todo:** [ ]
+**Todo:** [x]
+Note: `cmd_uninstall` now removes a recorded hook when `guard.py` was never recorded, and prints the `KEEP` row (exit 2 on `--apply`; a dry run still exits 0) when the settings file cannot be read. The second case is its own test, `..._unreadable_settings`. Both failed before; after, `-k int31` 32 passed.
 
 ---
 
@@ -270,7 +272,8 @@ The owner, in chat: "Repair all seven". New tests are named `test_int31_repair_*
 **Action:** MODIFY
 **Change:** In `cmd_install`, catch `OSError` around the archive copy, `mkdir` and `write_bytes` of the settings file. On failure print a `CONFLICT` row naming the file and the error, leave `hook_record` as it was, finish the instructions block and manifest, and exit 2. Change the closing line to say the guard hook was not written (it may be an update that failed). In INSTALL.md's settings table, add "cannot be written" to the last row.
 **Acceptance:** `test_int31_repair_unwritable_settings` sets an existing settings file to mode `0o444` (skipped when run as root) and runs `--apply`: exit 2, a `CONFLICT` row, no traceback, the file byte-identical, the manifest written without `guard_hook`.
-**Todo:** [ ]
+**Todo:** [x]
+Note: `cmd_install` catches `OSError` on the archive copy and the write; closing line now "The guard hook was not written"; INSTALL.md row updated. The test failed before with a `PermissionError` traceback; after, `-k int31` 32 passed (not skipped: not run as root).
 
 ---
 
@@ -281,7 +284,8 @@ The owner, in chat: "Repair all seven". New tests are named `test_int31_repair_*
 **Action:** MODIFY
 **Change:** Add the line `archive/` to `manifold.gitignore` (Open question 1). Say in the `build.py` comment above its mapping, in the README table rows for `.manifold/.gitignore` and `.manifold/`, and in INSTALL.md's "Besides the agents and templates" paragraph that archived copies are git-ignored.
 **Acceptance:** `test_int31_repair_archive_ignored` installs into a `git init` repository with a modified `.claude/settings.json` hook, runs `--apply --force`, and asserts `git check-ignore` exits 0 for the archived `settings.json`.
-**Todo:** [ ]
+**Todo:** [x]
+Note: added `archive/` to `manifold.gitignore`; updated the `build.py` comment, both README rows and the INSTALL.md paragraph (which also says committed copies stay tracked). The test failed before (`check-ignore` exit 1); after, `-k int31` 32 passed.
 
 ---
 
@@ -292,7 +296,8 @@ The owner, in chat: "Repair all seven". New tests are named `test_int31_repair_*
 **Action:** MODIFY
 **Change:** Replace the last sentence of the "A brief gives inputs" bullet. `coordinator`: "Still valid: any other permission with one of those human sources, for example the ones written in this definition (the CI result line and the description body file) and the person's quoted words." `reviewer`: the same without the parenthesis.
 **Acceptance:** `test_int31_repair_bad_brief` asserts `any other permission with one of those human sources` in both roles and both flavors; `test_int31_bad_brief` still passes.
-**Todo:** [ ]
+**Todo:** [x]
+Note: replaced the last sentence of the bullet in `coordinator` and `reviewer` as written. The test failed before; after, `-k int31` 32 passed.
 
 ---
 
@@ -303,7 +308,10 @@ The owner, in chat: "Repair all seven". New tests are named `test_int31_repair_*
 **Action:** MODIFY
 **Change:** In "How to record", item 5, add after the sentence ending "are one refusal.": "The same applies to `exception-used` lines: two identical lines at the same time are one use of the exception."
 **Acceptance:** `test_int31_repair_exception_lines` asserts `are one use of the exception` in `BREACH_PROCEDURE.md`.
-**Todo:** [ ]
+**Todo:** [x]
+Note: added the sentence to item 5. The test failed before; after, `-k int31` 32 passed.
+
+`F5` small repair (no task): made both sentence replacements in `bundles/base/HOWTO.md` and `bundles/base/INSTALL.md`.
 
 ---
 
@@ -320,6 +328,9 @@ The owner, in chat: "Repair all seven". New tests are named `test_int31_repair_*
 **Acceptance:** the dry run shows no conflict and `SKIP` for `.claude/settings.json`; after the install, `install.py --target . --status` from the new build shows no `MODIFIED` or `MISSING` and `guard hook ok`.
 **Rollback:** before the commit, the owner runs `git checkout --` on the files above; after it, revert the commit.
 **Todo:** [ ]
+Note (Dec 31, 2026, coder, step 1 only): rebuilt into `.manifold/scratch/dist` and dry-ran: `UPDATE` for `reviewer.md`, `coordinator.md`, `BREACH_PROCEDURE.md`, `HOWTO.md` and `.manifold/.gitignore`, `SKIP` for everything else including `.claude/settings.json`, no conflict. Nothing applied; step 2 is the owner's.
+
+Gates for round 1 (Dec 31, 2026, system `python3`, no `.venv`): `build.py --check` `lint ok`; bundle tests 2330 passed, 1 skipped; `tests/live` 24 passed; server tests 770 passed, 76 skipped; `vendor_web.py --check` "vendored files match a fresh build".
 
 **Verification:** `python3 bundles/base/tools/build.py --check` prints `lint ok`; `python3 -m pytest bundles/base/tests -q`, `python3 -m pytest tests/live -q`, `cd server && python3 -m pytest -q` and `python3 tools/vendor_web.py --check` pass, reported with counts; Task 15's status check holds.
 

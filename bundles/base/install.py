@@ -554,15 +554,20 @@ def cmd_install(bundle, target, formats, apply_, force, with_instructions, allow
         hook = bundle["guard_hook"]
         hook_conflict = action == "CONFLICT"
         if not hook_conflict:
-            if action == "REPLACE":
-                archive = safe_dest(target, "%s/%s/%s" % (ARCHIVE_REL, stamp, hook["path"]))
-                archive.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(path, archive)
-            if content is not None:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(content)
-            hook_record = {"matcher": hook["matcher"], "command": hook["command"],
-                           "created": action == "CREATE" or bool((hook_record or {}).get("created"))}
+            try:
+                if action == "REPLACE":
+                    archive = safe_dest(target, "%s/%s/%s" % (ARCHIVE_REL, stamp, hook["path"]))
+                    archive.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(path, archive)
+                if content is not None:
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(content)
+            except OSError as exc:  # the rest of the install and its manifest must still be finished
+                hook_conflict = True
+                print("  %-9s %s   (cannot be written: %s)" % ("CONFLICT", hook["path"], exc))
+            else:
+                hook_record = {"matcher": hook["matcher"], "command": hook["command"],
+                               "created": action == "CREATE" or bool((hook_record or {}).get("created"))}
 
     instr_info = manifest.get("instructions")
     if instr:
@@ -600,7 +605,7 @@ def cmd_install(bundle, target, formats, apply_, force, with_instructions, allow
     if skipped:
         print("%d file(s) were skipped because you modified them. Review them, or re-run with --force." % skipped)
     if hook_conflict:
-        print("The guard hook was not added: see the CONFLICT line for %s above." % bundle["guard_hook"]["path"])
+        print("The guard hook was not written: see the CONFLICT line for %s above." % bundle["guard_hook"]["path"])
     return 2 if skipped or hook_conflict else 0
 
 
@@ -614,9 +619,12 @@ def cmd_uninstall(bundle, target, apply_) -> int:
     # the settings file first: a hook must never outlive the guard script it calls
     keep_guard = None
     hook_rel = bundle["guard_hook"]["path"]
-    if GUARD_SCRIPT_REL in recorded:
+    if manifest.get("guard_hook") or GUARD_SCRIPT_REL in recorded:
         path, content, delete, keep_guard = plan_guard_removal(target, hook_rel, manifest.get("guard_hook"))
-        if delete:
+        if path is None and GUARD_SCRIPT_REL not in recorded:  # no script of ours to keep, so say it here
+            left += 1
+            print("  KEEP      %s   (%s; remove the guard hook from it by hand)" % (hook_rel, keep_guard))
+        elif delete:
             print("  REMOVE    %s   (created by the installer, holds nothing but the guard hook)" % hook_rel)
             if apply_:
                 path.unlink()

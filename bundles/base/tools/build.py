@@ -103,7 +103,8 @@ COPILOT_HOOK_FILES = {
 }
 # Small support files, path relative to the bundle root -> (installed path, profiles).
 # scratch.gitignore keeps the scratch folder out of git without touching the repository's own .gitignore;
-# manifold.gitignore keeps the guard's local refusal log out of git (hooks/guard.py writes it).
+# manifold.gitignore keeps the guard's local refusal log out of git (hooks/guard.py writes it), and the
+# copies install.py archives under .manifold/archive/ (a settings file there may hold the user's values).
 SUPPORT_FILES = {
     "config/scratch.gitignore": (".manifold/scratch/.gitignore", ALL_PROFILES),
     "config/manifold.gitignore": (".manifold/.gitignore", ALL_PROFILES),

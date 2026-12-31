@@ -4,6 +4,7 @@
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -3346,3 +3347,71 @@ def test_int31_uninstall_keeps_the_guard_script_that_a_hook_may_still_call(bundl
         assert _row(out, HOOK_INSTALLED) == "KEEP" and "blocks every tool call" in out
     assert code == 2
     assert (repo / HOOK_INSTALLED).exists() and (repo / SETTINGS_REL).read_bytes() == before
+
+
+# ------------------------------------------- INT-31: review amendment, round 1
+
+def test_int31_repair_without_python():
+    section = _bundle_text("INSTALL.md").split("## Without Python\n")[1].split("\n## ")[0]
+    assert "do not add it" in section and "instruction only" in section
+
+
+def test_int31_repair_uninstall_foreign_script(bundle_dir, repo):
+    script = repo / HOOK_INSTALLED
+    script.parent.mkdir(parents=True)
+    script.write_bytes(b"# not the bundle's guard\n")
+    assert run(bundle_dir, repo, "--apply")[0] == 2
+    assert HOOK_INSTALLED not in _manifest(repo)["files"] and _manifest(repo)["guard_hook"]
+    before = tree(repo), (repo / SETTINGS_REL).read_bytes()
+    code, out = run(bundle_dir, repo, "--uninstall")
+    assert code == 0 and _row(out) == "REMOVE", out
+    assert (tree(repo), (repo / SETTINGS_REL).read_bytes()) == before
+    assert run(bundle_dir, repo, "--uninstall", "--apply")[0] == 0
+    assert not (repo / SETTINGS_REL).exists()
+    assert script.read_bytes() == b"# not the bundle's guard\n"
+
+
+def test_int31_repair_uninstall_foreign_script_unreadable_settings(bundle_dir, repo):
+    script = repo / HOOK_INSTALLED
+    script.parent.mkdir(parents=True)
+    script.write_bytes(b"# not the bundle's guard\n")
+    assert run(bundle_dir, repo, "--apply")[0] == 2
+    _write_settings(repo, "{not json")
+    code, out = run(bundle_dir, repo, "--uninstall", "--apply")
+    assert code == 2 and _row(out) == "KEEP" and "by hand" in out, out
+    assert (repo / SETTINGS_REL).read_text(encoding="utf-8") == "{not json"
+
+
+@pytest.mark.skipif(getattr(os, "geteuid", lambda: 1)() == 0, reason="root can write a read-only file")
+def test_int31_repair_unwritable_settings(bundle_dir, repo):
+    _write_settings(repo, {"mine": 1})
+    before = (repo / SETTINGS_REL).read_bytes()
+    (repo / SETTINGS_REL).chmod(0o444)
+    code, out = run(bundle_dir, repo, "--apply")
+    assert code == 2 and "Traceback" not in out, out
+    (row,) = [x for x in out.splitlines() if x.startswith("  CONFLICT") and SETTINGS_REL in x]
+    assert "Permission denied" in row
+    assert "The guard hook was not written" in out
+    assert (repo / SETTINGS_REL).read_bytes() == before
+    assert "guard_hook" not in _manifest(repo) and HOOK_INSTALLED in _manifest(repo)["files"]
+
+
+def test_int31_repair_archive_ignored(bundle_dir, tmp_path):
+    repo = tmp_path / "gitrepo"
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    assert run(bundle_dir, repo, "--apply")[0] == 0
+    _write_settings(repo, {"hooks": {"PreToolUse": [_group("Bash", FOREIGN_COMMAND)]}})
+    assert run(bundle_dir, repo, "--apply", "--force")[0] == 0
+    (archived,) = (repo / ".manifold/archive").glob("*/" + SETTINGS_REL)
+    p = subprocess.run(["git", "-C", str(repo), "check-ignore", "-q", str(archived.relative_to(repo))])
+    assert p.returncode == 0
+
+
+def test_int31_repair_bad_brief():
+    for role in ("coordinator", "reviewer"):
+        for out in _both_flavors(role):
+            assert "any other permission with one of those human sources" in out, role
+
+
+def test_int31_repair_exception_lines():
+    assert "are one use of the exception" in _bundle_text("process", "BREACH_PROCEDURE.md")

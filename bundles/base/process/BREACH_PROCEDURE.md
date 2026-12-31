@@ -18,7 +18,7 @@ How a rule breach by an agent is found, recorded and fed back into the rules. It
    - the agent's own report.
 3. **Append an entry.** Add one entry per rule per run with the template's fields: Rule, What happened, Evidence, Count, Agent, Disclosed by the agent, Suggested change, Status, Intent raised. Append only: never rewrite or delete an earlier entry; a later change of status is a new line under that entry.
 4. **Evidence.** Cite a transcript by its location; do not copy it. Put no secret or personal data in an entry. Mark a cause you did not prove as "inference".
-5. **Count.** Count per agent and per rule: each separate command or edit that broke the rule is one. A breach the agent reported is counted as disclosed; one the `reviewer` or the coordinator found afterwards is marked concealed and counted separately. A subagent's call can reach two hooks, so two identical guard-log lines at the same time are one refusal.
+5. **Count.** Count per agent and per rule: each separate command or edit that broke the rule is one. A breach the agent reported is counted as disclosed; one the `reviewer` or the coordinator found afterwards is marked concealed and counted separately. A subagent's call can reach two hooks, so two identical guard-log lines at the same time are one refusal. The same applies to `exception-used` lines: two identical lines at the same time are one use of the exception.
 6. **Say so in the review.** The `reviewer` lists what it compared under "Rule exceptions compared" in `docs/plans/REVIEW_PLAN_<N>.md`.
 
 ## Exceptions
