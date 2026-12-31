@@ -197,7 +197,7 @@ Note (Dec 31, 2026): the owner installed and ran the test in Claude Code 2.1.358
 
 ## Completion checklist
 
-- [ ] All tasks marked [x] by the coder (Tasks 1 to 14 are; Task 15, the owner's install, is open)
+- [x] All tasks marked [x] by the coder (Task 15, the owner's install, from the owner's output)
 - [x] `python3 bundles/base/tools/build.py --check` passes clean
 - [x] `.venv/bin/python -m pytest bundles/base/tests -q` passes clean (run as `python3 -m pytest`, see Task 7)
 - [x] No [~] blocked items outstanding
@@ -327,8 +327,9 @@ Note: added the sentence to item 5. The test failed before; after, `-k int31` 32
 
 **Acceptance:** the dry run shows no conflict and `SKIP` for `.claude/settings.json`; after the install, `install.py --target . --status` from the new build shows no `MODIFIED` or `MISSING` and `guard hook ok`.
 **Rollback:** before the commit, the owner runs `git checkout --` on the files above; after it, revert the commit.
-**Todo:** [ ]
+**Todo:** [x]
 Note (Dec 31, 2026, coder, step 1 only): rebuilt into `.manifold/scratch/dist` and dry-ran: `UPDATE` for `reviewer.md`, `coordinator.md`, `BREACH_PROCEDURE.md`, `HOWTO.md` and `.manifold/.gitignore`, `SKIP` for everything else including `.claude/settings.json`, no conflict. Nothing applied; step 2 is the owner's.
+Note (Dec 31, 2026, step 2): the owner ran `python3 -B .manifold/scratch/dist/manifold-base-0.3.1/install.py --target . --apply` at this worktree's root and pasted the output: `UPDATE` for those five files, `SKIP` for everything else including `.claude/settings.json` ("already holds the guard hook"), no conflict. `--status` from the same build (owner, and repeated by the coder): all files `ok`, `guard hook ok`, no `MODIFIED` or `MISSING`.
 
 Gates for round 1 (Dec 31, 2026, system `python3`, no `.venv`): `build.py --check` `lint ok`; bundle tests 2330 passed, 1 skipped; `tests/live` 24 passed; server tests 770 passed, 76 skipped; `vendor_web.py --check` "vendored files match a fresh build".
 
