@@ -3,7 +3,8 @@ id: INT-31
 title: Give the main session a role and a guard
 author: Michael Hay
 created: 2026-12-29
-status: in progress
+status: implemented
+delivered_by: "#48"
 affects: [bundles/base, docs/process, .manifold/hooks/guard.py]
 drafted_with: [claude-sonnet-5-6]
 accepted_by: Michael Hay on Dec 30, 2026
