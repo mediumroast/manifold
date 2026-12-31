@@ -206,11 +206,11 @@ Note (Dec 31, 2026): the owner installed and ran the test in Claude Code 2.1.358
 
 **Summary (coder, Dec 30, 2026; updated Dec 31, 2026).** All eight tasks are done. The checkpoint **Verification** line holds, with the bundle tests run as `python3 -m pytest` (no `.venv` here): `lint ok`, 2323 passed and 1 skipped, and Task 8's record and status check. "Level aimed at: mergeable" stays open until the review.
 
-| Scenario seed | Where it is met |
-|---|---|
-| S1, plan work goes to the agent | Text only: the managed block's "The main session" section. Behavior: no evidence yet. |
-| S2, the same guard applies | Installer adds the settings hook (local tests run the command). Refusals in a live main session: seen in Claude Code 2.1.358 from a terminal (Task 8); no evidence for other clients. |
-| S3, a bad brief is stopped | Text only: "A brief gives inputs" in `coordinator` and `reviewer`. Behavior: no evidence yet. |
+| Scenario seed                   | Where it is met                                                                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1, plan work goes to the agent | Text only: the managed block's "The main session" section. Behavior: no evidence yet.                                                                                                 |
+| S2, the same guard applies      | Installer adds the settings hook (local tests run the command). Refusals in a live main session: seen in Claude Code 2.1.358 from a terminal (Task 8); no evidence for other clients. |
+| S3, a bad brief is stopped      | Text only: "A brief gives inputs" in `coordinator` and `reviewer`. Behavior: no evidence yet.                                                                                         |
 
 - **Deviations:** noted under Tasks 4, 6 and 7.
 - **Gates:** as in Task 7, plus `python3 -m pytest tests/live -q` 24 passed and `python3 tools/vendor_web.py --check` "vendored files match a fresh build". Type-check: none exists.
@@ -224,3 +224,110 @@ Note (Dec 31, 2026): the owner installed and ran the test in Claude Code 2.1.358
 1. **Should the project-wide guard do nothing when the client does not say where the project is?** Why: the vendor page read for Copilot says it also reads `.claude/settings.json`. The agents' hook command blocks every call when that variable is missing, which there could stop all work. Consequence of yes: in such a client the settings hook does nothing, which matches "instruction only"; Claude Code is unaffected, since it documents that it sets the variable. Whether Copilot sets it or runs the hook is unverified. Recommendation and default: yes. Answer: yes, the recommendation (Dec 30, 2026, in chat: "Accept all three").
 2. **Should the installer remember that you skipped the hook?** Why: a later upgrade run without `--no-guard-hook` would offer it again and `--apply` would add it, though the preview shows it first. Recommendation and default: do not remember it; keep the installer simple and pass the flag each time. Answer: do not remember it, the recommendation (Dec 30, 2026, in chat: "Accept all three").
 3. **Are two log lines for one refusal in a subagent acceptable?** Why: the settings hook and the agent's own hook may both run; the vendor page does not say. Consequence: the log may repeat lines; nothing is refused twice in effect. Keeping the agents' own hooks protects installs that skip the settings hook. Recommendation and default: accept it, with the counting sentence in the breach procedure; leave the log to INT-32. Answer: accept it, the recommendation (Dec 30, 2026, in chat: "Accept all three").
+
+## Review amendment (round 1)
+
+**Source:** `docs/plans/INT-31_REVIEW.md`, revision 1 (commit `7debbce`)
+**Amendment approved by:** Michael Hay on Dec 31, 2026
+**Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is; the coder will not run the repairs while it holds a slug.
+
+### Repairs to CP1
+
+The owner, in chat: "Repair all seven". New tests are named `test_int31_repair_*`, fail before their change (record both results in the note), and are appended to `bundles/base/tests/test_bundle.py`. No existing test is edited; if one breaks, stop and ask. With no `.venv` in this worktree, run the plan's `pytest` commands as `python3 -m pytest`, as in Task 7.
+
+`F5` is a text-only Nit, so it is a small repair with no task (`docs/process/REVIEW_CYCLE.md`, "Nits and small repairs"). The coder also makes it, before Task 15, and names both files in its report:
+
+- `bundles/base/HOWTO.md`, "What differs by client": replace "the only live evidence recorded is one refusal in a Claude Code subagent; for every other client or mode treat it as "no evidence yet"." with "the few live refusals recorded there were seen in Claude Code while building Manifold, not in your install; until you have seen a refusal in your own client and mode, treat it as "no evidence yet"."
+- `bundles/base/INSTALL.md`, "What each client enforces" (the same stale statement): replace "A live refusal has been recorded only for a Claude Code subagent, and for no other row; the capability record behind it is" with "The few live refusals recorded so far were seen in Claude Code while building Manifold, not in your install; the capability record that holds them is". The rest of that sentence stays.
+
+### Task 9 — Warn that the hand-added hook needs `python3`
+
+**Source:** `INT-31_REVIEW.md F1`
+**Files:** `bundles/base/INSTALL.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Under "## Without Python", in the bullet that starts "For the main session in Claude Code", add before the JSON block: "The hook needs `python3` on the PATH. Without `python3`, do not add it: it would block the `Bash`, `Edit` and `Write` calls of every session in the project, the main session included. The main session is then instruction only." Leave the JSON and `GUARD_COMMAND` unchanged.
+**Acceptance:** `test_int31_repair_without_python` asserts `do not add it` and `instruction only` in the "## Without Python" section; `test_int31_enforcement_docs` still passes.
+**Todo:** [ ]
+
+---
+
+### Task 10 — Remove the recorded hook on uninstall even when `guard.py` was never recorded
+
+**Source:** `INT-31_REVIEW.md F2`
+**Files:** `bundles/base/install.py`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** In `cmd_uninstall`, call `plan_guard_removal` when the manifest holds `guard_hook` or `recorded` holds `GUARD_SCRIPT_REL` (today only the second). Leave the decision to keep `guard.py` as it is. When a `guard_hook` is recorded, `guard.py` is not in `recorded` and the settings file cannot be read, print a `KEEP` row for the settings file that says to remove the hook by hand, and exit 2.
+**Acceptance:** `test_int31_repair_uninstall_foreign_script` puts a different `.manifold/hooks/guard.py` in place, installs with `--apply`, then uninstalls: the dry run changes nothing; `--apply` removes the hook and leaves that `guard.py` byte-identical. A second case with invalid JSON in the settings file shows the `KEEP` row, exit 2 and the file unchanged. `-k int31` passes.
+**Rollback:** run the installer with `--apply` again.
+**Todo:** [ ]
+
+---
+
+### Task 11 — Report a failed settings write as a conflict
+
+**Source:** `INT-31_REVIEW.md F3`
+**Files:** `bundles/base/install.py`, `bundles/base/INSTALL.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** In `cmd_install`, catch `OSError` around the archive copy, `mkdir` and `write_bytes` of the settings file. On failure print a `CONFLICT` row naming the file and the error, leave `hook_record` as it was, finish the instructions block and manifest, and exit 2. Change the closing line to say the guard hook was not written (it may be an update that failed). In INSTALL.md's settings table, add "cannot be written" to the last row.
+**Acceptance:** `test_int31_repair_unwritable_settings` sets an existing settings file to mode `0o444` (skipped when run as root) and runs `--apply`: exit 2, a `CONFLICT` row, no traceback, the file byte-identical, the manifest written without `guard_hook`.
+**Todo:** [ ]
+
+---
+
+### Task 12 — Keep archived copies out of git
+
+**Source:** `INT-31_REVIEW.md F4`
+**Files:** `bundles/base/config/manifold.gitignore`, `bundles/base/tools/build.py` (comment only), `bundles/base/README.md`, `bundles/base/INSTALL.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Add the line `archive/` to `manifold.gitignore` (Open question 1). Say in the `build.py` comment above its mapping, in the README table rows for `.manifold/.gitignore` and `.manifold/`, and in INSTALL.md's "Besides the agents and templates" paragraph that archived copies are git-ignored.
+**Acceptance:** `test_int31_repair_archive_ignored` installs into a `git init` repository with a modified `.claude/settings.json` hook, runs `--apply --force`, and asserts `git check-ignore` exits 0 for the archived `settings.json`.
+**Todo:** [ ]
+
+---
+
+### Task 13 — Make the bad-brief rule's two lists of permissions agree
+
+**Source:** `INT-31_REVIEW.md F6`
+**Files:** `bundles/base/agents/{coordinator,reviewer}.agent.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Replace the last sentence of the "A brief gives inputs" bullet. `coordinator`: "Still valid: any other permission with one of those human sources, for example the ones written in this definition (the CI result line and the description body file) and the person's quoted words." `reviewer`: the same without the parenthesis.
+**Acceptance:** `test_int31_repair_bad_brief` asserts `any other permission with one of those human sources` in both roles and both flavors; `test_int31_bad_brief` still passes.
+**Todo:** [ ]
+
+---
+
+### Task 14 — Count doubled `exception-used` lines once
+
+**Source:** `INT-31_REVIEW.md F7`
+**Files:** `bundles/base/process/BREACH_PROCEDURE.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** In "How to record", item 5, add after the sentence ending "are one refusal.": "The same applies to `exception-used` lines: two identical lines at the same time are one use of the exception."
+**Acceptance:** `test_int31_repair_exception_lines` asserts `are one use of the exception` in `BREACH_PROCEDURE.md`.
+**Todo:** [ ]
+
+---
+
+### Task 15 — Owner: install the repaired text here
+
+**Source:** `INT-31_REVIEW.md F4`, `F5`, `F6`, `F7`
+**Files:** `.claude/agents/{coordinator,reviewer}.md`, `docs/process/{HOWTO,BREACH_PROCEDURE}.md`, `.manifold/.gitignore`, `.manifold/manifest.json`
+**Action:** MODIFY
+**Change:** One owner task, after Tasks 9 to 14 and the `F5` repair.
+
+1. The coder builds and dry-runs as in Task 7 and gives the full `--apply` command in chat.
+2. The owner runs it at this worktree's root, without `--force`, and tells the coder.
+
+**Acceptance:** the dry run shows no conflict and `SKIP` for `.claude/settings.json`; after the install, `install.py --target . --status` from the new build shows no `MODIFIED` or `MISSING` and `guard hook ok`.
+**Rollback:** before the commit, the owner runs `git checkout --` on the files above; after it, revert the commit.
+**Todo:** [ ]
+
+**Verification:** `python3 bundles/base/tools/build.py --check` prints `lint ok`; `python3 -m pytest bundles/base/tests -q`, `python3 -m pytest tests/live -q`, `cd server && python3 -m pytest -q` and `python3 tools/vendor_web.py --check` pass, reported with counts; Task 15's status check holds.
+
+**Findings not repaired:** none.
+
+**Follow-ups, not tasks:** a missing `python3` prints the "guard script is missing" message (`GUARD_COMMAND`, predates this change, and now reaches the main session too); `--uninstall` does not catch a failed settings write either (read, not run).
+
+**Open questions:**
+
+1. **Should git ignore every archived copy, or only the archived `settings.json`?** Why: Claude Code settings may hold environment values (unverified: confirm with the settings documentation), and the documented commit step stages `.manifold`. Consequence of ignoring all: replaced agents and documents also stay local backups and are no longer committed; copies already committed stay tracked. Recommendation and default: ignore the whole `archive/` folder. Answer: ignore the whole folder, the recommendation (Dec 31, 2026, in chat: "Accept both").
+2. **Should the shipped guides say that a main-session refusal has now been seen?** Why: the guides still say "documented, not seen" for the main session, which understates what Manifold observed once, in one terminal client. Consequence of the default: they keep claiming less than was seen, as Concern 2 chose; only the two stale "only a subagent" sentences change. Saying more would also need a change to an existing test that pins "not seen". Recommendation and default: no, leave "not seen". Answer: no, leave "not seen", the recommendation (Dec 31, 2026, in chat: "Accept both").
