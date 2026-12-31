@@ -15,7 +15,8 @@ standard input. The guard enforces three rules and refuses the call when one is 
 2. Write allowlist (rules `write-allowlist` and `protected-file`): the `reviewer` may write only a review
    file in `docs/plans/` (`INT-<n>_REVIEW.md`, `INT-<n>_REVIEW_<suffix>.md`, `REVIEW_<slug>.md` or
    `REVIEW_PLAN_<N>.md`); the `coordinator` may write `docs/agents/*-failures.md`
-   and create (not replace) `intent/INT-*.md`. In Claude Code only, with Edit only, the `coordinator` may also
+   create (not replace) `intent/INT-*.md` and write (Write or Edit) the pull request description body file
+   `.manifold/scratch/pr-body-<pr number>.md` (digits only). In Claude Code only, with Edit only, the `coordinator` may also
    mark an existing intent or plan delivered: the one header line `status: in progress` or `**Status:** in progress`
    becomes `implemented`, with at most one added `delivered_by:` or `**Delivered by:**` line (none when the header
    already has one) and no other change (see delivery_edit). The identity is normalised (`Reviewer`,
@@ -71,6 +72,8 @@ Residual gaps (stated, not fixed), one per line:
   read, so it can write `.manifold/guard-allow.json` (a path exception) and the agent can then Edit its own
   definition; the control is the coordinator's listing of every entry in `.manifold/guard-allow.json` and its review
   of each `exception-used` log line against an entry a human granted;
+- the coordinator's body file `.manifold/scratch/pr-body-<pr number>.md` can be run as a script (`bash <file>`),
+  which the guard does not read, so the coordinator can reach what any other agent's scratch file reaches;
 - code is matched, not understood: `-c`/`--eval` code is refused when it names a protected path or an API on the
   list, so a path built from parts (`"op"+"en"`) or an API not on the list passes;
 - git commands that rewrite files without naming them (`git stash`, `reset --hard`, `checkout`, `restore`, `merge`,
@@ -207,6 +210,7 @@ REVIEW_FILE_RE = re.compile(r"^docs/plans/(?:INT-[0-9]+_REVIEW(?:_%s)?|REVIEW_%s
 PLAN_FILE_RE = re.compile(r"^docs/plans/(?:INT-[0-9]+_PLAN(?:_%s)?|PLAN_%s|PHASE_[0-9]+_PLAN)\.md\Z" % (NAME, NAME))
 FAILURES_RE = re.compile(r"^docs/agents/[^/]+-failures\.md$")
 INTENT_RE = re.compile(r"^intent/INT-[^/]+\.md$")
+PR_BODY_RE = re.compile(r"^\.manifold/scratch/pr-body-[0-9]+\.md\Z")  # the coordinator's `gh pr edit --body-file`
 FRONT_NEXT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*:|#|---\s*$")  # what may follow an added frontmatter line
 MAX_DEPTH = 5
 
@@ -986,11 +990,12 @@ def judge_write(agent_type, path, exists, allow=None, checkout_path=None):
                 "REVIEW_<slug>.md or REVIEW_PLAN_<N>.md", listed)
             norm = listed
     elif agent == "coordinator":
-        if not (FAILURES_RE.match(listed) or (INTENT_RE.match(listed) and not exists)):
+        if not (FAILURES_RE.match(listed) or PR_BODY_RE.match(listed) or (INTENT_RE.match(listed) and not exists)):
             refusal = allowlist_message(
                 "coordinator", "docs/agents/<harness>-failures.md, a new intent/INT-*.md draft (never replacing an "
-                "existing one), or (Claude Code Edit only) the status of an intent or plan from in progress to "
-                "implemented with its delivered by line", listed)
+                "existing one), the description body file .manifold/scratch/pr-body-<pr number>.md, or (Claude Code "
+                "Edit only) the status of an intent or plan from in progress to implemented with its delivered by line",
+                listed)
             norm = listed
     if refusal is None:
         return True, ""

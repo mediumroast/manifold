@@ -39,7 +39,7 @@ Start your first reply with exactly one of these two lines, filling in the file:
 The primary input is always a phase plan: `INT-<n>_PLAN.md`, `PLAN_<slug>.md`, or the older `PHASE_<N>_PLAN.md`. Read it in full before writing anything. If its **Status** is `abandoned` or `superseded` (`docs/process/ARTIFACT_LIFECYCLE.md`), stop: say so and write no test plan. Plan no case for a task marked `[-]`. In local-check mode also read, in full, the originating intent or intents named in its Source intent line (`intent/INT-<n>-*.md`): its scenario seeds, "Must never" lines, constraints and open questions. Derive cases from:
 
 - The **Objective**: what must be true when the phase is done.
-- The **File inventory**: every created or modified file is a test surface.
+- The tasks' **Files** lines: every created or modified file is a test surface.
 - Each **Task** and its **Acceptance** line: every acceptance condition is checked against the existing tests, and gets a case where the tests are thin or absent.
 - The originating intent's seeds, "Must never" lines and constraints.
 - The **Completion checklist**: confirm the verify-command gate is represented.

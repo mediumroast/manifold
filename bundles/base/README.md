@@ -83,7 +83,7 @@ Agent definitions and rules are **instructions that a model is likely, not certa
 
 What it does not cover:
 
-- **It reads commands, not scripts.** A script that writes when it is run from a file is not read, so a snippet in `.manifold/scratch/` can write what the guard refuses to write directly. The limits are listed in the header of `.manifold/hooks/guard.py`; the coordinator compares each agent's "Rule exceptions" line with the diff and the guard log to find what got through.
+- **It reads commands, not scripts.** A script that writes when it is run from a file is not read, so a snippet in `.manifold/scratch/` can write what the guard refuses to write directly. The limits are listed in the header of `.manifold/hooks/guard.py`; to find what got through, the `reviewer` compares each agent's "Rule exceptions" line with the diff and the guard log, and the `coordinator` compares only on a guard-log refusal or where there is no review.
 - **Claude Code** runs the hook from each agent's definition: in subagents, and in a session started with `claude --agent <name>`. The ordinary main session and agents from plugins are not covered.
 - **GitHub Copilot.** The installer adds `.github/hooks/manifold-guard.json` with `--format copilot`. Whether VS Code Copilot Chat runs it, and how it names the agent that is running, is unverified, so treat Copilot as instruction only until you have seen a refusal. The same rules, the same route and the same report line are in the agent text either way. [INSTALL.md](INSTALL.md) states this per client.
 - **Agent Skills** carry no hook.

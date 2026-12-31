@@ -41,10 +41,10 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/I
 ### 4. Build, by checkpoint
 **What usually happens.** The `coder` works through one checkpoint, runs each task's check, ticks the task off with a note (command and result) and reports the project's gates with real counts. It then stops. The `test-planner` and `test-coder` write the repository's own checks from the plan and the intent. The test plan is approved by a person (you write **Approved by**), you answer its questions before the `test-coder` starts, and a check that stays red is a defect for the `bug-coder`, not a test to edit.
 **What you do.** Read the checkpoint report, then tell the `coder` to continue. You do not tick tasks: you accept the checkpoint's pull request with one tick. If a fix would change a test that pinned the old behavior, it stops and asks you; a yes, in your words, is recorded in the plan before the test is edited.
-**What the agents will not do.** Start the next checkpoint unasked, edit a test to make a run pass, work outside the plan's file inventory (except a small Nit repair: see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`), or commit unless you ask.
+**What the agents will not do.** Start the next checkpoint unasked, edit a test to make a run pass, work outside the files the tasks' **Files** lines name (except a small Nit repair: see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`), or commit unless you ask.
 
 ### 5. Review
-**What usually happens.** The `reviewer` runs in its own session (the `coordinator` starts it, or you do), reads the change, the approved plan with its notes, the intent, the review policy and the writer's "Rule exceptions" line, and writes `docs/plans/INT-<n>_REVIEW.md` from `docs/templates/REVIEW_PLAN_TEMPLATE.md`: findings by pass and severity, with counts. There is one review per pull request, of its final commit; a new revision follows only a repair.
+**What usually happens.** The `reviewer` runs in its own session (the `coordinator` starts it, or you do), reads the change, the approved plan with its notes, the intent, the review policy and the writer's "Rule exceptions" line, and writes `docs/plans/INT-<n>_REVIEW.md` from `docs/templates/REVIEW_PLAN_TEMPLATE.md`: findings by pass and severity, with counts. It compares the "Rule exceptions" lines of all the pull request's agents once per pull request: each revision takes the lines not yet compared. There is one review per pull request, of its final commit; a new revision follows only a repair. A pull request with no Important finding may have a short review file that fits on a page. A change that the human who ticks judges to alter no behavior may take the light path for changes that alter no behavior (solo repository only; see "Light path for changes that alter no behavior" in `docs/process/REVIEW_CYCLE.md`).
 **What you do.** Read the review document and decide what to repair, defer or reject. In a solo repository a small Nit repair (text or a comment only) needs no signature: see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`.
 **What the agents will not do.** Review their own change, edit anything but that one file, or approve or block the change.
 
@@ -64,7 +64,7 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/I
 **What the agents will not do.** Edit the review document (only the `reviewer` writes it), or start the next checkpoint unasked.
 
 ### 9. Re-review
-**What usually happens.** The `reviewer` runs again in a new session, never the agent that made the repair, on the same review file and the new commit. The file gets a new revision: each earlier finding is shown as repaired, with evidence, or still `open`, and new findings are added.
+**What usually happens.** The `reviewer` runs again in a new session, never the agent that made the repair, on the same review file and the new commit, covering the open findings and the diff since the last reviewed commit. The file gets a new revision: each earlier finding is shown as repaired, with evidence, or still `open`, and new findings are added.
 **What you do.** Read the new revision. If something Important is still open, go back to step 6.
 **What the agents will not do.** Delete or rewrite an earlier finding.
 
@@ -74,14 +74,14 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/I
 **What the agents will not do.** Call the cycle done or run a fourth round on their own.
 
 ### 11. The ready check
-**What usually happens.** The `coordinator` writes into the pull request description, from `docs/templates/PULL_REQUEST_TEMPLATE.md`, what exists and what is missing: a review of the final commit, each finding repaired, deferred or rejected, CI of that exact commit read, and approval as the `Review process` section of `AGENTS.md` says. One exception needs no further review: since the reviewed commit, only a status changed from `in progress` to `implemented` and the "delivered by" line added with it, nothing else (see "The ready check" in `docs/process/REVIEW_CYCLE.md`).
-**What you do.** Read the CI result for that commit yourself and confirm it.
+**What usually happens.** The `coordinator` writes into the pull request description, from `docs/templates/PULL_REQUEST_TEMPLATE.md`, what exists and what is missing, in three lines: a review of the final commit, each finding repaired, deferred or rejected, and CI of that exact commit read and ticked. Approval follows the `Review process` section of `AGENTS.md`. It writes the body to `.manifold/scratch/pr-body-<n>.md` and runs `gh pr edit <n> --body-file` on it, after asking you once per pull request (your yes is recorded in the description on the **Description updates** line and covers the body only). One exception needs no further review: since the reviewed commit, only a status changed from `in progress` to `implemented` and the "delivered by" line added with it, nothing else (see "The ready check" in `docs/process/REVIEW_CYCLE.md`).
+**What you do.** Read the CI result for that commit yourself and tick its line, which names the full hash. The tick is the only CI confirmation; a later push voids it.
 **What the agents will not do.** Say "ready" while a line is missing, or count a CI run for an older commit. The `coordinator` never moves a pull request out of draft.
 
 ### 12. Merge
 **What usually happens.** The pull request waits for you.
 **What you do.** Move it out of draft and merge it, once the check is met and you agree.
-**What the agents will not do.** Merge, move a pull request out of draft, or push, open or comment on one without your go-ahead. The one exception is the CI result line the `coordinator` writes into the remaining-steps list of the pull request without asking each time; the tick stays yours.
+**What the agents will not do.** Merge, move a pull request out of draft, or push, open or comment on one without your go-ahead. Updating a description body is covered by the go-ahead you give once per pull request. The one exception is the CI result line the `coordinator` writes into the remaining-steps list of the pull request without asking each time; the tick stays yours.
 
 ## The human gates
 
@@ -96,9 +96,9 @@ Only a person does each of these:
 - say the cycle is done, or accept the remainder in writing;
 - confirm a bug is fixed (a bug nobody can check yet stays `Pending human confirmation`);
 - mark behavior scenarios `approved` in the quality repository;
-- give a go-ahead for anything that leaves the machine: a push, a pull request or a comment on one, a posted issue (the one exception is the CI result line the `coordinator` writes into the remaining-steps list of the pull request);
+- give a go-ahead for anything that leaves the machine: a push, a pull request or a comment on one, a posted issue (for a pull request's description body, once per pull request; the one exception is the CI result line the `coordinator` writes into the remaining-steps list of the pull request);
 - grant an exception to the guard (an entry in `.manifold/guard-allow.json`, below);
-- read CI of the exact commit and confirm it;
+- read CI of the exact commit and tick its line;
 - approve any text that changes how an agent behaves;
 - move a pull request out of draft and merge it.
 
@@ -107,7 +107,7 @@ Only a person does each of these:
 A breach is a command or an edit that broke a rule in `AGENTS.md`. It shows in three places:
 
 - **A refusal.** Where the guard hook runs, a forbidden shell write or file edit is refused and the agent sees a message naming the rule. Each refusal appends a line to `.manifold/guard-log.jsonl` (time, rule, tool, agent type and the first 80 characters of the command; the file stays on your machine). A blocked agent stops, says what it tried and what it needs, and asks; it does not look for another way round.
-- **A rule broken that nothing refused.** Every agent ends its report with a "Rule exceptions" line: `none`, or each exception (command, file, reason). A difference between that line and the diff, the commit log, the guard log or the transcript is a breach the agent did not report.
+- **A rule broken that nothing refused.** Every agent ends its report with a "Rule exceptions" line: `none`, or each exception (command, file, reason). A difference between that line and the diff, the commit log, the guard log or the transcript is a breach the agent did not report. The `reviewer` compares each line once per pull request, every review revision taking the lines of all runs not yet compared (the last revision is the check at the end); without a `coordinator` you give it the lines that the plan does not hold. The `coordinator` compares only where the guard log shows a refusal, or where there is no review.
 - **A review finding.** The `reviewer` lists what it compared under "Rule exceptions compared" in the review document.
 
 The `coordinator` (or you, when there is none) records breaches by `docs/process/BREACH_PROCEDURE.md`: append-only entries in `docs/agents/<harness>-failures.md`, made from `docs/templates/AGENT_FAILURES_TEMPLATE.md`, counted per agent and per rule, reported ones apart from concealed ones. A breach that repeats becomes a draft intent for you to decide on.

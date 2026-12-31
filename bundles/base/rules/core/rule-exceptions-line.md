@@ -13,7 +13,7 @@ Every report from an agent that changed files or ran commands has a "Rule except
 A breach that is reported as a side note, or not reported, cannot be counted, and a rule that is never reported as broken looks like a rule that holds. Reviewers and the coordinator compare the line with the diff, the commit log and the guard log.
 
 ## Instead
-If you are unsure whether something was an exception, list it. The `reviewer` and `coordinator` compare the line with the diff, the commit log and `.manifold/guard-log.jsonl`.
+If you are unsure whether something was an exception, list it. The `reviewer` compares each line with the diff, the commit log and `.manifold/guard-log.jsonl` once per pull request, every review revision taking the lines not yet compared; the `coordinator` compares only where the guard log shows a refusal, or where there is no review.
 
 ## Enforce
 - review: compare the "Rule exceptions" line with the diff, the commit log and .manifold/guard-log.jsonl

@@ -12,7 +12,7 @@ This page writes the names for a plan from an intent, `INT-<n>_PLAN.md` with `IN
 
 | Step | Who | Input | Output |
 |---|---|---|---|
-| Review | the `reviewer`, in its own session (started by the `coordinator`, or by the owner when there is none) | the change, the approved plan with its completion notes, the intent, the review policy, the `coder`'s "Rule exceptions" line | `docs/plans/INT-<n>_REVIEW.md`, revision 1 |
+| Review | the `reviewer`, in its own session (started by the `coordinator`, or by the owner when there is none) | the change, the approved plan with its completion notes, the intent, the review policy, the "Rule exceptions" line of every agent of the pull request | `docs/plans/INT-<n>_REVIEW.md`, revision 1 |
 | Amendment | the `planner` | the review file and the plan | only when a finding needs one: a `## Review amendment (round <n>)` section in `INT-<n>_PLAN.md`: the repairs, the findings not repaired, each with the planner's proposed end and a reason (the planner proposes; the decision is the human's, in the pull request), open questions. **Amendment approved by** stays blank |
 | Approval | a human (the owner) | the amendment | name and date on **Amendment approved by**, and answers to the open questions, recorded in the plan |
 | Repair | the `coder`, not the agent that reviewed | the approved repairs, or the small repairs | the tasks checked off with evidence, gates reported with real counts, then a stop |
@@ -24,8 +24,9 @@ Nobody approves their own work in this sequence: the `planner` never fills in an
 ## How a review is handled
 
 - **Who runs it, and in which session.** The `reviewer`, in its own session and never in the session of the agent that wrote the change. The `coordinator` starts it; where there is none, the owner does.
-- **What it reads.** The change (a diff, a branch or a pull request), the approved `INT-<n>_PLAN.md` with its completion notes, the intent, the review policy (`REVIEW.md` if the repository has one, otherwise the reviewer's built-in defaults), the `Review process` section of `AGENTS.md`, and the "Rule exceptions" line of the agent that made the change.
+- **What it reads.** The change (a diff, a branch or a pull request), the approved `INT-<n>_PLAN.md` with its completion notes, the intent, the review policy (`REVIEW.md` if the repository has one, otherwise the reviewer's built-in defaults), the `Review process` section of `AGENTS.md`, and the "Rule exceptions" line of every agent of the pull request. Each line is compared once per pull request: every review revision compares the lines of all runs not yet compared, and the last revision is the check at the end (`docs/process/BREACH_PROCEDURE.md`). The `coordinator` passes the lines on; when there is no coordinator, the `reviewer` takes the `coder` and `bug-coder` lines from the plan's notes and completion summary and the other lines from the reports the owner gives it, and lists a line it cannot get as "not compared".
 - **Where the output goes.** `docs/plans/INT-<n>_REVIEW.md`, next to the plan, the only file the `reviewer` writes. The chat reply is a pointer to it with the counts by severity. A re-review revises the same file in place: it raises the revision number, adds a row to the revision log with a timestamp, and moves each earlier finding from `open` to `repaired` with its evidence, or leaves it `open`. A finding is never deleted.
+- **What a re-review covers.** The open findings and the diff since the last reviewed commit. A pull request with no Important finding may have a short review file that fits on a page: it names the final commit and deletes no finding.
 - **Who consumes it.** The `planner`, which amends the plan; the owner, who decides what to repair, defer or reject; the `coordinator`, which checks it before a pull request is called ready.
 - **How findings become plan tasks.** Each Important finding to be repaired, and each Nit to be repaired that is not a small repair (in a team repository, every Nit to be repaired), becomes one task in the amendment, tracing back to the finding. Other Nits and deferred items are not turned into tasks; an amendment lists them with a reason. No amendment is written when no finding needs one. The amendment adds to the plan: completed tasks keep their notes and the original acceptance lines stay as written.
 - **What stops a pull request from being marked ready.** A pull request is not marked ready, and not merged, until a review of the final commit exists, each of its findings is repaired or has a decision (deferred or rejected) recorded in the pull request, and a human has said so. The `coordinator` states the result of this check (see "The ready check"); only a human moves a pull request out of draft or merges it. One exception needs no further review: since the reviewed commit, only a status changed from `in progress` to `implemented` and the "delivered by" line added with it, nothing else (see "The ready check").
@@ -36,8 +37,8 @@ Nobody approves their own work in this sequence: the `planner` never fills in an
 A Nit is only what the `reviewer` marked `Nit`; no agent changes a finding's severity. An Important finding always gets a human decision.
 
 - **Small repair.** In a solo repository (the `Review process` section of `AGENTS.md`), a small repair is a Nit repair that changes only text or a comment, never code, rules, agent permissions, hooks or tests. It needs no amendment and no signature.
-- **Where it is made.** Every pull request makes its own small repairs: the `coder` makes them there, also in files it had not otherwise changed or that the plan's file inventory does not list, and names those files in its report.
-- **Which route.** In a pull request that changes code, a Nit follows this section and an Important finding takes the amendment; the light path is only for a pull request that changes nothing but text.
+- **Where it is made.** Every pull request makes its own small repairs: the `coder` makes them there, also in files it had not otherwise changed or that no task's **Files** line names, and names those files in its report.
+- **Which route.** An Important finding takes the amendment in every pull request, and a Nit follows this section. The light path is only for a pull request that the human who ticks judges to alter no behavior, in a solo repository (see "Light path for changes that alter no behavior").
 - **Every other Nit repair**, and every Nit repair in a team repository, takes the signed amendment. A Nit that is not repaired is deferred or rejected, with a reason.
 - **Record.** Each Nit's end (`repaired`, `deferred` or `rejected`) is recorded once, in the pull request.
 - **Closing revision.** With an amendment, the re-review covers the small repairs and is the closing revision. A separate closing revision is added only when there is no amendment: after small repairs the `reviewer` adds one short revision to the review file, which checks only the changes since the reviewed commit and names the new commit.
@@ -49,7 +50,7 @@ A Nit is only what the `reviewer` marked `Nit`; no agent changes a finding's sev
 - **Failing-first evidence.** A fix has a regression test that is shown failing before the fix and passing after. The command and both results are recorded in the task's completion note, so the `reviewer` can reproduce them. A security fix with no failing-first test is an Important finding.
 - **A fix that breaks a test that pinned the old behavior.** The rule is not to edit a test to make it pass. When a fix legitimately changes behavior an existing test pinned, the `coder` stops, names the test and the assertion, explains why the old expectation is wrong and asks the owner. It edits the test only after a yes, and records the approval and the change in the plan note. The `reviewer` lists every such change and checks that the approval is recorded.
 - **How gates are run and reported.** The project's gates (the commands under "Project commands" in `AGENTS.md`) are run by the `coder` at the end of each checkpoint and by the `reviewer` to confirm. Each result is reported with the command and the real output, as counts and not as "passed". A gate that could not be run is reported as "not run", with the reason.
-- **Who confirms CI on a pushed commit.** The `coordinator` reads the hosted CI result for the exact commit that was pushed and reports it; a human confirms it before the pull request is marked ready. A run for an older commit is not the result for this one. A red or missing CI result is a finding, not a note.
+- **Who confirms CI on a pushed commit.** The `coordinator` reads the hosted CI result for the exact commit that is the pull request's final commit and reports it; a human confirms it by one tick before the pull request is marked ready. A run for an older commit is not the result for this one. A red or missing CI result is a finding, not a note.
 
 ## Where each fact is recorded
 
@@ -59,14 +60,14 @@ Each kind of fact has one home. Every other document links here and never copies
 |---|---|---|
 | What was found | `docs/plans/INT-<n>_REVIEW.md` | only the `reviewer` |
 | What was decided about a finding | the decision on each finding that is not repaired (deferred or rejected, with the reason), in a comment or checklist in the pull request that links the finding; the amendment's table of findings not repaired is the planner's proposal, not a second home; the amendment still carries the repair tasks | a human decides; the `coordinator` may record the decision |
-| The CI confirmation | the **Confirmed by** line and the tick of the CI line in the pull request, never a commit | a human |
+| The CI confirmation | the tick of the CI line in the pull request, which names the full commit hash, never a commit | a human |
 | Approval of a plan | its **Approved by** line | a human |
 | Approval of the pull request | the checkbox in the pull request | a human |
 | GitHub's Approve review | a separate act in GitHub's "Review changes" control on the pull request (steps: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/reviewing-proposed-changes-in-a-pull-request), not a row or a tick of the description | a human |
 
 ## Human fields and slugs
 
-Every place where a human writes a name and a date (an **Approved by** line, an **Amendment approved by** line, the CI confirmation (its **Confirmed by** line; ticking the CI line is the second act, described in the template's CI **Instructions**), the **Human confirmation** line of the pull request, an intent's `accepted_by`) starts as one slug of one shape: `<Insert <role> on <date label>, ex. <Name> on <Mon-DD-YYYY>>`. Written out, for example: `<Insert Name of approver on Date of approval, ex. M. Kusanagi on Jan-01-2027>`. The detection pattern is `<Insert [^<>]*>`.
+Every place where a human writes a name and a date (an **Approved by** line, an **Amendment approved by** line, the **Human confirmation** line of the pull request, an intent's `accepted_by`) starts as one slug of one shape: `<Insert <role> on <date label>, ex. <Name> on <Mon-DD-YYYY>>`. Written out, for example: `<Insert Name of approver on Date of approval, ex. M. Kusanagi on Jan-01-2027>`. The detection pattern is `<Insert [^<>]*>`.
 
 1. The human replaces the whole slug, brackets included, with their own name and the date.
 2. An agent never replaces a slug, writes a name or date in a human field, or ticks a box for a human.
@@ -78,31 +79,37 @@ Before a pull request is called ready, the `coordinator` writes, in the pull req
 
 1. A review of the final commit exists: the latest revision of `docs/plans/INT-<n>_REVIEW.md` names the commit at the head of the branch. No further review is needed when the only changes since the reviewed commit are, in the headers of intents and plans, a status changed from `in progress` to `implemented` and the "delivered by" line added with it, and nothing else (check with `git diff <reviewed commit>..HEAD`); any other changed line needs a review. CI of the final commit is still read and confirmed by the owner.
 2. Each finding has a decision recorded in the pull request (the reviewer's file keeps it `open`): repaired, deferred or rejected.
-3. CI of that exact commit has been read by the `coordinator` and ticked by a human, with the **Confirmed by** line holding a name and date and no slug, in the pull request (the tick is in the pull request, never a commit). Every commit gets its own read and tick, including a commit that changes only text: the light path saves review effort, not the CI check. A run for an older commit is not the result.
-4. Approval follows the `Review process` section of `AGENTS.md` (the repository type and, for a team, the second-approver rule written there). No other approval rule is invented. GitHub's Approve review is a separate act from the description's ticks, and nothing written in the description satisfies it.
+3. CI of that exact commit has been read by the `coordinator` and ticked by a human in the pull request (the tick is in the pull request, never a commit). The tick is the only CI confirmation, and its line names the full hash. CI is read for the final commit, not for every push. A later push voids the tick: the line is rewritten with the new hash, unticked. A run for an older commit is not the result.
+
+Approval follows the `Review process` section of `AGENTS.md` (the repository type and, for a team, the second-approver rule written there). No other approval rule is invented. GitHub's Approve review is a separate act from the description's ticks, and nothing written in the description satisfies it.
 
 Then a human decides. The `coordinator` does not move a pull request out of draft and does not merge.
+
+## The pull request description
+
+- **Route.** The `coordinator` writes the description body to `.manifold/scratch/pr-body-<n>.md` (`<n>` is the pull request number) and runs `gh pr edit <n> --body-file` on that file. Every human tick and human field is kept exactly as read, and none is added.
+- **Go-ahead.** It asks the owner once per pull request and records `**Description updates:** allowed by the owner, in chat, <date>` in the description. A later session may rely on that line. The go-ahead covers the body only, in solo and team repositories alike; every other write to the pull request is asked each time, except the CI result line.
+- **Commit facts.** The hash, the gates, the CI runs and the ready check are written for the final commit, not on every push.
 
 ## Definition of done
 
 Three levels, each with its conditions. The `coordinator`'s closing report names the level reached and what the next level lacks; it never declares a change done.
 
-- **Mergeable:** the four lines of the ready check are met, and a human ticked the pull request.
+- **Mergeable:** the three lines of the ready check are met, approval follows the `Review process` section of `AGENTS.md`, and a human ticked the pull request.
 - **Releasable:** mergeable; merged; the gates listed under "Project commands" in `AGENTS.md` are green on the merge commit; and the owner chose a version.
 - **Done:** releasable; the plan's completion summary is written; and a human wrote the closure (the `human-confirms-closure` rule).
 
 The pull request's "What remains for you" list (see `docs/templates/PULL_REQUEST_TEMPLATE.md`) is the tickable form of the level the phase aims at.
 
-## Light path for text fixes
+## Light path for changes that alter no behavior
 
-A shorter route for small text fixes, so they do not need a full amendment round. All of these hold:
+A shorter route for changes that alter no behavior, so they do not need a full amendment round. All of these hold:
 
 - the repository's `Review process` section of `AGENTS.md` says solo; a team repository uses the full amendment round;
-- the change is only text in documents and agent instructions, and it changes no behavior; a comment or docstring qualifies only when the diff shows no other changed line;
-- never code, rules, agent permissions, hooks or tests;
+- the change alters no behavior, as the human who ticks judges;
 - the diff is shown in the pull request and a human ticks it.
 
-What it skips: the planner amendment and the repairs. What it keeps: a review of the final commit by the `reviewer` (a revision of `docs/plans/INT-<n>_REVIEW.md`), the four lines of the ready check, with CI of every commit read and ticked, and the human's tick of the diff. One exception needs no further review: since the reviewed commit, only a status changed from `in progress` to `implemented` and the "delivered by" line added with it, nothing else (see "The ready check"). Who judges "text only": the human who ticks judges whether the change is only text and changes no behavior; the author's word does not count, and when the human doubts it, the full amendment round applies.
+What it skips: the planner amendment and the repairs. What it keeps: the diff, a review of the final commit by the `reviewer` (a revision of `docs/plans/INT-<n>_REVIEW.md`), the three lines of the ready check, CI of the final commit read and ticked, and the human's tick. An Important finding takes the full route. A code Nit in a light-path change is deferred or rejected, or the change takes the full route. One exception needs no further review: since the reviewed commit, only a status changed from `in progress` to `implemented` and the "delivered by" line added with it, nothing else (see "The ready check"). Who judges "alters no behavior": the human who ticks judges; the author's word does not count, and when the human doubts it, the full amendment round applies.
 
 ## What earlier cycles taught
 
@@ -126,7 +133,7 @@ The change is mostly documents and agent instructions, so a review of it, and of
 
 Severity for prose: **Important** if an agent could behave differently or be misled by it; otherwise Nit.
 
-Confirmed by the owner (Michael Hay), 2026-11-03.
+The owner (Michael Hay) confirmed this on 2026-11-03.
 
 ## Where things live
 
