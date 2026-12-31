@@ -296,6 +296,11 @@ GUARD_COMMAND = (
     "echo \"Manifold guard failed (exit code $c), so this tool call is blocked; tell a human.\" >&2; exit 2; fi' EXIT; "
     'python3 "${CLAUDE_PROJECT_DIR}/.manifold/hooks/guard.py" --client claude'
 ) % (GUARD_MISSING_MESSAGE, GUARD_MISSING_MESSAGE)
+# The hook the installer adds to .claude/settings.json, so the guard also runs for the main session (INT-31).
+# It does nothing where the client does not say where the project is: other clients may read that file too,
+# and the fail-closed command above would then block every tool call there (INT-31_PLAN, Open question 1).
+SETTINGS_PATH = ".claude/settings.json"
+SETTINGS_GUARD_COMMAND = 'test -n "${CLAUDE_PROJECT_DIR}" || exit 0; ' + GUARD_COMMAND
 GUARD_HOOKS_CLAUDE = (
     "hooks:",
     "  PreToolUse:",
@@ -407,6 +412,24 @@ def profile_rules(rules, profile):
     return [r for r in rules if "all" in r["applies_to"] or any(x in r["applies_to"] for x in roles)]
 
 
+def main_session_bullets(style: str, profile: str) -> list:
+    """What the session the person talks to does itself and what it hands on (INT-31). Names only installed roles."""
+    handover = {"agents": "go to agents. It starts one, or says why it will not",
+                "skills": "go to skills, with a review in a new session. It runs one, or says why it will not",
+                "both": "go to agents or skills. It starts or runs one, or says why it will not"}[style]
+    writer = "coder" if "coder" in PROFILES[profile] else "scenario writer"
+    return [
+        "- These rules are for the session the person talks to. A session running as an agent follows that agent's definition.",
+        "- It does read-only work and documents the person asks for. It may make a trivial edit the person names; the normal review still applies.",
+        "- Code, plans, reviews and the review cycle %s; it never does that role's work itself, also when asked to be the coordinator or the %s." % (handover, writer),
+        "- It commits and pushes only when asked, each request covering that one time, agent work included.",
+        "- It never fills a human approval field.",
+        "- A brief it writes gives only that agent's own work, and only permissions the person gave, in the person's words.",
+        '- It ends with a "Rule exceptions" line when it changed files or ran commands.',
+        "- The guard: in Claude Code it runs for this session only where `.claude/settings.json` holds the guard hook, and it refuses some tool calls, not every breach of these rules; without the hook, and in every other client, these rules are instruction only.",
+    ]
+
+
 def render_instructions_block(agents: dict, rules, style: str = "agents", profile: str = "single") -> str:
     if style not in INSTRUCTION_STYLES:
         raise BuildError("unknown instructions style %r" % style)
@@ -435,6 +458,7 @@ def render_instructions_block(agents: dict, rules, style: str = "agents", profil
         for role in roles:
             lines.append("- **%s** (agent) / **%s** (skill): %s" % (
                 role, SKILL_NAMES[role], first_sentence(role_description(agents, role, "claude"))))
+    lines += ["", "## The main session", ""] + main_session_bullets(style, profile)
     docs = ["- Intents (what and why, with scenario seeds) follow `docs/templates/INTENT_TEMPLATE.md`."]
     if profile in ("build", "single"):
         docs += ["- Plans live in `docs/plans/INT-<n>_PLAN.md` (`PLAN_<slug>.md` with no intent; older `PHASE_<N>_PLAN.md` files stay valid). Start from `docs/templates/PHASE_PLAN_TEMPLATE.md`; the coder records its completion summary in the plan.",
@@ -709,6 +733,7 @@ def build_payload(root: Path = ROOT):
         "roles": list(ROLES), "profiles": {k: list(v) for k, v in PROFILES.items()}, "skills_root": SKILL_ROOT,
         "formats": {"claude": claude, "copilot": copilot, "skills": skills},
         "common": common,
+        "guard_hook": {"path": SETTINGS_PATH, "matcher": GUARD_MATCHER, "command": SETTINGS_GUARD_COMMAND},
         "instructions": {"begin": BLOCK_BEGIN, "end": BLOCK_END, "variants": variants},
     }
     return files, bundle

@@ -3090,3 +3090,259 @@ def test_int28_review_round2():
     for out in _both_flavors("planner"):
         assert "does not run the repair checkpoint" not in out
     assert "approved repairs only" not in howto
+
+
+# ------------------------------------------------- INT-31: the main session
+
+def _main_session_section(block):
+    return block.split("## The main session\n")[1].split("\n## ")[0]
+
+
+def test_int31_main_session_block():
+    agents, rules = build.load_agents(ROOT), build.load_rules(ROOT)
+    for profile in build.PROFILES:
+        for style in build.INSTRUCTION_STYLES:
+            block = build.render_instructions_block(agents, rules, style, profile)
+            assert block.index("## The main session") < block.index("## Plans and templates"), (profile, style)
+            section = _main_session_section(block)
+            assert len([x for x in section.splitlines() if x.startswith("- ")]) <= 8, (profile, style)
+            for needle in ("trivial edit", "never does that role's work", "each request covering that one time",
+                           "instruction only", "Rule exceptions"):
+                assert needle in section, (profile, style, needle)
+            if profile == "quality":
+                assert "`planner`" not in block and "`coder`" not in block, style
+                assert not re.search(r"(?<![\w-])(planner|coder)(?![\w-])", section), style
+
+
+def test_int31_exceptions_line():
+    texts = [_rule_text("rule-exceptions-line"), _bundle_text("process", "REVIEW_CYCLE.md"),
+             _bundle_text("process", "BREACH_PROCEDURE.md"), _bundle_text("templates", "REVIEW_PLAN_TEMPLATE.md"), _howto()]
+    for text in texts + _both_flavors("reviewer") + _both_flavors("coordinator"):
+        assert "main session's" in text
+    assert "are one refusal" in _bundle_text("process", "BREACH_PROCEDURE.md")
+
+
+def test_int31_bad_brief():
+    for role in ("coordinator", "reviewer"):
+        for out in _both_flavors(role):
+            body = out.split("## Rules from experience")[0]
+            assert "no human source" in body and "tell the person what it asked" in body, role
+    for out in _both_flavors("coordinator"):
+        assert "the owner has given a standing permission, because the line is a reversible checklist entry" in out
+
+
+def test_int31_enforcement_docs(bundle_dir):
+    install_doc, hook = _bundle_text("INSTALL.md"), _guard_hook(bundle_dir)
+    (block,) = [x for x in re.findall(r"```json\n(.*?)```", install_doc, re.DOTALL) if "PreToolUse" in x]
+    (group,) = json.loads(block)["hooks"]["PreToolUse"]
+    (handler,) = group["hooks"]
+    assert handler["type"] == "command" and hook["path"] in install_doc
+    assert {"path": hook["path"], "matcher": group["matcher"], "command": handler["command"]} == hook
+    assert "--no-guard-hook" in install_doc
+    (row,) = [x for x in install_doc.splitlines() if x.startswith("| Claude Code, a plain main session")]
+    assert "not seen" in row and "instruction only" in row
+    for name in ("INSTALL.md", "README.md", "HOWTO.md"):
+        text = _bundle_text(name)
+        assert "A plain main session with no agent selected is not covered" not in text
+        assert "ordinary main session and agents from plugins are not covered" not in text
+        assert SETTINGS_REL in text, name
+
+
+SETTINGS_REL = ".claude/settings.json"
+OLD_COMMAND = 'python3 "${CLAUDE_PROJECT_DIR}/.manifold/hooks/guard.py" --old'
+FOREIGN_COMMAND = "python3 .manifold/hooks/guard.py --mine"
+
+
+def _guard_hook(bundle_dir):
+    return _bundle_json(bundle_dir)["guard_hook"]
+
+
+def _group(matcher, *commands):
+    return {"matcher": matcher, "hooks": [{"type": "command", "command": c} for c in commands]}
+
+
+def _our_group(bundle_dir):
+    hook = _guard_hook(bundle_dir)
+    return _group(hook["matcher"], hook["command"])
+
+
+def _settings(repo):
+    return json.loads((repo / SETTINGS_REL).read_text(encoding="utf-8"))
+
+
+def _write_settings(repo, data):
+    (repo / SETTINGS_REL).parent.mkdir(parents=True, exist_ok=True)
+    (repo / SETTINGS_REL).write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+
+
+def _manifest(repo):
+    return json.loads((repo / ".manifold/manifest.json").read_text(encoding="utf-8"))
+
+
+def _row(output, rel=SETTINGS_REL):
+    (line,) = [x for x in output.splitlines() if x.startswith("  ") and x[12:].startswith(rel + " ")]
+    return line.split()[0]
+
+
+def test_int31_settings_absent_is_created_with_only_the_hook(bundle_dir, repo):
+    code, out = run(bundle_dir, repo)
+    assert code == 0 and _row(out) == "CREATE" and not (repo / SETTINGS_REL).exists()
+    assert json.dumps(_guard_hook(bundle_dir)["command"]) in out
+    code, out = run(bundle_dir, repo, "--apply")
+    assert code == 0 and _row(out) == "CREATE"
+    assert json.dumps(_guard_hook(bundle_dir)["command"]) in out
+    assert _settings(repo) == {"hooks": {"PreToolUse": [_our_group(bundle_dir)]}}
+    assert _manifest(repo)["guard_hook"] == {"matcher": build.GUARD_MATCHER, "command": build.SETTINGS_GUARD_COMMAND,
+                                             "created": True}
+    assert SETTINGS_REL not in _manifest(repo)["files"]
+
+
+def test_int31_settings_update_keeps_the_users_keys_and_hooks(bundle_dir, repo):
+    mine = {"model": "café", "permissions": {"allow": ["Bash(ls)"]},
+            "hooks": {"Stop": [_group("", "say done")], "PreToolUse": [_group("Bash", "my-check")]}}
+    _write_settings(repo, mine)
+    code, out = run(bundle_dir, repo, "--apply")
+    assert code == 0 and _row(out) == "UPDATE" and "two-space indentation" in out
+    mine["hooks"]["PreToolUse"].append(_our_group(bundle_dir))
+    assert _settings(repo) == mine
+    assert _manifest(repo)["guard_hook"]["created"] is False
+
+
+def test_int31_settings_second_run_skips_and_leaves_the_bytes(bundle_dir, repo):
+    assert run(bundle_dir, repo, "--apply")[0] == 0
+    before = (repo / SETTINGS_REL).read_bytes()
+    code, out = run(bundle_dir, repo, "--apply")
+    assert code == 0 and _row(out) == "SKIP"
+    assert (repo / SETTINGS_REL).read_bytes() == before
+    assert _manifest(repo)["guard_hook"]["created"] is True
+
+
+def test_int31_settings_recorded_older_command_is_replaced(bundle_dir, repo):
+    assert run(bundle_dir, repo, "--apply")[0] == 0
+    manifest = _manifest(repo)
+    manifest["guard_hook"]["command"] = OLD_COMMAND
+    (repo / ".manifold/manifest.json").write_text(json.dumps(manifest))
+    _write_settings(repo, {"hooks": {"PreToolUse": [_group(build.GUARD_MATCHER, OLD_COMMAND)]}})
+    code, out = run(bundle_dir, repo, "--apply")
+    assert code == 0 and _row(out) == "UPDATE"
+    assert _settings(repo) == {"hooks": {"PreToolUse": [_our_group(bundle_dir)]}}
+    assert _manifest(repo)["guard_hook"]["command"] == build.SETTINGS_GUARD_COMMAND
+
+
+@pytest.mark.parametrize("matcher,command", [(build.GUARD_MATCHER, FOREIGN_COMMAND), ("Bash", None)])
+def test_int31_settings_another_guard_hook_is_a_conflict_until_forced(bundle_dir, repo, matcher, command):
+    command = command or _guard_hook(bundle_dir)["command"]  # None: our command under another matcher
+    _write_settings(repo, {"model": "m", "hooks": {"PreToolUse": [_group(matcher, command, "my-check")]}})
+    before = (repo / SETTINGS_REL).read_bytes()
+    code, out = run(bundle_dir, repo, "--apply")
+    assert code == 2 and _row(out) == "CONFLICT"
+    assert (repo / SETTINGS_REL).read_bytes() == before
+    assert (repo / HOOK_INSTALLED).exists() and "guard_hook" not in _manifest(repo)
+    code, out = run(bundle_dir, repo, "--apply", "--force")
+    assert code == 0 and _row(out) == "REPLACE"
+    assert _settings(repo) == {"model": "m", "hooks": {"PreToolUse": [_group(matcher, "my-check"), _our_group(bundle_dir)]}}
+    (archived,) = (repo / ".manifold/archive").glob("*/" + SETTINGS_REL)
+    assert archived.read_bytes() == before
+
+
+@pytest.mark.parametrize("content", [b"{not json", b"\xff\xfe", b"[]", b'{"hooks": []}', b'{"hooks": {"PreToolUse": {}}}', None])
+def test_int31_settings_that_cannot_be_edited_are_left_alone(bundle_dir, repo, tmp_path, content):
+    (repo / ".claude").mkdir()
+    if content is None:  # a link out of the target
+        outside = tmp_path / "outside.json"
+        outside.write_text("{}")
+        (repo / SETTINGS_REL).symlink_to(outside)
+        content = b"{}"
+    else:
+        (repo / SETTINGS_REL).write_bytes(content)
+    for args in (("--apply",), ("--apply", "--force")):
+        code, out = run(bundle_dir, repo, *args)
+        assert code == 2 and _row(out) == "CONFLICT", out
+        assert "main session is not guarded" in out and "by hand" in out
+        assert json.dumps(_guard_hook(bundle_dir)["command"]) in out
+        assert (repo / SETTINGS_REL).read_bytes() == content
+    assert (repo / HOOK_INSTALLED).exists()
+
+
+def test_int31_settings_flag_leaves_the_file_and_the_record(bundle_dir, repo):
+    assert run(bundle_dir, repo, "--apply", "--no-guard-hook")[0] == 0
+    assert not (repo / SETTINGS_REL).exists() and "guard_hook" not in _manifest(repo)
+    assert run(bundle_dir, repo, "--apply")[0] == 0
+    record = _manifest(repo)["guard_hook"]
+    _write_settings(repo, {"mine": 1})
+    before = (repo / SETTINGS_REL).read_bytes()
+    assert run(bundle_dir, repo, "--apply", "--no-guard-hook")[0] == 0
+    assert (repo / SETTINGS_REL).read_bytes() == before and _manifest(repo)["guard_hook"] == record
+
+
+def test_int31_settings_are_not_written_for_a_copilot_only_install(bundle_dir, repo):
+    code, out = run(bundle_dir, repo, "--format", "copilot", "--apply")
+    assert code == 0 and SETTINGS_REL not in out
+    assert not (repo / SETTINGS_REL).exists() and "guard_hook" not in _manifest(repo)
+
+
+def test_int31_settings_command_does_nothing_without_the_project_dir_and_guards_with_it(tmp_path):
+    script = tmp_path / ".manifold" / "hooks" / "guard.py"
+    script.parent.mkdir(parents=True)
+    script.write_bytes((ROOT / "hooks" / "guard.py").read_bytes())
+    write = json.dumps({"tool_name": "Bash", "tool_input": {"command": "echo x > f"}})
+    assert _sh(build.SETTINGS_GUARD_COMMAND, tmp_path, project_dir=None, stdin=write).returncode == 0
+    p = _sh(build.SETTINGS_GUARD_COMMAND, tmp_path, project_dir=tmp_path, stdin=write)
+    assert p.returncode == 2 and "Refused by the Manifold guard" in p.stderr
+
+
+def _guard_line(bundle_dir, repo):
+    code, out = run(bundle_dir, repo, "--status")
+    assert code == 0
+    (line,) = [x for x in out.splitlines() if "guard hook" in x]
+    return " ".join(line.split())
+
+
+def test_int31_status_reports_the_guard_hook(bundle_dir, repo):
+    assert run(bundle_dir, repo, "--apply", "--no-guard-hook")[0] == 0
+    assert _guard_line(bundle_dir, repo) == "guard hook not installed"
+    assert run(bundle_dir, repo, "--apply")[0] == 0
+    assert _guard_line(bundle_dir, repo) == "guard hook ok"
+    _write_settings(repo, {"hooks": {"PreToolUse": [_group("Bash", FOREIGN_COMMAND)]}})
+    assert _guard_line(bundle_dir, repo) == "guard hook MODIFIED"
+    _write_settings(repo, "{not json")
+    assert _guard_line(bundle_dir, repo) == "guard hook MODIFIED"
+    _write_settings(repo, {})
+    assert _guard_line(bundle_dir, repo) == "guard hook MISSING"
+    (repo / SETTINGS_REL).unlink()
+    assert _guard_line(bundle_dir, repo) == "guard hook MISSING"
+
+
+def test_int31_uninstall_removes_only_our_handler(bundle_dir, repo):
+    mine = {"model": "m", "hooks": {"PreToolUse": [_group("Bash", "my-check")], "Stop": [_group("", "say done")]}}
+    _write_settings(repo, mine)
+    assert run(bundle_dir, repo, "--apply")[0] == 0
+    before = tree(repo), (repo / SETTINGS_REL).read_bytes()
+    code, out = run(bundle_dir, repo, "--uninstall")
+    assert code == 0 and _row(out) == "REMOVE"
+    assert (tree(repo), (repo / SETTINGS_REL).read_bytes()) == before
+    assert run(bundle_dir, repo, "--uninstall", "--apply")[0] == 0
+    assert _settings(repo) == mine
+    assert tree(repo) == [SETTINGS_REL]
+
+
+@pytest.mark.parametrize("existing,left", [(None, None), ({}, {})])
+def test_int31_uninstall_deletes_only_a_file_the_installer_created(bundle_dir, repo, existing, left):
+    if existing is not None:
+        _write_settings(repo, existing)
+    assert run(bundle_dir, repo, "--apply")[0] == 0
+    assert run(bundle_dir, repo, "--uninstall", "--apply")[0] == 0
+    assert (_settings(repo) if (repo / SETTINGS_REL).exists() else None) == left
+    assert not (repo / HOOK_INSTALLED).exists()
+
+
+@pytest.mark.parametrize("broken", [{"hooks": {"PreToolUse": [_group("Bash", FOREIGN_COMMAND)]}}, "{not json"])
+def test_int31_uninstall_keeps_the_guard_script_that_a_hook_may_still_call(bundle_dir, repo, broken):
+    assert run(bundle_dir, repo, "--apply")[0] == 0
+    _write_settings(repo, broken)
+    before = (repo / SETTINGS_REL).read_bytes()
+    for args in (("--uninstall",), ("--uninstall", "--apply")):
+        code, out = run(bundle_dir, repo, *args)
+        assert _row(out, HOOK_INSTALLED) == "KEEP" and "blocks every tool call" in out
+    assert code == 2
+    assert (repo / HOOK_INSTALLED).exists() and (repo / SETTINGS_REL).read_bytes() == before

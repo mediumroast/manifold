@@ -90,8 +90,8 @@ Residual gaps (stated, not fixed), one per line:
 - tools the guard does not look at;
 - the coordinator's delivery edit is judged on the lines only: the guard does not check that the work was
   delivered, that the plan has no open task, or that what the "delivered by" value says is true;
-- clients and sessions the hook does not cover: the main session under per-agent hooks, plugin agents, and
-  Copilot, where enforcement is unverified;
+- clients and sessions the hook does not cover: a plain main session or a plugin agent where
+  `.claude/settings.json` does not hold the guard hook, and Copilot, where enforcement is unverified;
 - Copilot agent identity is unverified, so the reviewer and coordinator allowlists may not apply there, while
   the protected files apply to every identity;
 - root `AGENTS.md` and `CLAUDE.md` are not protected (above).
