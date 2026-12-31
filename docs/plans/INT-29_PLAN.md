@@ -2,7 +2,8 @@
 
 **Approved by:** Michael Hay on Dec 30, 2026
 **Instructions:** read the whole plan, then replace the whole slug above, brackets included, with your name and the date. An agent leaves it as it is; the coder will not start while it holds a slug.
-**Status:** in progress
+**Status:** implemented
+**Delivered by:** #47
 **Source intent:** INT-29, `intent/INT-29-process-friction.md`
 
 ## Objective
