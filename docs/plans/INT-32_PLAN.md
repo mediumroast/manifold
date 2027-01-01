@@ -253,7 +253,7 @@ Note (step 1 only, Jan 1, 2027; owner asked "Build the bundle and dry-run the in
 
 ## Completion checklist
 
-- [x] All tasks marked [x] by the coder (Task 12, the owner's install, from the owner's pasted output)
+- [x] All tasks marked [x] by the coder (Task 12, the owner's install, and Task 18, the reinstall after review round 1, from the owner's pasted output)
 - [x] `python3 bundles/base/tools/build.py --check` passes clean
 - [x] `.venv/bin/python -m pytest bundles/base/tests -q` passes clean (no regressions)
 - [x] No [~] blocked items outstanding
@@ -266,3 +266,123 @@ Note (step 1 only, Jan 1, 2027; owner asked "Build the bundle and dry-run the in
 - **Deviations:** Task 7a was added and `INSTALL.md` added to Task 7, each with the owner's yes; the names-only helper was fixed before checkpoint 2, and three out-of-date lines after it, each with the owner's yes. Details are in the task notes. The one existing test changed is the one in Open question 1.
 - **Rule exceptions:** as recorded above: four `INSTALL.md` edits held by the client and reissued unchanged (CP2 gates note). In the owner's Task 12 session, two refusals that the test asked for: `echo hi >` into the scratchpad (`shell-write`) and `cat` of the made-up `.env.probe` (`env-read`). This run: none.
 - **Follow-ups, not done:** record the observed `scratchpad_dir` in `docs/agents/harness-capabilities.md` (no task calls for it); the decision items for `docs/agents/claude-desktop-failures.md` (a `coordinator` run, out of scope); delete the Task 12 probe files in `.manifold/scratch/envtest/` and the session scratchpad when no longer wanted. The limits under "Concerns flagged" and in Task 5's note still hold.
+
+**Summary of review amendment, round 1 (coder, Jan 1, 2027).** Tasks 13 to 18, with 14a, are done and F6 is repaired. "Level aimed at: mergeable" stays open until the re-review.
+
+- **Gates (after the reinstall):** server 1146 passed, 5 xfailed, 33 warnings; bundle 2698 passed, 1 skipped; `tests/live` 24 passed; `build.py --check` lint ok; `vendor_web.py --check` match (commands as under the amendment's Verification; `pytest` with `-p no:cacheprovider`). Type-check: none exists.
+- **Deviations:** Task 14a was added to the amendment with the owner's yes; no existing test was edited.
+- **Rule exceptions:** one `INSTALL.md` edit (F6) held by the client and reissued unchanged (held, reissued). This run (Task 18 record): none.
+- **Follow-ups, not done:** the limit in Task 15's note (a value of an unlisted two-character flag is logged as a program name); the undescribed Nit (amendment open question 1), for the re-review.
+
+## Review amendment (round 1)
+
+**Source:** `docs/plans/INT-32_REVIEW.md`, revision 1
+**Amendment approved by:** Michael Hay on Jan 7, 2027
+**Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is; the coder will not run the repairs while it holds a slug.
+
+The owner, asked "Repair the two Important findings and the five listed Nits?", answered "Repair all listed" (relayed by the coordinating session). The review lists F1 to F6. No pull request is open, so the repairs join the one pull request. F6 is a small repair: the coder changes only the `scratchpad_dir` wording on `bundles/base/INSTALL.md` line 83 (documented by the vendor; observed reaching the guard in a Claude Code terminal session, not observed in the desktop app), with no task.
+
+### Repairs to CP1 to CP3
+
+As in the tasks above: edit only under `bundles/base`, edit no existing test, use made-up secrets. Tasks 13 to 15 record each new test failing before the fix and passing after.
+
+### Task 13 — Log a reason with no command word
+
+**Source:** `INT-32_REVIEW.md F1`
+**Files:** `bundles/base/hooks/guard.py`, `bundles/base/tests/test_guard.py`
+**Action:** MODIFY
+**Change:** Give `ProtectedHit` the class attribute `logged = "the command names a protected file or directory"` and `EnvRead` `logged = "the command reads a .env file"`. Add `TmpRedirect(str)` with `logged = "a redirect into a /tmp path"` for the `/tmp` redirect reason in `scan_segment`. In `run`, log `getattr(reason, "logged", reason)`. The message shown to the agent is unchanged. In the docstring, say that the logged `reason` holds no word of the command.
+**Acceptance:** new `test_int32_review_f1_*`: a made-up secret in `curl https://user:SECRET@example.invalid/.env`, `cat SECRET/.env`, `xargs -a SECRET/.env cat` and `curl https://SECRET@example.invalid/.manifold/guard-log.jsonl` is nowhere in the log; for `echo x > /tmp/SECRET` and `wc < SECRET/.env` it is absent from `reason` (redirect targets stay in `command`, as Task 1 says). Bundle tests pass.
+**Todo:** [x]
+Note: F1 confirmed. `ProtectedHit`, `EnvRead` and the new `TmpRedirect` have `logged`; `run` logs it; docstring says so. Failing first: `.venv/bin/python -m pytest bundles/base/tests/test_guard.py -q -p no:cacheprovider -k int32_review_f1_no_command_word`: 4 failed (all four commands; the protected-path one only after the new test was made to ignore case, because that hit is lower-cased), and both `reason_holds_no_redirect_word` cases failed in the first run. After: all pass (gates under Verification).
+
+---
+
+### Task 14 — Mask appended, indexed and substituted words
+
+**Source:** `INT-32_REVIEW.md F2`
+**Files:** `bundles/base/hooks/guard.py`, `bundles/base/tests/test_guard.py`
+**Action:** MODIFY
+**Change:** In `safe_summary` only (`ASSIGN_RE` stays), match `NAME=`, `NAME+=`, `NAME[i]=` and `NAME[i]+=` with a new `SUMMARY_ASSIGN_RE`; log `NAME=…` or `NAME+=…` without the index; let `=(` after any of them start the masked array. At a separator operator, including `(`, set `redirect = False`.
+**Acceptance:** new `test_int32_review_f2_*`: the secret is not in the log for `x+=(SECRET) > f`, `x+=a/SECRET > f`, `x[0]=a/SECRET > f` and `diff <(echo SECRET) a > out`. Bundle tests pass.
+**Todo:** [x]
+Note: F2 confirmed. `SUMMARY_ASSIGN_RE` added and used in `safe_summary`; a separator ends the redirect state. Failing first: all five `test_int32_review_f2_*` cases failed (the four listed and `x[0]+=a/SECRET > f`); all pass after.
+
+---
+
+### Task 14a — Judge the command after an appended or indexed assignment
+
+**Source:** not a review finding. Seen by reading `guard.py` while this amendment was written (not run); the owner was asked "Add the possible bypass to the amendment before you sign?" and answered "Yes, add it" (relayed by the coordinating session).
+**Files:** `bundles/base/hooks/guard.py`, `bundles/base/tests/test_guard.py`
+**Action:** MODIFY
+**Change:** `command_starts` skips leading words with `ASSIGN_RE`, which does not match `x+=1` or `x[0]=1`, so the `tee` in `x+=1 tee f` may not be judged. Write the test first and run it. Then, in the skip loop of `command_starts` only, match with `SUMMARY_ASSIGN_RE` (Task 14). `ASSIGN_RE` and its other uses stay.
+**Acceptance:** new `test_int32_assign_prefix_*`: `x+=1 tee f`, `x[0]=1 tee f`, `x[0]+=1 tee f` and `x+=1 sed -i s/a/b/ f` are refused; `x+=1 cat f` and `x[0]=1 cat f` are allowed. The note records which forms failed before the fix (a refused form that already passes is reported as no bypass), and the output of `x+=1 printf ok` and `x[0]=1 printf ok` under `bash -c`, which shows whether the shell runs the command after the assignment. Bundle tests pass.
+**Todo:** [x]
+Note: the bypass is real. Failing first: `x+=1 tee f`, `x[0]=1 tee f`, `x[0]+=1 tee f` and `x+=1 sed -i s/a/b/ f` were all allowed (4 failed); the two `cat` forms passed before and after. `bash -c 'x+=1 printf ok'` and `bash -c 'x[0]=1 printf ok'` each printed `ok`, exit 0 (GNU bash 3.2.57), so the shell runs the command. `command_starts` now skips with `SUMMARY_ASSIGN_RE`; all pass.
+
+---
+
+### Task 15 — Keep the program name after a wrapper's flag or duration
+
+**Source:** `INT-32_REVIEW.md F3`
+**Files:** `bundles/base/hooks/guard.py`, `bundles/base/tests/test_guard.py`
+**Action:** MODIFY
+**Change:** In `safe_summary`, while the program is a wrapper, stay in the command position after: a two-character short flag; `--name=value`; `--`; a flag listed in `WRAPPERS[program]`, with its value masked when it is a separate word; and the first digit-leading word of `timeout`, masked. Any other long flag ends the position, so a value it may take is never logged as a program name. `command_starts` is not reused, because it returns both readings of an unknown flag.
+**Acceptance:** new `test_int32_review_f3_*`: `timeout 5 cp a b > f`, `xargs -0 sed -i x f`, `sudo -E tee f` and `xargs -n1 sed -i x f` keep `cp`, `sed`, `tee` and `sed`; the secret is not in the summary of `sudo -u SECRET tee f`, `sudo --user SECRET tee f` and `env -u SECRET tee f`. Bundle tests pass.
+**Todo:** [x]
+Note: implemented as written. Failing first: the four program cases failed; the three value-masking cases already passed (the old code masked everything after a flag). All pass after. Limit of the rule as written (by reading, not run): a two-character flag that takes a value but is not in `WRAPPERS` (for example `sudo -R <dir>`) now has that value logged as a program name.
+
+---
+
+### Task 16 — State the real env-file glob gap
+
+**Source:** `INT-32_REVIEW.md F4`
+**Files:** `bundles/base/hooks/guard.py`
+**Action:** MODIFY
+**Change:** In the module docstring, replace "a glob that starts `.*` is not seen" with "a glob that does not start `.env` (such as `.e*`, `.en?` or `.*`) is not seen".
+**Acceptance:** `grep -n "does not start" bundles/base/hooks/guard.py` finds the line; bundle tests pass.
+**Todo:** [x]
+Note: docstring gap reworded; the grep finds line 107; bundle tests pass.
+
+---
+
+### Task 17 — Say how an `exception-used` line is checked
+
+**Source:** `INT-32_REVIEW.md F5`
+**Files:** `bundles/base/process/BREACH_PROCEDURE.md`, `bundles/base/hooks/guard.py`
+**Action:** MODIFY
+**Change:** In the "Exceptions" section of the procedure and in the docstring gap about the scratch route, add: the log holds only the masked shape of a shell command, so a shell `exception-used` line is compared with the entry's `pattern` using the command in the transcript, found by `tool_use_id`; without the transcript it is recorded as "not compared". A written file's line holds the path and is compared directly.
+**Acceptance:** `grep -n "not compared" bundles/base/process/BREACH_PROCEDURE.md bundles/base/hooks/guard.py` shows the new sentence in both; bundle tests pass.
+**Todo:** [x]
+Note: added to the procedure's Exceptions section and the scratch-route gap; the grep shows it in both; bundle tests pass.
+F6 (small repair, no task): the `scratchpad_dir` wording in `bundles/base/INSTALL.md` line 83 now says documented by the vendor, observed reaching the guard in a Claude Code terminal session, not observed in the desktop app. The client held the first Edit and said to issue it again once; done unchanged (held, reissued).
+
+---
+
+### Task 18 — Owner reinstalls the repaired guard
+
+**Source:** `INT-32_REVIEW.md F1`, `F2`, `F3`, `F4`, `F5` (the installed copies)
+**Files:** `.manifold/hooks/guard.py`, `docs/process/BREACH_PROCEDURE.md`
+**Action:** MODIFY (owner only for `--apply`)
+**Change:**
+
+1. The coder builds with `python3 bundles/base/tools/build.py --out .manifold/scratch/dist`, unzips to a new folder and runs `install.py --target .` without `--apply`; expected: those two files UPDATE, no conflict.
+2. The owner runs it with `--apply`, then `--status`, and confirms once.
+
+**Acceptance:** `--status` shows no `MODIFIED` or `MISSING`, and `cmp bundles/base/hooks/guard.py .manifold/hooks/guard.py` prints nothing.
+**Rollback:** before the commit, `git checkout --` the two files; after it, revert the commit.
+**Todo:** [x]
+Note (step 2, Jan 1, 2027): the owner ran `install.py --target . --apply` from `.manifold/scratch/dist/int32r1/manifold-base-0.3.1/`, then `--status`, and pasted both outputs to the main session: only `docs/process/BREACH_PROCEDURE.md` and `.manifold/hooks/guard.py` updated, everything else SKIP; every file `ok`, `guard hook ok`. The main session reran `--status` and `cmp` of the two guards, with the same result. Checked by the coder: `python3 .manifold/scratch/dist/int32r1/manifold-base-0.3.1/install.py --target . --status`: every listed file `ok`, `guard hook ok`, no `MODIFIED` or `MISSING`; `cmp bundles/base/hooks/guard.py .manifold/hooks/guard.py` and `cmp bundles/base/process/BREACH_PROCEDURE.md docs/process/BREACH_PROCEDURE.md` printed nothing. The installer also rewrote `.manifold/manifest.json` (install time and the two hashes). Not observed: the repaired guard in a live client session (the task does not ask for it).
+Note (step 1 only, Jan 1, 2027): `python3 bundles/base/tools/build.py --out .manifold/scratch/dist` built `manifold-base-0.3.1.zip` (418621 bytes, sha256 `b179478c30d771ed`), unzipped to the new folder `.manifold/scratch/dist/int32r1/` (the older builds beside it are not the one to run); its `guard.py` and `BREACH_PROCEDURE.md` are identical to the sources (`cmp`). Dry run of `install.py --target .`: exit 0, UPDATE for exactly those two files, everything else SKIP, no conflict, nothing written. Step 2 (`--apply`, `--status`) is the owner's.
+
+---
+
+**Verification:** `pytest`, `.venv/bin/python -m pytest bundles/base/tests -q`, `.venv/bin/python -m pytest tests/live -q`, `python3 bundles/base/tools/build.py --check` and `.venv/bin/python tools/vendor_web.py --check` pass; report the counts.
+
+Run before Task 18 (Jan 1, 2027; repeat the `cmp` after the reinstall): server 1146 passed, 5 xfailed, 33 warnings; bundle 2698 passed, 1 skipped; `tests/live` 24 passed; `build.py --check` lint ok; `vendor_web.py --check` match. No existing test was edited; the new tests are appended to `test_guard.py`.
+
+**Findings not repaired:** none of F1 to F6. The review also counts one Nit it does not describe; it has no number and no task (open question 1).
+
+**Open questions:**
+
+1. **What happens to the Nit the review counts but does not describe?** Its counts table also says 6 Nits with 5 listed, while four are listed (F3 to F6). It cannot be repaired unread, and the ready check wants an end for every finding. Recommendation: the re-review either describes it or corrects the count. Default: that.
