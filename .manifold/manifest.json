@@ -2,7 +2,7 @@
   "name": "manifold",
   "bundle": "base",
   "version": "0.3.1",
-  "installed_at": "2027-01-01T20:07:16Z",
+  "installed_at": "2027-01-01T20:50:43Z",
   "formats": [
     "claude"
   ],
@@ -23,11 +23,11 @@
     ".manifold/NOTICE": "ceb5dd17a271ae545ba0af0da2bfc651df569b602993948538a8a215a4a27867",
     ".manifold/env_names.py": "0f8142522beb2bd9df5b03a726addce12ea437a386cba0a298ab2dfecf4c8ac0",
     ".manifold/guard_log.py": "a3d39875056d9899477c39b98d622052582a8646b0ca083b8ea938153e3790d2",
-    ".manifold/hooks/guard.py": "29b5c841edbd4a16eb325280159f17678df4581608a79d797e57fc32ad6e5a38",
+    ".manifold/hooks/guard.py": "71d94acfbbf6ee1ede110db5cdab1c4d07cbfed1cadd6dd8deb5adf3d2eb0806",
     ".manifold/phase_status.py": "b0d063dad00baf5cc4c9e8060180cdf5ba6d11b2b8dccfc3e107cc81b89da686",
     ".manifold/scratch/.gitignore": "240a3e0d37d2e86b614063f5347eb02d4f99ca6c254de6b82871ff8d95532a7d",
     "docs/process/ARTIFACT_LIFECYCLE.md": "5ca3637756e407675fd84ce5c17d199375daec4c9fc870b073592a164431787a",
-    "docs/process/BREACH_PROCEDURE.md": "1b215d806067e85c919d5645669dce9d9b5da067adc888a3762711d1b4d2f955",
+    "docs/process/BREACH_PROCEDURE.md": "0bdb1bbd824770cd9c0ca772e9d5e83eb2b6a79aa91b47dfe6b937c184440411",
     "docs/process/HOWTO.md": "6fb30df6d0725c562f6a67ee8e5d55bb8c0472879c679c4a8db7c08702edfec2",
     "docs/process/REVIEW_CYCLE.md": "7785a9a90beeffc480bb7cbc5087882f3258ad09f4499827450118a693e03ac4",
     "docs/templates/AGENT_FAILURES_TEMPLATE.md": "c10d96d856667a02b11a1cb907a99d91d55b44769537c069ca40be6e769f9b9c",

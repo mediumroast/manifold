@@ -76,8 +76,9 @@ Every refusal appends `{time, rule, tool, agent_type, command, reason, cwd, sess
 `.manifold/guard-log.jsonl` (local, git-ignored); a use of an exception appends the same line with rule
 `exception-used`. For a shell call `command` is not the text but its shape (safe_summary): operators, program names,
 flag names, `NAME=`, redirect targets and names of existing files, every other word masked, at most 400 characters,
-so that no secret is kept. For a written file it is the path. `reason` is the guard's reason for a shell refusal and
-empty otherwise; the last four fields are copied from the hook input, empty where the client does not send one.
+so that no secret is kept. For a written file it is the path. `reason` is the guard's reason for a shell refusal, in a
+form that holds no word of the command, and empty otherwise; the last four fields are copied from the hook input,
+empty where the client does not send one.
 
 Residual gaps (stated, not fixed), one per line:
 - a script that writes when it is run from a file (`bash s.sh`, `bash < s.sh`, `source s.sh`) is not read;
@@ -85,7 +86,10 @@ Residual gaps (stated, not fixed), one per line:
 - the scratch route reaches protected files: a snippet written with Write to `.manifold/scratch/` and run is not
   read, so it can write `.manifold/guard-allow.json` (a path exception) and the agent can then Edit its own
   definition; the control is the `reviewer`, who lists exceptions and compares each `exception-used` log line against
-  an entry a human granted (the `coordinator` only on a refusal or without a review);
+  an entry a human granted (the `coordinator` only on a refusal or without a review). The log holds only the masked
+  shape of a shell command, so a shell `exception-used` line is compared with the entry's `pattern` using the command
+  in the transcript, found by `tool_use_id`; without the transcript it is recorded as "not compared". A written
+  file's line holds the path and is compared directly;
 - the coordinator's body file `.manifold/scratch/pr-body-<pr number>.md` can be run as a script (`bash <file>`),
   which the guard does not read, so the coordinator can reach what any other agent's scratch file reaches;
 - code is matched, not understood: `-c`/`--eval` code is refused when it names a protected path or an API on the
@@ -99,8 +103,9 @@ Residual gaps (stated, not fixed), one per line:
 - command substitution inside double quotes;
 - env files are judged by name in shell calls only: the Read and Grep tools are not looked at; a script that reads
   one is not read; `env`, `printenv` and `docker compose config` print loaded values without naming a file;
-  `grep -r` over a folder reads the env files in it; a name built from a variable or a glob that starts `.*` is not
-  seen; a file named like `prod.env` is not taken for an env file;
+  `grep -r` over a folder reads the env files in it; a name built from a variable or
+  a glob that does not start `.env` (such as `.e*`, `.en?` or `.*`) is not seen; a file named like `prod.env` is not
+  taken for an env file;
 - `sed` with a `w` command (it cannot be told from text without parsing sed);
 - other languages, editors and tools than the ones named in the shell rule (for example `dd of=`, `curl -o`, `wget -O`, `tar x`, `unzip`, `install`, `python3 -m json.tool in out` are allowed although they write files);
 - a `cd` in an earlier call followed by a bare file name;
@@ -261,6 +266,8 @@ PROGRAM_RE = re.compile(r"^(?:[A-Za-z0-9_.+-]{1,40}|\[\[?|[{}!:])\Z")
 SUBCOMMAND_RE = re.compile(r"^[a-z][a-z-]*\Z")
 LONG_FLAG_RE = re.compile(r"^--[A-Za-z][A-Za-z0-9-]{0,39}\Z")
 DECLARATIONS = {"export", "local", "declare", "readonly", "typeset"}
+# `NAME=`, `NAME+=`, `NAME[i]=` and `NAME[i]+=`: the log summary and the words skipped before a command.
+SUMMARY_ASSIGN_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)(?:\[.*?\])?(\+?=)")
 # Text from here on is not summarised: a heredoc or here-string body, and quoting the tokenizer does not follow.
 SUMMARY_CUT_RE = re.compile(r"<<<?|`|(?:(?<=[\s=;(|&])|^)\$'")
 
@@ -504,6 +511,7 @@ def safe_summary(command, roots=()):
     tail = [] if not cut else [cut.group() if cut.group().startswith("<<") else MASK]
     out = []
     position, program, first, redirect, array_word, array = True, "", False, False, False, 0
+    value, duration = False, False  # a wrapper's flag value comes next; timeout's duration was seen
     for kind, text in tokenize(command[:cut.start()] if cut else command):
         if array:  # inside NAME=( ... ): every element is a value
             array += {"(": 1, ")": -1}.get(text, 0) if kind == "op" else 0
@@ -516,8 +524,9 @@ def safe_summary(command, roots=()):
                 redirect = True
             elif text == "(" and array_word:
                 array = 1
-            elif text in SEPARATORS:
+            elif text in SEPARATORS:  # also ends a redirect: `<(` is a process substitution, not a target
                 position, program = text != ")", ""
+                redirect, value = False, False
             array_word = False
             continue
         array_word = False
@@ -529,12 +538,29 @@ def safe_summary(command, roots=()):
             out.append(text if len(text) <= 200 and "\n" not in text else MASK)
             redirect = False
             continue
-        assignment = ASSIGN_RE.match(text)
+        if value:  # the separate value of a wrapper's flag
+            out.append(MASK)
+            value = False
+            continue
+        assignment = SUMMARY_ASSIGN_RE.match(text)
+        if position and program in WRAPPERS:
+            flags = WRAPPERS[program]
+            # Flags after which the command is still to come. Any other long flag may take a value, so it ends the
+            # position (below) and that value is never taken for a program name.
+            if (text in flags or text == "--" or text[:2] in flags or re.match(r"^-[^-]\Z", text)
+                    or (text.startswith("--") and "=" in text)):
+                out.append(_flag_summary(text))
+                value = text in flags
+                continue
+            if program == "timeout" and not duration and text[:1].isdigit():
+                out.append(MASK)
+                duration = True
+                continue
         if position and not text.startswith("-"):
             if text in KEYWORDS:
                 out.append(text)
             elif assignment:
-                out.append(assignment.group(0) + MASK)
+                out.append(assignment.group(1) + assignment.group(2) + MASK)
                 array_word = text.endswith("=")
             elif TWO_WORD_WRAPPERS.get(program) == text:
                 out.append(text)
@@ -544,7 +570,7 @@ def safe_summary(command, roots=()):
                 program = name if PROGRAM_RE.match(name) else ""
                 out.append(program or MASK)
                 position = program in WRAPPERS or program in TWO_WORD_WRAPPERS
-                first = True
+                first, duration = True, False
             continue
         position = False
         if text.startswith("-"):
@@ -554,7 +580,7 @@ def safe_summary(command, roots=()):
         elif first and program in ("git", "gh", "docker") and SUBCOMMAND_RE.match(text):
             out.append(text)
         elif assignment and program in DECLARATIONS:
-            out.append(assignment.group(0) + MASK)
+            out.append(assignment.group(1) + assignment.group(2) + MASK)
             array_word = text.endswith("=")
         else:
             out.append(text if _existing_path(text, roots) else MASK)
@@ -597,11 +623,22 @@ def tmp_outside(path, scratchpad):
 
 
 class ProtectedHit(str):
-    """A scan reason that names a protected file or directory (judged with `protected_message`, not the shell rule)."""
+    """A scan reason that names a protected file or directory (judged with `protected_message`, not the shell rule).
+    `logged` is what the log keeps in its place, with no word of the command."""
+
+    logged = "the command names a protected file or directory"
 
 
 class EnvRead(str):
     """A scan reason for a read of an env file (judged with `env_message`)."""
+
+    logged = "the command reads a .env file"
+
+
+class TmpRedirect(str):
+    """A scan reason for a redirect into /tmp; it quotes the target, so the log keeps `logged`."""
+
+    logged = "a redirect into a /tmp path"
 
 
 def is_env_file(word):
@@ -730,7 +767,7 @@ def scan_segment(seg, depth, piped=False, scratchpad=None):
                 j += 1
                 if target is not None and target not in HARMLESS_TARGETS:
                     if is_tmp(target):
-                        return "a redirect (%s) into %s, a /tmp path" % (text, target)
+                        return TmpRedirect("a redirect (%s) into %s, a /tmp path" % (text, target))
                     return "a redirect (%s) into a file" % text
             elif text == "<<":
                 return "a heredoc (<<)"
@@ -755,7 +792,7 @@ def command_starts(words, i=0, depth=0):
     value)."""
     if depth > MAX_DEPTH:
         return []
-    while i < len(words) and (words[i] in KEYWORDS or ASSIGN_RE.match(words[i])):
+    while i < len(words) and (words[i] in KEYWORDS or SUMMARY_ASSIGN_RE.match(words[i])):
         i += 1
     if i >= len(words):
         return []
@@ -1505,8 +1542,9 @@ def run(args):
         if problem:
             message += " (" + problem + ")"
         rule = next((r for r in (RULE_PROTECTED, RULE_ENV) if "(rule %s)" % r in message), RULE_SHELL)
+        reason = scan(command, scratchpad=scratchpad) or ""
         log_refusal(project_dir, rule, tool, agent_type, safe_summary(command, roots), data,
-                    str(scan(command, scratchpad=scratchpad) or ""))
+                    str(getattr(reason, "logged", reason)))
         return refuse(args.client, message)
     if kind == "write":
         allow, problem = load_allow(project_dir)
