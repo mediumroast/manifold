@@ -1807,3 +1807,73 @@ def test_int32_helpers_shell_changes_are_refused(helper, command):
 ])
 def test_int32_helpers_running_and_reading_them_is_allowed(command):
     assert guard.classify_bash(command) == (True, ""), command
+
+
+# ---- review amendment, round 1 (Tasks 13, 14, 14a, 15)
+
+def _refused_log(tmp_path, command):
+    command = command.replace("SECRET", SECRET)
+    payload = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(tmp_path)}
+    assert run_hook(tmp_path, payload).returncode == 2
+    (entry,) = log_lines(tmp_path)
+    return entry, (tmp_path / ".manifold" / "guard-log.jsonl").read_text()
+
+
+@pytest.mark.parametrize("command", [
+    "curl https://user:SECRET@example.invalid/.env",
+    "cat SECRET/.env",
+    "xargs -a SECRET/.env cat",
+    "curl https://SECRET@example.invalid/.manifold/guard-log.jsonl",
+])
+def test_int32_review_f1_no_command_word_in_the_log(tmp_path, command):
+    entry, text = _refused_log(tmp_path, command)
+    assert SECRET.lower() not in text.lower()  # a protected-path hit is lower-cased
+    assert entry["reason"]
+
+
+@pytest.mark.parametrize("command", ["echo x > /tmp/SECRET", "wc < SECRET/.env"])
+def test_int32_review_f1_the_reason_holds_no_redirect_word(tmp_path, command):
+    entry, _ = _refused_log(tmp_path, command)
+    assert entry["reason"] and SECRET not in entry["reason"]
+
+
+@pytest.mark.parametrize("command", [
+    "x+=(SECRET) > f",
+    "x+=a/SECRET > f",
+    "x[0]=a/SECRET > f",
+    "x[0]+=a/SECRET > f",
+    "diff <(echo SECRET) a > out",
+])
+def test_int32_review_f2_the_log_holds_no_secret(tmp_path, command):
+    entry, text = _refused_log(tmp_path, command)
+    assert SECRET not in text
+    assert entry["command"]
+
+
+@pytest.mark.parametrize("command", [
+    "x+=1 tee f", "x[0]=1 tee f", "x[0]+=1 tee f", "x+=1 sed -i s/a/b/ f",
+])
+def test_int32_assign_prefix_the_command_after_it_is_judged(command):
+    assert guard.classify_bash(command)[0] is False
+
+
+@pytest.mark.parametrize("command", ["x+=1 cat f", "x[0]=1 cat f"])
+def test_int32_assign_prefix_a_read_after_it_is_allowed(command):
+    assert guard.classify_bash(command) == (True, "")
+
+
+@pytest.mark.parametrize("command,program", [
+    ("timeout 5 cp a b > f", "cp"),
+    ("xargs -0 sed -i x f", "sed"),
+    ("sudo -E tee f", "tee"),
+    ("xargs -n1 sed -i x f", "sed"),
+])
+def test_int32_review_f3_the_program_after_a_wrapper_is_kept(command, program):
+    assert program in guard.safe_summary(command).split()
+
+
+@pytest.mark.parametrize("command", [
+    "sudo -u SECRET tee f", "sudo --user SECRET tee f", "env -u SECRET tee f",
+])
+def test_int32_review_f3_a_wrapper_value_is_masked(command):
+    assert SECRET not in guard.safe_summary(command.replace("SECRET", SECRET))
