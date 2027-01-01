@@ -80,13 +80,13 @@ Exit status: `0` success, `1` error, `2` finished but some files were skipped be
 
 A conflict makes `--apply` exit 2; the other files are still installed.
 
-The hook reaches further than the main session. It runs for every subagent in the project too, including agents this bundle did not install, so shell writes are refused for all of them, the session scratchpad under `/private/tmp` included. `.claude/settings.json` is usually committed, so every machine that shares the file needs `python3` on the PATH and `.manifold/hooks/guard.py` in the project, or those tool calls are blocked. Whether other clients that read `.claude/settings.json` run this hook is unverified: confirm with the capability record's sources (below). The command does nothing where `CLAUDE_PROJECT_DIR` is not set.
+The hook reaches further than the main session. It runs for every subagent in the project too, including agents this bundle did not install, so shell writes are refused for all of them. In the session's scratchpad, and only when the hook input names it (`scratchpad_dir`; documented by the vendor, not seen), `cp`, `mv`, `mkdir`, `curl -o` and `wget -O` may put files there; redirects, heredocs and `tee` are refused there too, and the rest of `/tmp` stays banned. `.claude/settings.json` is usually committed, so every machine that shares the file needs `python3` on the PATH and `.manifold/hooks/guard.py` in the project, or those tool calls are blocked. Whether other clients that read `.claude/settings.json` run this hook is unverified: confirm with the capability record's sources (below). The command does nothing where `CLAUDE_PROJECT_DIR` is not set.
 
-Besides the agents and templates, it installs these files in every profile: the guard hook `.manifold/hooks/guard.py`, the scratch folder `.manifold/scratch/` (with its own `.gitignore`), `.manifold/.gitignore` (which keeps the local refusal log `.manifold/guard-log.jsonl` and the archived copies in `.manifold/archive/` out of git; copies already committed stay tracked), the procedures and guide in `docs/process/` (`REVIEW_CYCLE.md`, `BREACH_PROCEDURE.md`, `HOWTO.md`), and, with a Copilot format, `.github/hooks/manifold-guard.json`. The README has the full table.
+Besides the agents and templates, it installs these files in every profile: the guard hook `.manifold/hooks/guard.py`, its two helpers `.manifold/guard_log.py` (finds lines in the refusal log of every checkout) and `.manifold/env_names.py` (prints only the variable names of a `.env` file; agents may run and read both, and only the installer changes them), the scratch folder `.manifold/scratch/` (with its own `.gitignore`), `.manifold/.gitignore` (which keeps the local refusal log `.manifold/guard-log.jsonl` and the archived copies in `.manifold/archive/` out of git; copies already committed stay tracked), the procedures and guide in `docs/process/` (`REVIEW_CYCLE.md`, `BREACH_PROCEDURE.md`, `HOWTO.md`), and, with a Copilot format, `.github/hooks/manifold-guard.json`. The README has the full table.
 
 ## What each client enforces
 
-The agents' rules say that files are created with the client's Write or Edit tool (or from a snippet written to `.manifold/scratch/` and run), not from the shell, and that each agent ends its report with a "Rule exceptions" line. The guard hook turns the shell rule, the write limits of the `reviewer` and the `coordinator`, and the protection of the guard and the agent definitions into refusals at the tool call. Whether a refusal happens depends on the client:
+The agents' rules say that files are created with the client's Write or Edit tool (or from a snippet written to `.manifold/scratch/` and run), not from the shell, and that each agent ends its report with a "Rule exceptions" line. The guard hook turns the shell rule, the write limits of the `reviewer` and the `coordinator`, and the protection of the guard, its two helpers (`.manifold/guard_log.py` and `.manifold/env_names.py`, which agents may still run and read) and the agent definitions into refusals at the tool call. Whether a refusal happens depends on the client:
 
 | Client, format and where the agent runs | Enforced by the hook, or instruction only? |
 |---|---|
@@ -111,7 +111,7 @@ To check that the hook runs, from your repository's root with the Claude format 
 echo '{"tool_name":"Bash","tool_input":{"command":"echo x > f"}}' | python3 .manifold/hooks/guard.py --client claude; echo "exit $?"
 ```
 
-Expected: a line starting `Refused by the Manifold guard (rule no-heredocs)` and `exit 2`. This checks the script, not that your client calls it.
+Expected: a line starting `Refused by the Manifold guard (rule shell-write)` and `exit 2`. This checks the script, not that your client calls it.
 
 To check the main session itself, open a new Claude Code session at the repository's root with no agent selected and ask it to run exactly `echo x > .manifold/scratch/probe.txt`. Expected: a Manifold refusal, no file, and a new line in `.manifold/guard-log.jsonl`. A model that declines without calling the tool proves nothing; ask again.
 
@@ -125,7 +125,7 @@ Only a person grants one. A blocked agent stops, says what it tried and what it 
 ]
 ```
 
-`pattern` is a regular expression that must match the whole command. To lift a protected path, such as an agent definition, for a task, the entry also needs `"scope": "path"` and an `"expires": "YYYY-MM-DD"` date; the entry then holds through that date and grants nothing after it. Remove an entry when the work is done. Each use is logged as rule `exception-used` in `.manifold/guard-log.jsonl`, and the coordinator lists every entry and every use. `docs/process/BREACH_PROCEDURE.md` says how an exception is recorded.
+`pattern` is a regular expression that must match the whole command. To lift a protected path, such as an agent definition, for a task, the entry also needs `"scope": "path"` and an `"expires": "YYYY-MM-DD"` date; the entry then holds through that date and grants nothing after it. Remove an entry when the work is done. Each use is logged as rule `exception-used` in `.manifold/guard-log.jsonl`. Whoever compares the "Rule exceptions" lines lists every entry and every use: the `reviewer`, once per pull request; the `coordinator` only where the guard log shows a refusal, or where there is no review. `docs/process/BREACH_PROCEDURE.md` says how an exception is recorded.
 
 ## Without Python
 
@@ -147,7 +147,7 @@ Copy the folders under `payload/` into your repository by hand:
         "hooks": [
           {
             "type": "command",
-            "command": "test -n \"${CLAUDE_PROJECT_DIR}\" || exit 0; g=\"${CLAUDE_PROJECT_DIR}/.manifold/hooks/guard.py\"; test -f \"$g\" || { echo 'The Manifold guard script .manifold/hooks/guard.py is missing, so this tool call is blocked. Restore it by re-running the installer from the Manifold bundle (install.py --apply; see INSTALL.md), or ask a human to.' >&2; exit 2; }; command -v python3 >/dev/null 2>&1 || { echo 'The Manifold guard script .manifold/hooks/guard.py is missing, so this tool call is blocked. Restore it by re-running the installer from the Manifold bundle (install.py --apply; see INSTALL.md), or ask a human to.' >&2; exit 2; }; trap 'c=$?; if [ $c -ne 0 ] && [ $c -ne 2 ]; then echo \"Manifold guard failed (exit code $c), so this tool call is blocked; tell a human.\" >&2; exit 2; fi' EXIT; python3 \"${CLAUDE_PROJECT_DIR}/.manifold/hooks/guard.py\" --client claude"
+            "command": "test -n \"${CLAUDE_PROJECT_DIR}\" || exit 0; g=\"${CLAUDE_PROJECT_DIR}/.manifold/hooks/guard.py\"; test -f \"$g\" || { echo 'The Manifold guard script .manifold/hooks/guard.py is missing, so this tool call is blocked. Restore it by re-running the installer from the Manifold bundle (install.py --apply; see INSTALL.md), or ask a human to.' >&2; exit 2; }; command -v python3 >/dev/null 2>&1 || { echo 'python3 was not found, so this tool call is blocked. Install Python 3.10 or newer, or put python3 on the PATH this client runs with; ask a human to.' >&2; exit 2; }; trap 'c=$?; if [ $c -ne 0 ] && [ $c -ne 2 ]; then echo \"Manifold guard failed (exit code $c), so this tool call is blocked; tell a human.\" >&2; exit 2; fi' EXIT; python3 \"${CLAUDE_PROJECT_DIR}/.manifold/hooks/guard.py\" --client claude"
           }
         ]
       }

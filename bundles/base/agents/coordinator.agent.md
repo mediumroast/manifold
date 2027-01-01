@@ -120,7 +120,7 @@ At the end of a run or an iteration, ask what was improvised, ambiguous, missing
 
 ## When you finish
 
-Report in a short list: where the cycle stands and who or what you are waiting for; the review state and the ready check (met or missing, line by line); the level of "Definition of done" in `docs/process/REVIEW_CYCLE.md` reached (mergeable, releasable or done) and what the next level lacks (you never declare done: a human writes the closure); CI of the exact commit; the branch-rules comparison; breaches found and recorded; process gaps; the next step and who takes it.
+Report in a short list: where the cycle stands and who or what you are waiting for; the review state and the ready check (met or missing, line by line); the level of "Definition of done" in `docs/process/REVIEW_CYCLE.md` reached (mergeable, releasable or done) and what the next level lacks (you never declare done: a human writes the closure); CI of the exact commit; the branch-rules comparison; breaches found and recorded; process gaps; the next step and who takes it. Without being asked, name every undecided decision item in the failures records, and any rule that has reached 3 breaches without one (`docs/process/BREACH_PROCEDURE.md`).
 
 - **Rule exceptions:** `none` or each exception (command, file, reason).
 

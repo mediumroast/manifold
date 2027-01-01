@@ -79,7 +79,7 @@ Use Claude Sonnet for every role. Smaller models (Claude Haiku 4.5 and MAI-Code-
 
 ### Rules are advice, not enforcement
 
-Agent definitions and rules are **instructions that a model is likely, not certain, to follow**. The bundle adds one deterministic check, the **guard hook** (`.manifold/hooks/guard.py`), which a client runs before a tool call. It refuses a shell command that writes a file (heredocs, `sed -i`, `tee`, `>`, writes to `/tmp`), a write by the `reviewer` or the `coordinator` outside what each may write (the review document; the breach record and new draft intents), and a write to the guard, its log, the exception file or an agent definition. A blocked agent is pointed to the sanctioned route: the client's Write or Edit tool, or a snippet written to `.manifold/scratch/` and run.
+Agent definitions and rules are **instructions that a model is likely, not certain, to follow**. The bundle adds one deterministic check, the **guard hook** (`.manifold/hooks/guard.py`), which a client runs before a tool call. It refuses a shell command that writes a file (heredocs, `sed -i`, `tee`, `>`, writes to `/tmp`; only `cp`, `mv`, `mkdir`, `curl -o` and `wget -O` may put files in the session's scratchpad, and only when the hook input names it), a shell command that reads a `.env*` file (`.env.example`, `.env.sample` and `.env*.template` may be read), a write by the `reviewer` or the `coordinator` outside what each may write (the review document; the breach record and new draft intents), and a write to the guard, its two helpers (`.manifold/guard_log.py` and `.manifold/env_names.py`, which agents may run and read and only the installer changes), its log, the exception file or an agent definition. A blocked agent is pointed to the sanctioned route: the client's Write or Edit tool, or a snippet written to `.manifold/scratch/` and run.
 
 What it does not cover:
 
@@ -127,6 +127,8 @@ The installer is a **dry run by default** and never overwrites a file you have e
 | `.github/hooks/manifold-guard.json` | all, Copilot format only | The guard hook for Copilot; whether VS Code Copilot Chat runs it is unverified (see INSTALL.md) |
 | `.claude/skills/<skill>/SKILL.md` | by role | The same roles as Agent Skills (`--format skills`, experimental; see below). No hook |
 | `.manifold/hooks/guard.py` | all | The guard hook script (standard library only). Every format installs it |
+| `.manifold/guard_log.py` | all | Read-only helper: prints the refusal log lines of every checkout that contain the given text. Agents run and read it; only the installer changes it |
+| `.manifold/env_names.py` | all | Read-only helper: prints only the variable names of a `.env` file. Agents run and read it; only the installer changes it |
 | `.manifold/scratch/` | all | The sanctioned place for a throwaway snippet an agent runs; git-ignored by a `.gitignore` inside it |
 | `.manifold/.gitignore` | all | Keeps the guard's local refusal log `.manifold/guard-log.jsonl` and the archived copies in `.manifold/archive/` out of git |
 | `docs/process/REVIEW_CYCLE.md`, `BREACH_PROCEDURE.md`, `HOWTO.md` | all | The review-to-repair loop; how breaches are found and recorded; the guide to the whole cycle |

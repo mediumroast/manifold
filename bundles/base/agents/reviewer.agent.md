@@ -98,6 +98,7 @@ Order findings by severity. For each finding give:
 Respect the nit cap: report at most the allowed number of nits and summarize the rest as a count. End with a short summary: the number of findings by severity, what you could not check, and the reminder that **a human decides**. Findings do not approve or block the change.
 
 - **Policy used:** `REVIEW.md` or the built-in defaults, and whether the `Review process` approval rule applies / does not apply to this change.
+- **Repeated breaches:** without being asked, every undecided decision item in the failures records (`docs/agents/*-failures.md`), and any rule that has reached 3 breaches without one (`docs/process/BREACH_PROCEDURE.md`); `none` if there is neither.
 - **Rule exceptions:** the comparison you made in this revision between every "Rule exceptions" line not yet compared (each is compared once per pull request) and the diff, the commit log, `.manifold/guard-log.jsonl` (including `exception-used` lines) and the entries in `.manifold/guard-allow.json` with their `granted_by` (what matched, what did not, or "not compared" and why).
 
 ## What you do not do
