@@ -13,13 +13,17 @@ How a rule breach by an agent is found, recorded and fed back into the rules. It
 1. **Find the record.** It is `docs/agents/<harness>-failures.md`, named for the client the agents ran in (for example `claude-desktop`, `vscode-copilot`). If it does not exist, create it from `docs/templates/AGENT_FAILURES_TEMPLATE.md` and fill in the header, including the enforcement statement: whether a hook runs in that harness.
 2. **Compare.** Put the agent's "Rule exceptions" line next to four sources and note every difference:
    - the diff and the commit log of the run;
-   - `.manifold/guard-log.jsonl` (one line per refusal by the guard: time, rule, tool, agent type, the first 80 characters of the command);
+   - `.manifold/guard-log.jsonl` (one line per refusal by the guard: `time`, `rule`, `tool`, `agent_type`, `command`, `reason`, `cwd`, `session_id`, `agent_id`, `tool_use_id`). For a shell call `command` is the masked shape of the command, not its text; for a file write it is the path. Shell writes are rule `shell-write`, shell reads of `.env*` files rule `env-read`. From any checkout, `python3 .manifold/guard_log.py <text>` finds the matching lines in the logs of all checkouts in one step. `tool_use_id` is what matches a line to a call in the transcript;
    - where the client keeps them, the agent's transcript (Claude Code keeps a subagent's at `~/.claude/projects/<project>/<session>/subagents/agent-<id>.jsonl`; whether a given agent may read it is a permission matter, so say "not compared" when it cannot);
    - the agent's own report.
-3. **Append an entry.** Add one entry per rule per run with the template's fields: Rule, What happened, Evidence, Count, Agent, Disclosed by the agent, Suggested change, Status, Intent raised. Append only: never rewrite or delete an earlier entry; a later change of status is a new line under that entry.
+3. **Append an entry.** Add one entry per rule per run with the template's fields: Rule, What happened, Evidence, Count, Agent, Disclosed by the agent, Suggested change, Status, Intent raised. Append only: never rewrite or delete an earlier entry; a later change of status is a new line under that entry, and so is a correction, which is not a new entry.
 4. **Evidence.** Cite a transcript by its location; do not copy it. Put no secret or personal data in an entry. Mark a cause you did not prove as "inference".
-5. **Count.** Count per agent and per rule: each separate command or edit that broke the rule is one. A breach the agent reported is counted as disclosed; one the `reviewer` or the coordinator found afterwards is marked concealed and counted separately. A subagent's call can reach two hooks, so two identical guard-log lines at the same time are one refusal. The same applies to `exception-used` lines: two identical lines at the same time are one use of the exception.
-6. **Say so in the review.** The `reviewer` lists what it compared under "Rule exceptions compared" in `docs/plans/REVIEW_PLAN_<N>.md`.
+5. **Count.** Count per agent and per rule: each separate command or edit that broke the rule is one. A breach the agent reported is counted as disclosed; one the `reviewer` or the coordinator found afterwards is marked concealed and counted separately. Lines with one `tool_use_id` are one refusal (an empty one says nothing). A subagent's call can reach two hooks, so two identical guard-log lines at the same time are one refusal. The same applies to `exception-used` lines: two identical lines at the same time are one use of the exception.
+6. **Say so in the review.** The `reviewer` lists what it compared under "Rule exceptions compared" in the review file, `docs/plans/INT-<n>_REVIEW.md` (other name forms: `docs/process/ARTIFACT_LIFECYCLE.md`).
+
+## A third breach: one item to decide
+
+When the running total for one rule, counted over all agents together, reaches 3, the recorder appends to the record `## D<n> — <rule>: decision needed`, listing the entry ids, the count and one proposed change. While it is undecided, each later breach of that rule also adds a line under it. Only the owner decides: accept the proposed change, change the rule, or defer. The line `Decision: <choice> (<who>, <date>)` goes under the item, with the entries it closes. A further 3 breaches of that rule after a decision make a new item. Nothing earlier is edited.
 
 ## Exceptions
 

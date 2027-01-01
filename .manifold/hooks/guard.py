@@ -4,12 +4,14 @@
 """Manifold tool-boundary guard. Standard library only; written for Python 3.10 or newer.
 
 A client runs this file before a tool call (a pre-tool hook) and passes the call as JSON on
-standard input. The guard enforces three rules and refuses the call when one is broken:
+standard input. The guard enforces four rules and refuses the call when one is broken:
 
-1. Shell writes (rule `no-heredocs`): a shell command may not write or change file contents
+1. Shell writes (rule `shell-write`): a shell command may not write or change file contents
    (heredocs, `python - <<`, `sed -i`, `perl -i`, `tee`, `>` or `>>` into a file, `python -c`
    or `node -e` and similar code that writes, a program piped into an interpreter) and may not
-   write to `/tmp` or `/private/tmp`. The refusal
+   write to `/tmp` or `/private/tmp`, except that `cp`, `mv`, `mkdir`, `curl -o` and `wget -O` may put files inside
+   the session's scratchpad when the hook input names it (`scratchpad_dir`); redirects, heredocs and `tee` are
+   refused there too. The refusal
    names the sanctioned route: create or edit with the Write or Edit tool, or write a snippet
    with Write to `.manifold/scratch/` and run the file.
 2. Write allowlist (rules `write-allowlist` and `protected-file`): the `reviewer` may write only a review
@@ -27,7 +29,9 @@ standard input. The guard enforces three rules and refuses the call when one is 
 3. Protected files (rule `protected-file`), for every agent including one with no identity, against
    Write/Edit and the shell, after resolving `./`, `..`, case and symlinks:
    - always, with no exception route: `.manifold/guard-allow.json`, `.manifold/guard-log.jsonl`,
-     `.manifold/hooks/guard.py` (PROTECTED_FILES);
+     `.manifold/hooks/guard.py`, and the helpers `.manifold/env_names.py` and `.manifold/guard_log.py`, which
+     agents may run with `python3` and read but not change; the installer, which a human runs, updates them
+     (PROTECTED_FILES);
    - unless a human grants a path exception: `.claude/agents/*.md`, `.claude/settings.json`,
      `.claude/settings.local.json`, `.claude/skills/<name>/SKILL.md`, `.github/agents/*.agent.md`,
      `.github/hooks/manifold-guard.json` (PROTECTED_DEFINITIONS).
@@ -38,6 +42,13 @@ standard input. The guard enforces three rules and refuses the call when one is 
    Root `AGENTS.md` and `CLAUDE.md` are not protected: the installer writes the managed rules block there,
    but the same files carry "Project commands" and the "Review process" section that agents edit routinely;
    a change to rule text stays visible in review and in the "Rule exceptions" comparison (owner, 2026-11-07).
+4. Env files (rule `env-read`): a shell command may not read a file named `.env` or `.env.*`, or a glob starting
+   `.env` (any case; `.env.example`, `.env.sample` and `.env*.template` may be read). A command that names one is
+   refused, as is one that redirects it into standard input or runs interpreter code with a quoted env-file name.
+   Allowed: `ls`, `stat`, `test`, `[`, `[[`, `rm`, `mkdir`, `touch`, `chmod`, `echo`, `printf`, `find` without
+   `-exec`, `git status|check-ignore|ls-files|rm`, `cp` or `mv` with the env file only as destination, the value of
+   `--env-file`, the pattern of `grep` and `rg`, and `python3 .manifold/env_names.py <file>`, which prints the
+   variable names only.
 
 Usage as a hook:  python3 guard.py --client claude|copilot   (hook JSON on stdin)
 
@@ -59,19 +70,22 @@ A human exception is an entry in `.manifold/guard-allow.json`, a JSON list of ob
 A command entry's `pattern` is a regular expression that must match the whole command, so a second command
 appended to an allowed one is still judged. A path entry's `pattern` must match the whole normalised
 project-relative path (for a path outside the project, the whole path as given); it lifts a protected definition and the reviewer and coordinator allowlist refusals, never
-the three PROTECTED_FILES, and never a shell command. An entry missing a field, or an unreadable file, grants nothing.
+the PROTECTED_FILES, and never a shell command. An entry missing a field, or an unreadable file, grants nothing.
 
-Every refusal appends `{time, rule, tool, agent_type, command}` to `.manifold/guard-log.jsonl`
-(local, git-ignored); a use of an exception appends the same line with rule `exception-used`.
-`command` is the first 80 characters, which keeps secrets out.
+Every refusal appends `{time, rule, tool, agent_type, command, reason, cwd, session_id, agent_id, tool_use_id}` to
+`.manifold/guard-log.jsonl` (local, git-ignored); a use of an exception appends the same line with rule
+`exception-used`. For a shell call `command` is not the text but its shape (safe_summary): operators, program names,
+flag names, `NAME=`, redirect targets and names of existing files, every other word masked, at most 400 characters,
+so that no secret is kept. For a written file it is the path. `reason` is the guard's reason for a shell refusal and
+empty otherwise; the last four fields are copied from the hook input, empty where the client does not send one.
 
 Residual gaps (stated, not fixed), one per line:
 - a script that writes when it is run from a file (`bash s.sh`, `bash < s.sh`, `source s.sh`) is not read;
 - a command or a path built from a variable (`eval $CMD`, `sh -c "$CMD"`, `X=.manifold/guard-allow.json; cp a $X`);
 - the scratch route reaches protected files: a snippet written with Write to `.manifold/scratch/` and run is not
   read, so it can write `.manifold/guard-allow.json` (a path exception) and the agent can then Edit its own
-  definition; the control is the coordinator's listing of every entry in `.manifold/guard-allow.json` and its review
-  of each `exception-used` log line against an entry a human granted;
+  definition; the control is the `reviewer`, who lists exceptions and compares each `exception-used` log line against
+  an entry a human granted (the `coordinator` only on a refusal or without a review);
 - the coordinator's body file `.manifold/scratch/pr-body-<pr number>.md` can be run as a script (`bash <file>`),
   which the guard does not read, so the coordinator can reach what any other agent's scratch file reaches;
 - code is matched, not understood: `-c`/`--eval` code is refused when it names a protected path or an API on the
@@ -83,6 +97,10 @@ Residual gaps (stated, not fixed), one per line:
 - kept refusals: `cd` into a protected directory, and `python3 .manifold/hooks/guard.py` typed by an agent (the
   client runs the hook);
 - command substitution inside double quotes;
+- env files are judged by name in shell calls only: the Read and Grep tools are not looked at; a script that reads
+  one is not read; `env`, `printenv` and `docker compose config` print loaded values without naming a file;
+  `grep -r` over a folder reads the env files in it; a name built from a variable or a glob that starts `.*` is not
+  seen; a file named like `prod.env` is not taken for an env file;
 - `sed` with a `w` command (it cannot be told from text without parsing sed);
 - other languages, editors and tools than the ones named in the shell rule (for example `dd of=`, `curl -o`, `wget -O`, `tar x`, `unzip`, `install`, `python3 -m json.tool in out` are allowed although they write files);
 - a `cd` in an earlier call followed by a bare file name;
@@ -106,9 +124,10 @@ import posixpath
 import re
 import sys
 
-RULE_SHELL = "no-heredocs"
+RULE_SHELL = "shell-write"  # the rule file is still rules/core/no-heredocs.md
 RULE_ALLOWLIST = "write-allowlist"
 RULE_PROTECTED = "protected-file"
+RULE_ENV = "env-read"
 RULE_ERROR = "guard-error"
 RULE_EXCEPTION_USED = "exception-used"
 
@@ -142,6 +161,8 @@ READ_ONLY = {"cat", "head", "tail", "less", "more", "wc", "grep", "egrep", "fgre
 READ_GIT = {"status", "diff", "log", "show", "blame", "ls-files", "check-ignore", "rev-parse", "grep", "add", "commit"}
 BARE_PROTECTED = {"guard-allow.json", "guard-log.jsonl", "manifold-guard.json"}
 SEPARATORS = {";", "&&", "||", "|", "&", "(", ")"}
+# Words that stand before a command in the same segment: `do sed ...`, `then tee ...`, `! grep ...`.
+KEYWORDS = ("do", "then", "else", "elif", "if", "while", "until", "!", "{")
 REDIRECT_OUT = {">", ">>", ">|", "&>", "&>>"}
 HARMLESS_TARGETS = {"/dev/null", "/dev/stderr", "/dev/stdout", "/dev/tty"}
 TMP_RE = re.compile(r"^(/private)?/tmp(/|$)")
@@ -179,10 +200,13 @@ PATH_REPLACE_RE = re.compile(r"\.replace\s*\(")
 # through cat, grep or the Read tool. Case-insensitive substrings; `.manifold/scratch/` does not match.
 CODE_PROTECTED_NAMES = (".manifold/guard-allow.json", ".manifold/guard-log.jsonl", ".manifold/hooks", "guard-allow.json",
                         "guard-log.jsonl", "manifold-guard.json", ".claude/agents", ".claude/settings", ".claude/skills",
-                        ".github/agents", ".github/hooks")
+                        ".github/agents", ".github/hooks", ".manifold/env_names.py", ".manifold/guard_log.py")
 # The mechanism itself: always protected, no exception route.
-PROTECTED_FILES = (".manifold/guard-allow.json", ".manifold/guard-log.jsonl", ".manifold/hooks/guard.py")
-PROTECTED_RE = re.compile(r"(^|/)\.manifold/(guard-allow\.json|guard-log\.jsonl|hooks/guard\.py)$", re.IGNORECASE)
+HELPERS = (".manifold/env_names.py", ".manifold/guard_log.py")  # installed read-only helpers that agents run
+PROTECTED_FILES = (".manifold/guard-allow.json", ".manifold/guard-log.jsonl", ".manifold/hooks/guard.py") + HELPERS
+PROTECTED_RE = re.compile(r"(^|/)(%s)$" % "|".join(map(re.escape, PROTECTED_FILES)), re.IGNORECASE)
+HELPER_RE = re.compile(r"(^|/)(%s)$" % "|".join(map(re.escape, HELPERS)))  # judged on norm_word (lower case)
+PYTHON_RUN_FLAGS = {"-B", "-E", "-I", "-s", "-S", "-u"}  # flags that leave the next word the script to run
 # The skill folder names build.py writes (build.SKILL_NAMES values); a test compares this list with build.py.
 SKILL_DIRS = ("plan-change", "execute-plan", "fix-bug", "review-change", "plan-tests", "write-tests", "write-scenarios",
               "coordinate-cycle")
@@ -218,6 +242,27 @@ BASH_TOOLS = {"bash", "shell", "powershell", "terminal", "runinterminal", "run_i
 WRITE_TOOLS = {"write", "edit", "multiedit", "notebookedit", "create", "create_file", "edit_file",
                "str_replace_editor", "replace_string_in_file", "insert_edit_into_file"}
 PATH_KEYS = ("file_path", "filePath", "path", "notebook_path")
+# Env files: what may name one (rule env-read). Everything else that names one is refused.
+ENV_HELPER = ".manifold/env_names.py"
+ENV_TEMPLATES = (".env.example", ".env.sample")  # and every .env*.template: placeholders, not values
+ENV_ALLOWED = {"ls", "stat", "test", "[", "[[", "rm", "mkdir", "touch", "chmod", "echo", "printf"}
+ENV_ALLOWED_GIT = {"status", "check-ignore", "ls-files", "rm"}
+SEARCH = {"grep", "egrep", "fgrep", "rg"}
+# Search options that take a value in the next word, so that word is not taken for the pattern.
+SEARCH_VALUE_LETTERS = {"grep": "ABCDdm", "rg": "ABCEMTdgjmrt"}
+SEARCH_VALUE_OPTIONS = {"--after-context", "--before-context", "--context", "--max-count", "--file", "--include",
+                        "--exclude-from", "--glob", "--iglob", "--type", "--type-not", "--directories", "--devices",
+                        "--label", "--ignore-file", "--max-depth", "--replace", "--encoding", "--threads"}
+CODE_LITERAL_RE = re.compile(r"""(['"`])([^'"`\s]+)\1""")
+# The log line's summary of a command (safe_summary): what may be shown, never what looks secret.
+SUMMARY_LIMIT = 400
+MASK = "\u2026"
+PROGRAM_RE = re.compile(r"^(?:[A-Za-z0-9_.+-]{1,40}|\[\[?|[{}!:])\Z")
+SUBCOMMAND_RE = re.compile(r"^[a-z][a-z-]*\Z")
+LONG_FLAG_RE = re.compile(r"^--[A-Za-z][A-Za-z0-9-]{0,39}\Z")
+DECLARATIONS = {"export", "local", "declare", "readonly", "typeset"}
+# Text from here on is not summarised: a heredoc or here-string body, and quoting the tokenizer does not follow.
+SUMMARY_CUT_RE = re.compile(r"<<<?|`|(?:(?<=[\s=;(|&])|^)\$'")
 
 
 # ------------------------------------------------------------------- messages
@@ -247,6 +292,13 @@ def allowlist_message(agent_type, allowed, path):
     return ("Refused by the Manifold guard (rule %s): the %s agent may write only %s, not %s. "
             "Do not work around this block. If the file is yours to change, tell a human, who may grant an "
             "exception in %s (scope path, with expires)." % (RULE_ALLOWLIST, agent_type, allowed, path, ALLOW_FILE))
+
+
+def env_message(reason):
+    return ("Refused by the Manifold guard (rule %s): %s. Do not print env files: they hold secrets. To see which "
+            "variables a file sets, run `python3 %s <file>`, which prints names only. Do not work around this block. "
+            "If you need an exception, ask a human to add it to %s (pattern, reason, granted_by, date), and say in "
+            "your report what you already tried." % (RULE_ENV, reason, ENV_HELPER, ALLOW_FILE))
 
 
 # ------------------------------------------------------------------ tokenizer
@@ -417,14 +469,236 @@ def split_segments(toks):
     return segs
 
 
+# ------------------------------------------------------------------ log summary
+
+def _existing_path(word, roots):
+    """True when `word` names a path that exists under one of `roots`."""
+    if not word or len(word) > 200 or "\n" in word:
+        return False
+    for root in roots:
+        if not root:
+            continue
+        base = os.path.abspath(root)
+        full = os.path.normpath(os.path.join(base, word))
+        if (full == base or full.startswith(base.rstrip(os.sep) + os.sep)) and os.path.lexists(full):
+            return True
+    return False
+
+
+def _flag_summary(word):
+    """A one-letter or `--long-name` flag as written; a value or the tail of a longer short flag is masked."""
+    if word in ("-", "--") or LONG_FLAG_RE.match(word) or re.match(r"^-[A-Za-z0-9]\Z", word):
+        return word
+    name = word.split("=", 1)[0]
+    if "=" in word and LONG_FLAG_RE.match(name):
+        return name + "=" + MASK
+    return word[:2] + MASK if re.match(r"^-[A-Za-z]", word) else MASK
+
+
+def safe_summary(command, roots=()):
+    """The shape of a shell command for the log. It keeps only what is listed here: operators, program names, the
+    sub-command of git, gh and docker, the directory after `cd`, flag names, `NAME=` of an assignment, redirect
+    targets and words that name an existing path under one of `roots`. Every other word is masked. It stops at the
+    first heredoc, here-string or backtick, and is at most SUMMARY_LIMIT characters."""
+    cut = SUMMARY_CUT_RE.search(command)
+    tail = [] if not cut else [cut.group() if cut.group().startswith("<<") else MASK]
+    out = []
+    position, program, first, redirect, array_word, array = True, "", False, False, False, 0
+    for kind, text in tokenize(command[:cut.start()] if cut else command):
+        if array:  # inside NAME=( ... ): every element is a value
+            array += {"(": 1, ")": -1}.get(text, 0) if kind == "op" else 0
+            if not array:
+                out.extend([MASK, ")"])
+            continue
+        if kind == "op":
+            out.append(text)
+            if text in REDIRECT_OUT or text == "<":
+                redirect = True
+            elif text == "(" and array_word:
+                array = 1
+            elif text in SEPARATORS:
+                position, program = text != ")", ""
+            array_word = False
+            continue
+        array_word = False
+        if "$(" in text and text.count("(") > text.count(")"):  # quoting the tokenizer lost track of
+            out.append(MASK)
+            tail = []
+            break
+        if redirect:
+            out.append(text if len(text) <= 200 and "\n" not in text else MASK)
+            redirect = False
+            continue
+        assignment = ASSIGN_RE.match(text)
+        if position and not text.startswith("-"):
+            if text in KEYWORDS:
+                out.append(text)
+            elif assignment:
+                out.append(assignment.group(0) + MASK)
+                array_word = text.endswith("=")
+            elif TWO_WORD_WRAPPERS.get(program) == text:
+                out.append(text)
+                program = ""
+            else:
+                name = posixpath.basename(text)
+                program = name if PROGRAM_RE.match(name) else ""
+                out.append(program or MASK)
+                position = program in WRAPPERS or program in TWO_WORD_WRAPPERS
+                first = True
+            continue
+        position = False
+        if text.startswith("-"):
+            out.append(_flag_summary(text))
+        elif program in ("cd", "pushd") and "\n" not in text:
+            out.append(text)
+        elif first and program in ("git", "gh", "docker") and SUBCOMMAND_RE.match(text):
+            out.append(text)
+        elif assignment and program in DECLARATIONS:
+            out.append(assignment.group(0) + MASK)
+            array_word = text.endswith("=")
+        else:
+            out.append(text if _existing_path(text, roots) else MASK)
+        first = False
+    return " ".join(out + tail)[:SUMMARY_LIMIT]
+
+
 # --------------------------------------------------------------- shell scanning
 
 def is_tmp(path):
     return bool(TMP_RE.match(path))
 
 
+def _real(path):
+    real = os.path.realpath(path)
+    return real[len("/private"):] if real.startswith("/private/") else real
+
+
+def in_scratchpad(path, scratchpad):
+    """True when `path` (every brace expansion of it) is inside the session's scratchpad, after symlinks and `..`.
+    `scratchpad` is the hook input's `scratchpad_dir`, accepted only when it is absolute and at least two folders
+    below /tmp. A path with a variable, or a glob that starts with a dot, is not inside."""
+    if not scratchpad or not os.path.isabs(scratchpad) or "$" in path:
+        return False
+    pad = _real(scratchpad)
+    if not pad.startswith("/tmp/") or len(pad.split("/")) < 4:
+        return False
+    for word in expand_braces(path):
+        if not os.path.isabs(word) or any(p.startswith(".") and any(c in p for c in "*?[") for p in word.split("/")):
+            return False
+        real = _real(word)
+        if real != pad and not real.startswith(pad + "/"):
+            return False
+    return True
+
+
+def tmp_outside(path, scratchpad):
+    """A /tmp destination that the scratchpad does not cover (for cp, mv, mkdir, curl -o and wget -O only)."""
+    return is_tmp(path) and not in_scratchpad(path, scratchpad)
+
+
 class ProtectedHit(str):
     """A scan reason that names a protected file or directory (judged with `protected_message`, not the shell rule)."""
+
+
+class EnvRead(str):
+    """A scan reason for a read of an env file (judged with `env_message`)."""
+
+
+def is_env_file(word):
+    """True when `word` (or a brace expansion of it) names an env file: `.env`, `.env.*` or a glob starting `.env`,
+    in any case, except the template names. Also the value in `name=file`, `@file`, `rev:file` and `-Xfile`."""
+    for expanded in expand_braces(word):
+        spellings = [expanded, expanded.split("=", 1)[-1], expanded.rsplit(":", 1)[-1]]
+        if expanded.startswith("-"):
+            spellings.append(expanded[2:])
+        for text in spellings:
+            name = text.lstrip("@").rsplit("/", 1)[-1].lower()
+            if any(c.isspace() for c in name) or name in ENV_TEMPLATES or name.endswith(".template"):
+                continue
+            if name == ".env" or name.startswith(".env.") or (name.startswith(".env") and any(c in name for c in "*?[")):
+                return True
+    return False
+
+
+def _without_env_file_option(words):
+    """`words` without `--env-file` and its value: the program loads that file and does not print it."""
+    out, skip = [], False
+    for word in words:
+        if skip:
+            skip = False
+        elif word == "--env-file":
+            skip = True
+        elif not word.startswith("--env-file="):
+            out.append(word)
+    return out
+
+
+def _search_files(cmd, args):
+    """The arguments of grep or rg that can name a file: all but the pattern and the excluded names."""
+    letters = SEARCH_VALUE_LETTERS["rg" if cmd == "rg" else "grep"]
+    given = any(re.match(r"^-[A-Za-z]*[ef]", a) or a.startswith(("--regexp", "--file")) for a in args)
+    files, k, options = [], 0, True
+    while k < len(args):
+        a = args[k]
+        k += 1
+        if options and a == "--":
+            options = False
+        elif options and (a == "--exclude" or a == "--regexp"):
+            k += 1
+        elif options and a.startswith(("--exclude=", "--exclude-dir=", "--regexp=")):
+            continue
+        elif options and a in SEARCH_VALUE_OPTIONS:
+            files.extend(args[k:k + 1])
+            k += 1
+        elif options and a.startswith("--"):
+            files.append(a)
+        elif options and a.startswith("-") and len(a) > 1:
+            for idx, ch in enumerate(a[1:], 1):
+                if ch == "e" or ch == "f" or ch in letters:
+                    value = a[idx + 1:]
+                    if not value:
+                        value = args[k] if k < len(args) else ""
+                        k += 1
+                    if ch != "e":
+                        files.append(value)
+                    break
+        elif not given:
+            given = True
+        else:
+            files.append(a)
+    return files
+
+
+def env_read(words, starts):
+    """Refuse a command that names an env file, unless the program at that place cannot print its content."""
+    for word in _without_env_file_option(words[:min(starts, default=len(words))]):  # a wrapper's own arguments
+        if not ASSIGN_RE.match(word) and is_env_file(word):
+            return EnvRead("the command names %s" % word)
+    for i in starts:
+        name = posixpath.basename(words[i])
+        cmd = re.sub(r"[0-9.]+$", "", name) or name
+        args = _without_env_file_option(words[i + 1:])
+        if cmd in ENV_ALLOWED:
+            continue
+        if cmd == "python":
+            script = next((a for a in args if not a.startswith("-")), "")
+            if code_options(cmd, args)[1] == "script" and under(posixpath.normpath(script), ENV_HELPER):
+                continue
+        elif cmd == "find":
+            if not any(a in ("-exec", "-execdir", "-ok", "-okdir") for a in args):
+                continue
+        elif cmd == "git":
+            if git_subcommand(args)[0] in ENV_ALLOWED_GIT:
+                continue
+        elif cmd in ("cp", "mv"):
+            dest, sources = target_directory(args)
+            args = sources if dest is not None else sources[:-1]
+        elif cmd in SEARCH:
+            args = _search_files(cmd, args)
+        hit = next((a for a in args if is_env_file(a)), None)
+        if hit:
+            return EnvRead("%s would read %s" % (cmd, hit))
+    return None
 
 
 class Stdin(object):
@@ -434,18 +708,18 @@ class Stdin(object):
         self.piped, self.here, self.from_file = piped, here, from_file
 
 
-def scan(command, depth=0):
+def scan(command, depth=0, scratchpad=None):
     """Return a reason string when the command writes files, else None."""
     if depth > MAX_DEPTH:
         return "a command nested too deeply to inspect"
     for seg, piped in split_segments(tokenize(command)):
-        reason = scan_segment(seg, depth, piped)
+        reason = scan_segment(seg, depth, piped, scratchpad)
         if reason:
             return reason
     return None
 
 
-def scan_segment(seg, depth, piped=False):
+def scan_segment(seg, depth, piped=False, scratchpad=None):
     words, j = [], 0
     stdin = Stdin(piped=piped)
     while j < len(seg):
@@ -464,21 +738,24 @@ def scan_segment(seg, depth, piped=False):
                 if j + 1 < len(seg) and seg[j + 1][0] == "w":
                     if text == "<<<":
                         stdin.here = seg[j + 1][1]
+                    elif is_env_file(seg[j + 1][1]):
+                        return EnvRead("a redirect (<) reads %s" % seg[j + 1][1])
                     else:
                         stdin.from_file = True
                 j += 1
         else:
             words.append(text)
         j += 1
-    return scan_words(words, depth, stdin)
+    return scan_words(words, depth, stdin, scratchpad)
 
 
 def command_starts(words, i=0, depth=0):
-    """Indexes in `words` where the real command may start, after assignments and wrapper commands. A wrapper
-    option that is not in the table of options with a value is judged both ways (flag, or option with a value)."""
+    """Indexes in `words` where the real command may start, after shell keywords, assignments and wrapper commands.
+    A wrapper option that is not in the table of options with a value is judged both ways (flag, or option with a
+    value)."""
     if depth > MAX_DEPTH:
         return []
-    while i < len(words) and ASSIGN_RE.match(words[i]):
+    while i < len(words) and (words[i] in KEYWORDS or ASSIGN_RE.match(words[i])):
         i += 1
     if i >= len(words):
         return []
@@ -597,15 +874,17 @@ def code_reason(cmd, code):
         return ProtectedHit(name)
     if code_writes(code):
         return "%s code that writes, copies, moves or deletes files, or runs a command" % cmd
+    if any(is_env_file(m.group(2)) for m in CODE_LITERAL_RE.finditer(code)):
+        return EnvRead("%s code that names an env file" % cmd)
     return None
 
 
-def program_reason(cmd, args, depth, stdin):
+def program_reason(cmd, args, depth, stdin, scratchpad=None):
     """Judge the program an interpreter or shell is given: on the command line, as a here-string or from a pipe."""
     codes, kind = code_options(cmd, args)
     for code in codes:
         if cmd in SHELLS:
-            reason = scan(code, depth + 1)
+            reason = scan(code, depth + 1, scratchpad)
             if reason:
                 return reason
         else:
@@ -615,7 +894,7 @@ def program_reason(cmd, args, depth, stdin):
     if kind == "stdin":
         if stdin.here is not None:
             if cmd in SHELLS:
-                return scan(stdin.here, depth + 1)
+                return scan(stdin.here, depth + 1, scratchpad)
             reason = code_reason(cmd, stdin.here)
             if reason:
                 return reason
@@ -647,7 +926,7 @@ def target_directory(args):
     return dest, rest
 
 
-def find_reason(args, depth):
+def find_reason(args, depth, scratchpad=None):
     if "-delete" in args:
         return "find -delete removes files"
     for k, a in enumerate(args):
@@ -657,7 +936,7 @@ def find_reason(args, depth):
                 if b in (";", "+"):
                     break
                 run.append(b)
-            reason = scan_words(run, depth + 1, Stdin())
+            reason = scan_words(run, depth + 1, Stdin(), scratchpad)
             if reason:
                 return reason
     return None
@@ -785,8 +1064,27 @@ def _protected_name(word):
     return None
 
 
+def helper_runs(words, starts):
+    """Indexes of a helper's path where python runs it as the script, which reads it. Only when every command start
+    before that python is a wrapper, so `env -x rm python3 <helper>` is not taken for a run."""
+    runs = set()
+    for i in starts:
+        if re.sub(r"[0-9.]+$", "", posixpath.basename(words[i])) != "python":
+            continue
+        before = [posixpath.basename(words[k]) for k in starts if k < i]
+        j = i + 1
+        while j < len(words) and words[j] in PYTHON_RUN_FLAGS:
+            j += 1
+        if (j < len(words) and HELPER_RE.search(norm_word(words[j]))
+                and all(b in WRAPPERS or b in TWO_WORD_WRAPPERS for b in before)):
+            runs.add(j)
+    return runs
+
+
 def touches_protected(words, starts):
-    """Refuse a command that is not read-only when a word names a protected file or directory, and `cd` into one."""
+    """Refuse a command that is not read-only when a word names a protected file or directory, and `cd` into one.
+    Running a helper with python is allowed."""
+    runs = helper_runs(words, starts)
     for i in starts:
         cmd = re.sub(r"[0-9.]+$", "", posixpath.basename(words[i]))
         if cmd in ("cd", "pushd"):
@@ -805,34 +1103,34 @@ def touches_protected(words, starts):
                 dest = sources[-1]
             if dest is not None and protected_name(dest) is None:
                 continue
-        for a in words[i + 1:]:
-            hit = protected_name(a)
+        for j in range(i + 1, len(words)):
+            hit = None if j in runs else protected_name(words[j])
             if hit:
                 return ProtectedHit(hit)
     return None
 
 
-def scan_words(words, depth, stdin=None):
+def scan_words(words, depth, stdin=None, scratchpad=None):
     stdin = stdin or Stdin()
     starts = command_starts(words)
     for i in starts:
-        reason = scan_command(words, i, depth, stdin)
+        reason = scan_command(words, i, depth, stdin, scratchpad)
         if reason:
             return reason
-    return touches_protected(words, starts)
+    return touches_protected(words, starts) or env_read(words, starts)
 
 
-def scan_command(words, i, depth, stdin):
+def scan_command(words, i, depth, stdin, scratchpad=None):
     cmd = re.sub(r"[0-9.]+$", "", posixpath.basename(words[i]))
     args = words[i + 1:]
     plain = [a for a in args if not a.startswith("-")]
 
     if cmd in SHELLS or cmd in INTERPRETERS:
-        reason = program_reason(cmd, args, depth, stdin)
+        reason = program_reason(cmd, args, depth, stdin, scratchpad)
         if reason:
             return reason
     if cmd == "eval":
-        return scan(" ".join(args), depth + 1)
+        return scan(" ".join(args), depth + 1, scratchpad)
     if cmd == "sed":
         if any(SED_INPLACE_RE.match(a) or a.startswith("--in-place") for a in args):
             return "sed -i edits a file in place"
@@ -847,10 +1145,10 @@ def scan_command(words, i, depth, stdin):
         dest = target_directory(args)[0] if cmd != "rsync" else None  # rsync -t means "preserve times"
         if dest is None and plain:
             dest = plain[-1]
-        if dest is not None and is_tmp(dest):
+        if dest is not None and (tmp_outside(dest, scratchpad) if cmd in ("cp", "mv") else is_tmp(dest)):
             return "%s into /tmp" % cmd
     elif cmd in ("touch", "mkdir", "truncate", "mkfifo"):
-        if any(is_tmp(a) for a in plain):
+        if any(tmp_outside(a, scratchpad) if cmd == "mkdir" else is_tmp(a) for a in plain):
             return "%s in /tmp" % cmd
     elif cmd == "dd":
         if any(a.startswith("of=") and is_tmp(a[3:]) for a in args):
@@ -858,7 +1156,7 @@ def scan_command(words, i, depth, stdin):
     elif cmd in ("curl", "wget"):
         flags = ("-o", "--output") if cmd == "curl" else ("-O", "--output-document")
         for k, a in enumerate(args):
-            if a in flags and k + 1 < len(args) and is_tmp(args[k + 1]):
+            if a in flags and k + 1 < len(args) and tmp_outside(args[k + 1], scratchpad):
                 return "%s output into /tmp" % cmd
     elif cmd in ("sponge", "ed", "ex"):
         return "%s writes the file it is given" % cmd
@@ -870,7 +1168,7 @@ def scan_command(words, i, depth, stdin):
         if sub in ("apply", "am") and not any(a in ("--check", "--stat", "--numstat", "--summary") for a in rest):
             return "git %s changes files" % sub
     elif cmd == "find":
-        return find_reason(args, depth)
+        return find_reason(args, depth, scratchpad)
     elif AWK_RE.match(cmd):
         for k, a in enumerate(args):
             if a == "-i" and args[k + 1:k + 2] == ["inplace"]:
@@ -905,13 +1203,16 @@ def excepted(command, allow):
     return False
 
 
-def classify_bash(command, allow=None):
-    """Return (allowed, message). `allow` is the list of human exceptions (see the module docstring)."""
+def classify_bash(command, allow=None, scratchpad=None):
+    """Return (allowed, message). `allow` is the list of human exceptions (see the module docstring); `scratchpad`
+    is the session's scratchpad folder as the client names it, or None."""
     if excepted(command, allow):
         return True, ""
-    reason = scan(command)
+    reason = scan(command, scratchpad=scratchpad)
     if isinstance(reason, ProtectedHit):
         return False, protected_message(str(reason))
+    if isinstance(reason, EnvRead):
+        return False, env_message(str(reason))
     if reason:
         return False, shell_message(reason)
     return True, ""
@@ -1138,9 +1439,14 @@ def normalise_call(data, client):
     return None, name, "", "", agent_type
 
 
-def log_refusal(project_dir, rule, tool, agent_type, text):
+def log_refusal(project_dir, rule, tool, agent_type, text, data=None, reason=""):
+    """Append one line. `text` is already safe to keep: a safe_summary, a written path or a guard error. `data` is
+    the hook input, for the fields that match a line to a run."""
+    data = data or {}
     entry = {"time": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-             "rule": rule, "tool": tool, "agent_type": agent_type, "command": text[:80]}
+             "rule": rule, "tool": tool, "agent_type": agent_type, "command": text[:SUMMARY_LIMIT], "reason": reason}
+    for key in ("cwd", "session_id", "agent_id", "tool_use_id"):
+        entry[key] = str(data.get(key) or "")
     path = os.path.join(project_dir, LOG_FILE)
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -1162,7 +1468,7 @@ def guard_error(client, text):
     """Block the call because the guard itself could not judge it (fail closed), and log it."""
     message = "Manifold guard failed: %s. This tool call is blocked; tell a human." % text
     try:
-        log_refusal(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd(), RULE_ERROR, "", "", text)
+        log_refusal(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd(), RULE_ERROR, "", "", text[:80])
     except Exception:  # the block below must happen even when logging fails
         pass
     return refuse(client, message)
@@ -1189,15 +1495,18 @@ def run(args):
     kind, tool, command, path, agent_type = normalise_call(data, args.client)
     if kind == "bash":
         allow, problem = load_allow(project_dir)
-        allowed, message = classify_bash(command, allow)
+        scratchpad = str(data.get("scratchpad_dir") or "") or None
+        allowed, message = classify_bash(command, allow, scratchpad)
+        roots = (str(data.get("cwd") or ""), project_dir)
         if allowed:
-            if allow and not classify_bash(command)[0]:  # it was refused without the exceptions: one was used
-                log_refusal(project_dir, RULE_EXCEPTION_USED, tool, agent_type, command)
+            if allow and not classify_bash(command, scratchpad=scratchpad)[0]:  # it was refused without the exceptions: one was used
+                log_refusal(project_dir, RULE_EXCEPTION_USED, tool, agent_type, safe_summary(command, roots), data)
             return 0
         if problem:
             message += " (" + problem + ")"
-        rule = RULE_PROTECTED if "(rule %s)" % RULE_PROTECTED in message else RULE_SHELL
-        log_refusal(project_dir, rule, tool, agent_type, command)
+        rule = next((r for r in (RULE_PROTECTED, RULE_ENV) if "(rule %s)" % r in message), RULE_SHELL)
+        log_refusal(project_dir, rule, tool, agent_type, safe_summary(command, roots), data,
+                    str(scan(command, scratchpad=scratchpad) or ""))
         return refuse(args.client, message)
     if kind == "write":
         allow, problem = load_allow(project_dir)
@@ -1216,12 +1525,12 @@ def run(args):
                     continue
                 if problem:
                     message += " (" + problem + ")"
-                log_refusal(project_dir, rule, tool, agent_type, shown)
+                log_refusal(project_dir, rule, tool, agent_type, shown, data)
                 return refuse(args.client, message)
             if allow and not classify_write(agent_type, shown, exists, None, local)[0]:
                 used = shown
         if used is not None:
-            log_refusal(project_dir, RULE_EXCEPTION_USED, tool, agent_type, used)
+            log_refusal(project_dir, RULE_EXCEPTION_USED, tool, agent_type, used, data)
         return 0
     return 0
 
