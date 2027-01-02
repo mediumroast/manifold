@@ -2,7 +2,8 @@
 
 **Approved by:** Michael Hay on Jan 1, 2027
 **Instructions:** read the whole plan, then replace the whole slug above, brackets included, with your name and the date. An agent leaves it as it is; the coder will not start while it holds a slug.
-**Status:** in progress
+**Status:** implemented
+**Delivered by:** #51
 **Source intent:** INT-34, `intent/INT-34-asking-the-owner.md`
 
 ## Objective

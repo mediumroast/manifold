@@ -3,7 +3,8 @@ id: INT-34
 title: Ask the owner in chat, one clear question at a time
 author: Michael Hay
 created: 2026-12-29
-status: in progress
+status: implemented
+delivered_by: "#51"
 affects: [bundles/base]
 drafted_with: [claude-sonnet-5-6]
 accepted_by: Michael Hay on Jan 1, 2027
