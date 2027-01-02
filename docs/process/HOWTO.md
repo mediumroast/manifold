@@ -30,18 +30,18 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/I
 
 ### 2. Plan
 **What usually happens.** The `planner` asks what the intent leaves open, flags concerns it cannot resolve, and writes `docs/plans/INT-<n>_PLAN.md` (`PLAN_<slug>.md` when there is no intent) from `docs/templates/PHASE_PLAN_TEMPLATE.md`, with tasks grouped into checkpoints. A checkpoint is one pull request: one deliverable of about 4 to 8 tasks. You accept it with one tick.
-**What you do.** Read it, answer the open questions, and send it back for changes if it is wrong.
+**What you do.** Read it, answer the open questions (you are asked in chat, one at a time, and the answers are recorded in the plan), and send it back for changes if it is wrong.
 **What the agents will not do.** The `planner` never fills in **Approved by**, and it does not implement the plan.
 
 ### 3. Approve the plan
 **What usually happens.** The plan waits. The `coder` reads **Approved by** first and, if it is blank or still holds a slug, asks "Is this plan approved to execute?" and stops.
-**What you do.** Write your name and the date on **Approved by**: replace the whole slug.
+**What you do.** Write your name and the date on **Approved by**: replace the whole slug. You sign the file, line and version the agent names; if the text changes afterwards, it says so (see "The version signed" in `docs/process/REVIEW_CYCLE.md`).
 **What the agents will not do.** Execute a plan that is not approved, even when told to execute it.
 
 ### 4. Build, by checkpoint
 **What usually happens.** The `coder` works through one checkpoint, runs each task's check, ticks the task off with a note (command and result) and reports the project's gates with real counts. It then stops. The `test-planner` and `test-coder` write the repository's own checks from the plan and the intent. The test plan is approved by a person (you write **Approved by**), you answer its questions before the `test-coder` starts, and a check that stays red is a defect for the `bug-coder`, not a test to edit.
 **What you do.** Read the checkpoint report, then tell the `coder` to continue. You do not tick tasks: you accept the checkpoint's pull request with one tick. If a fix would change a test that pinned the old behavior, it stops and asks you; a yes, in your words, is recorded in the plan before the test is edited.
-**What the agents will not do.** Start the next checkpoint unasked, edit a test to make a run pass, work outside the files the tasks' **Files** lines name (except a small Nit repair: see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`), or commit unless you ask.
+**What the agents will not do.** Start the next checkpoint unasked, edit a test to make a run pass, work outside the files the tasks' **Files** lines name (except a small Nit repair: see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`), or commit unless you ask or the pull request records your standing permission.
 
 ### 5. Review
 **What usually happens.** The `reviewer` runs in its own session (the `coordinator` starts it, or you do), reads the change, the approved plan with its notes, the intent, the review policy and the writer's "Rule exceptions" line, and writes `docs/plans/INT-<n>_REVIEW.md` from `docs/templates/REVIEW_PLAN_TEMPLATE.md`: findings by pass and severity, with counts. It compares the "Rule exceptions" lines of all the pull request's agents, and the main session's, once per pull request: each revision takes the lines not yet compared. There is one review per pull request, of its final commit; a new revision follows only a repair. A pull request with no Important finding may have a short review file that fits on a page. A change that the human who ticks judges to alter no behavior may take the light path for changes that alter no behavior (solo repository only; see "Light path for changes that alter no behavior" in `docs/process/REVIEW_CYCLE.md`).
@@ -50,12 +50,12 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/I
 
 ### 6. Amendment
 **What usually happens.** Only when a finding needs a signed amendment (see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`), the `planner` reads the review file and adds a `## Review amendment (round <n>)` section to the plan: the repairs (each task names its finding; under `Repairs to CP<m>` while the pull request is open, a numbered repair checkpoint only after merge), the findings not repaired with a reason, and open questions.
-**What you do.** Read it and answer the open questions.
+**What you do.** Read it and answer the open questions, asked in chat one at a time.
 **What the agents will not do.** Fill in **Amendment approved by**. Which findings become tasks is set under "How findings become plan tasks" in `docs/process/REVIEW_CYCLE.md`.
 
 ### 7. Approval of the amendment
 **What usually happens.** When there is an amendment, everything waits; the `coordinator` says that it is waiting for you. Small repairs do not wait (see "Nits and small repairs" in `docs/process/REVIEW_CYCLE.md`).
-**What you do.** Write your name and the date on **Amendment approved by**, and record your answers in the plan. The plan's **Approved by** does not cover the amendment.
+**What you do.** Answer the open questions in chat, one at a time; the agent records them in the plan. Then write your name and the date on **Amendment approved by**, for the file, line and version the agent names. The plan's **Approved by** does not cover the amendment.
 **What the agents will not do.** Start the repair before that line is filled in by a person.
 
 ### 8. Repair
@@ -81,7 +81,7 @@ The sequence is the one in `docs/process/REVIEW_CYCLE.md`: review, `docs/plans/I
 ### 12. Merge
 **What usually happens.** The pull request waits for you.
 **What you do.** Move it out of draft and merge it, once the check is met and you agree.
-**What the agents will not do.** Merge, move a pull request out of draft, or push, open or comment on one without your go-ahead. Updating a description body is covered by the go-ahead you give once per pull request. The one exception is the CI result line the `coordinator` writes into the remaining-steps list of the pull request without asking each time; the tick stays yours.
+**What the agents will not do.** Merge, move a pull request out of draft, or push, open or comment on one without your go-ahead (a standing permission recorded on a pull request covers commits and pushes to its branch). Updating a description body is covered by the go-ahead you give once per pull request. The one exception is the CI result line the `coordinator` writes into the remaining-steps list of the pull request without asking each time; the tick stays yours.
 
 ## The human gates
 
@@ -96,7 +96,7 @@ Only a person does each of these:
 - say the cycle is done, or accept the remainder in writing;
 - confirm a bug is fixed (a bug nobody can check yet stays `Pending human confirmation`);
 - mark behavior scenarios `approved` in the quality repository;
-- give a go-ahead for anything that leaves the machine: a push, a pull request or a comment on one, a posted issue (for a pull request's description body, once per pull request; the one exception is the CI result line the `coordinator` writes into the remaining-steps list of the pull request);
+- give a go-ahead for anything that leaves the machine: a push, a pull request or a comment on one, a posted issue (for a pull request's description body, once per pull request; the one exception is the CI result line the `coordinator` writes into the remaining-steps list of the pull request); or give a standing permission for commits and pushes on one named pull request, which you can withdraw (see "The pull request description" in `docs/process/REVIEW_CYCLE.md`);
 - grant an exception to the guard (an entry in `.manifold/guard-allow.json`, below);
 - read CI of the exact commit and tick its line;
 - approve any text that changes how an agent behaves;
