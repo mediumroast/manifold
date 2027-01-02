@@ -1961,7 +1961,7 @@ def test_rendered_instructions_name_the_review_cycle_and_the_pull_request_templa
         for profile in build.PROFILES:
             block = build.render_instructions_block(agents, rules, style, profile)
             assert _unshipped_paths(block, profile) == [], (style, profile)
-            (cycle,) = [x for x in block.splitlines() if "docs/process/REVIEW_CYCLE.md" in x]
+            (cycle,) = [x for x in block.splitlines() if x.startswith("- The review-to-repair loop")]
             assert cycle.startswith("- ") and "review" in cycle.lower()
             pr = [x for x in block.splitlines() if "docs/templates/PULL_REQUEST_TEMPLATE.md" in x]
             assert len(pr) == (1 if profile in ("build", "single") else 0), (profile, pr)
@@ -2452,7 +2452,7 @@ def test_ask_rule_requires_self_contained_asks_for_coordinator():
     rule reaches the coordinator."""
     rules = build.load_rules(ROOT)
     rule = [r for r in rules if r["id"] == "ask-on-ambiguity"][0]
-    assert "coordinator" in rule["applies_to"]
+    assert rule["applies_to"] == ["all"]
     for needle in ("internal ID", "the consequence", "the default"):
         assert needle in rule["instead"], needle
     fragments = build.load_fragments(ROOT)
@@ -3641,3 +3641,88 @@ def test_int32_record_report_names_undecided_items(role):
         body = out.split("## Rules from experience")[0]
         for needle in ("without being asked", "undecided", "reached 3 breaches without one"):
             assert needle in body.lower(), needle
+
+
+# ------------------------------------------------- INT-34: asking the owner
+
+def test_int34_ask_one_at_a_time_reaches_every_role_and_instructions_block():
+    for out in _every_rendering():
+        line = _rule_line(out, "Ambiguity")
+        for needle in ("one at a time", "understandable alone, with a recommendation", '"accept all"',
+                       "question buttons", "plain chat", "return the questions in your report",
+                       "in the person's words, never one they did not give", "before you ask for any signature",
+                       "another passes it the person's words"):
+            assert needle in line, needle
+
+
+def test_int34_templates_give_open_questions_one_shape():
+    shape = "- **<question>** Recommendation: <answer>. Who: <who>. Answer:"
+    plan = _bundle_text("templates", "PHASE_PLAN_TEMPLATE.md")
+    assert plan.index("## Concerns flagged") < plan.index("## Open questions") < plan.index("## Prerequisites")
+    intent = _bundle_text("templates", "INTENT_TEMPLATE.md")
+    for text in (plan, intent):
+        section = text.split("\n## Open questions\n")[1].split("\n## ")[0]
+        assert shape in section and 'Write "None." if there are none.' in section
+    assert "Each with who can answer it. The planner asks about the blocking ones first." in intent
+    for out in _both_flavors("planner"):
+        assert "Objective, Scope, Open questions," in out
+
+
+def test_int34_signature_version_procedure():
+    cycle = _review_cycle()
+    section = cycle.split("\n### The version signed\n")[1].split("\n## ")[0]
+    for needle in ("**Approved by**", "**Amendment approved by**", "`accepted_by`", "no agent is still writing",
+                   "`git hash-object -w <file>`", "**Version to sign:** <id>", "version_to_sign: <id>",
+                   "full path", "opening words", "Without a shell", "`git diff <signed id> <new id>`",
+                   "status, \"delivered by\", signature and version lines", "todo markers", "completion notes",
+                   "completion summary", "completion checklist ticks", "review amendment sections",
+                   "approval is stale", "name the changed lines", "No version line", "cannot be checked"):
+        assert needle in section, needle
+
+
+def test_int34_signature_rule_reaches_every_role():
+    rule = {r["id"]: r for r in build.load_rules(ROOT)}["signature-matches-text"]
+    assert rule["applies_to"] == ["all"] and rule["severity"] == "high"
+    for out in _every_rendering():
+        line = _rule_line(out, "Signed text")
+        for needle in ("only on finished text", "signature whose text has changed", "the file, the line and the version",
+                       '"The version signed"', "docs/process/REVIEW_CYCLE.md", "Never write the signature yourself"):
+            assert needle in line, needle
+
+
+def test_int34_permission_limits_and_template_line():
+    section = _review_cycle().split("\n## The pull request description\n")[1].split("\n## ")[0]
+    (bullet,) = [x for x in section.splitlines() if x.startswith("- **Commits and pushes.**")]
+    for needle in ("one named pull request", "on its branch only",
+                   "**Commits and pushes:** allowed by the owner, in chat, <date>", "covers writing that line",
+                   "`gh pr view <n> --json body` before each commit or push", "withdraws it at any time",
+                   "stops at once", "withdrawn by the owner, <date>", "merged or closed",
+                   "never covers ticking, signing, merging, moving out of draft, a force-push or any other write",
+                   "each commit and push is asked"):
+        assert needle in bullet, needle
+    assert "except the CI result line and the line that records the permission above" in section
+    assert "a push under that permission is not asked" in section
+    template = _bundle_text("templates", "PULL_REQUEST_TEMPLATE.md")
+    assert "**Description updates:** not yet allowed" in template
+    assert "**Commits and pushes:** asked each time" in template
+
+
+def test_int34_permission_agents():
+    pointer = '"The pull request description" in `docs/process/REVIEW_CYCLE.md`'
+    for role in ("coordinator", "coder"):
+        for out in _both_flavors(role):
+            body = out.split("## Rules from experience")[0]
+            assert "standing permission" in body and pointer in body, role
+    agents, rules = build.load_agents(ROOT), build.load_rules(ROOT)
+    for profile in build.PROFILES:
+        for style in build.INSTRUCTION_STYLES:
+            section = _main_session_section(build.render_instructions_block(agents, rules, style, profile))
+            (bullet,) = [x for x in section.splitlines() if x.startswith("- It commits and pushes only when asked")]
+            assert "standing permission" in bullet and pointer in bullet, (profile, style)
+
+
+def test_int34_coordinator_asks_one_at_a_time_and_keeps_the_findings_table():
+    for out in _both_flavors("coordinator"):
+        assert "not one at a time" not in out
+        for needle in ("one at a time", '"accept all"', '"Decisions for you"'):
+            assert needle in out, needle

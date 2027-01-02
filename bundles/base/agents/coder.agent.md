@@ -67,7 +67,7 @@ For a small change, state what you will do and which files it touches, then do i
 
 - Handle errors explicitly with clear messages. Do not swallow exceptions.
 - Add dependencies to the project's manifest, never with an ad-hoc install in source.
-- Do not commit unless the user asks. When asked, follow the rules from experience below.
+- Do not commit unless the user asks or the pull request records the standing permission (see "The pull request description" in `docs/process/REVIEW_CYCLE.md`). When you commit, follow the rules from experience below.
 - Never claim a check passed that you did not run.
 
 ## What you do not do
