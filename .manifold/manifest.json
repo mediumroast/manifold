@@ -2,7 +2,7 @@
   "name": "manifold",
   "bundle": "base",
   "version": "0.3.1",
-  "installed_at": "2026-12-31T15:18:54Z",
+  "installed_at": "2027-01-01T20:50:43Z",
   "formats": [
     "claude"
   ],
@@ -10,25 +10,27 @@
     "build"
   ],
   "files": {
-    ".claude/agents/bug-coder.md": "beb15722c47ed6878707ce0d28524978ef0376be1587c67ac3a39eb142bd2ea3",
-    ".claude/agents/coder.md": "7ee73df4bcad7b1175aaabe5d0a139b49f70aec3eb50c3f4b186c960fd530eb6",
-    ".claude/agents/coordinator.md": "1df2c38800d326cbf5c8373a0f39db069f060ebf4f91578853527c186f9a1d9e",
-    ".claude/agents/planner.md": "f0c73a05a1f8048105fec30444c7cdd941c7b69972833db601b563ceda3396cc",
-    ".claude/agents/reviewer.md": "46147fcae2c0a223d48fc1617879d5d1effb9d825facf9be9531cf0e6eca87f9",
-    ".claude/agents/test-coder.md": "7b02a28778116017474094be6ef9c7ebd8c82043af34664f3eea9a3ae2a13682",
-    ".claude/agents/test-planner.md": "2d446a2fb801dbef321e37fe802a4bd965b1fb1d6084cb00a9e5e4c6cd5d2f4e",
+    ".claude/agents/bug-coder.md": "106462f5eb8f4f3082bd0e79565733418218e8cf191edbd5b3b2cf07a115f84b",
+    ".claude/agents/coder.md": "aa7d289da3e923b880f74ad2da4ef7f00b9e1e0dce28b7b0d383c1429918900d",
+    ".claude/agents/coordinator.md": "7375d2ac988aa44ade2e1bc43522ba4d64572fd719cdd536cfa8878338a11ef7",
+    ".claude/agents/planner.md": "b887d7f77ccb549926063ece7453ac08ff22609b57eb52e709ef67afa9d8adc4",
+    ".claude/agents/reviewer.md": "02806847d4867dac1a1138e310926a904e419351263d1985a521c38987d382e7",
+    ".claude/agents/test-coder.md": "bba372e8ee4a8d448619a7345f092f1fd5d92b7e559970ce3681f7d408b41bcc",
+    ".claude/agents/test-planner.md": "2c27f5aed6e08999e03dd1bd820a4713396e689c64c7fb5bb1509f55958a1573",
     ".claude/commands/phase-status.md": "43289a918b6f74f508c469203cd102e43b1498825e04cd84aa19f284efba1b46",
     ".manifold/.gitignore": "deaa37fc9187c30f5783e76f27f43c68a234face9e777f0777b719d73d0b4618",
     ".manifold/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     ".manifold/NOTICE": "ceb5dd17a271ae545ba0af0da2bfc651df569b602993948538a8a215a4a27867",
-    ".manifold/hooks/guard.py": "0860a7dd9069c06e5e3ba86261a141bbe5ef5cf67329b66840ade61d0329fbff",
+    ".manifold/env_names.py": "0f8142522beb2bd9df5b03a726addce12ea437a386cba0a298ab2dfecf4c8ac0",
+    ".manifold/guard_log.py": "a3d39875056d9899477c39b98d622052582a8646b0ca083b8ea938153e3790d2",
+    ".manifold/hooks/guard.py": "71d94acfbbf6ee1ede110db5cdab1c4d07cbfed1cadd6dd8deb5adf3d2eb0806",
     ".manifold/phase_status.py": "b0d063dad00baf5cc4c9e8060180cdf5ba6d11b2b8dccfc3e107cc81b89da686",
     ".manifold/scratch/.gitignore": "240a3e0d37d2e86b614063f5347eb02d4f99ca6c254de6b82871ff8d95532a7d",
     "docs/process/ARTIFACT_LIFECYCLE.md": "5ca3637756e407675fd84ce5c17d199375daec4c9fc870b073592a164431787a",
-    "docs/process/BREACH_PROCEDURE.md": "8e860ab689dd8496865b02e4e57312f3c5c8a622074c77b146a308e81717da55",
-    "docs/process/HOWTO.md": "94003cee6f44d778d8ffb0f11e1cdc82ecca61a922362a1ce082dc9b0c8d1f89",
+    "docs/process/BREACH_PROCEDURE.md": "0bdb1bbd824770cd9c0ca772e9d5e83eb2b6a79aa91b47dfe6b937c184440411",
+    "docs/process/HOWTO.md": "6fb30df6d0725c562f6a67ee8e5d55bb8c0472879c679c4a8db7c08702edfec2",
     "docs/process/REVIEW_CYCLE.md": "7785a9a90beeffc480bb7cbc5087882f3258ad09f4499827450118a693e03ac4",
-    "docs/templates/AGENT_FAILURES_TEMPLATE.md": "ce71c64535898789c60cc5a36bcf31935de06353b8f3e2a60affdf4f2d2e7987",
+    "docs/templates/AGENT_FAILURES_TEMPLATE.md": "c10d96d856667a02b11a1cb907a99d91d55b44769537c069ca40be6e769f9b9c",
     "docs/templates/INTENT_TEMPLATE.md": "b34cb51849e1cf58d6ba75a82e66435092eae24198b7dd8d9af31c1b5871a573",
     "docs/templates/PHASE_PLAN_TEMPLATE.md": "5b3570192a06efee7f77234439b7c53e2f13d00cafec027539afd574643e52e0",
     "docs/templates/PHASE_TEST_PLAN_TEMPLATE.md": "8fc49d38a48cec799c8948174b6fd4a719534b1746a13829d5c9aa7a8792ce3e",
@@ -46,7 +48,7 @@
   },
   "guard_hook": {
     "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
-    "command": "test -n \"${CLAUDE_PROJECT_DIR}\" || exit 0; g=\"${CLAUDE_PROJECT_DIR}/.manifold/hooks/guard.py\"; test -f \"$g\" || { echo 'The Manifold guard script .manifold/hooks/guard.py is missing, so this tool call is blocked. Restore it by re-running the installer from the Manifold bundle (install.py --apply; see INSTALL.md), or ask a human to.' >&2; exit 2; }; command -v python3 >/dev/null 2>&1 || { echo 'The Manifold guard script .manifold/hooks/guard.py is missing, so this tool call is blocked. Restore it by re-running the installer from the Manifold bundle (install.py --apply; see INSTALL.md), or ask a human to.' >&2; exit 2; }; trap 'c=$?; if [ $c -ne 0 ] && [ $c -ne 2 ]; then echo \"Manifold guard failed (exit code $c), so this tool call is blocked; tell a human.\" >&2; exit 2; fi' EXIT; python3 \"${CLAUDE_PROJECT_DIR}/.manifold/hooks/guard.py\" --client claude",
+    "command": "test -n \"${CLAUDE_PROJECT_DIR}\" || exit 0; g=\"${CLAUDE_PROJECT_DIR}/.manifold/hooks/guard.py\"; test -f \"$g\" || { echo 'The Manifold guard script .manifold/hooks/guard.py is missing, so this tool call is blocked. Restore it by re-running the installer from the Manifold bundle (install.py --apply; see INSTALL.md), or ask a human to.' >&2; exit 2; }; command -v python3 >/dev/null 2>&1 || { echo 'python3 was not found, so this tool call is blocked. Install Python 3.10 or newer, or put python3 on the PATH this client runs with; ask a human to.' >&2; exit 2; }; trap 'c=$?; if [ $c -ne 0 ] && [ $c -ne 2 ]; then echo \"Manifold guard failed (exit code $c), so this tool call is blocked; tell a human.\" >&2; exit 2; fi' EXIT; python3 \"${CLAUDE_PROJECT_DIR}/.manifold/hooks/guard.py\" --client claude",
     "created": true
   }
 }

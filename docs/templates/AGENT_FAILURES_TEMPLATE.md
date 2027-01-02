@@ -28,3 +28,19 @@
 **Suggested change:** <a rule, an instruction or an enforcement change, or "none">
 **Status:** <open / rule changed / enforced / closed>
 **Intent raised:** <the intent id, or "none yet">
+
+---
+
+## D<N> — <rule id>: decision needed
+
+<!--
+  Append this item when the running total for one rule, all agents together, reaches 3
+  ("A third breach: one item to decide" in docs/process/BREACH_PROCEDURE.md). While it is
+  undecided, add one line under it for each later breach. Only the owner decides; an agent
+  never writes the decision on its own. The decision is one line under the item:
+  Decision: <accept / change the rule / defer> (<who>, <date>); closes <entry ids>
+-->
+
+**Entries:** <the entry ids>
+**Count:** <the running total for this rule, all agents together>
+**Proposed change:** <one change>

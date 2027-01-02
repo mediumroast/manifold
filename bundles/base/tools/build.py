@@ -87,6 +87,8 @@ HOOK_FILES = {
 # Scripts the commands run, path relative to the bundle root -> (installed path, profiles). Read-only, standard library only.
 SCRIPT_FILES = {
     "scripts/phase_status.py": (".manifold/phase_status.py", ALL_PROFILES),
+    "scripts/guard_log.py": (".manifold/guard_log.py", ALL_PROFILES),
+    "scripts/env_names.py": (".manifold/env_names.py", ALL_PROFILES),
 }
 # Slash command (claude) and prompt file (copilot) for /phase-status, per format, path relative to the bundle root ->
 # (installed path, profiles). The skills format gets an instruction line instead (see render_instructions_block).
@@ -289,6 +291,8 @@ GUARD_MATCHER = "Bash|Edit|Write|MultiEdit|NotebookEdit"
 GUARD_MISSING_MESSAGE = ("The Manifold guard script .manifold/hooks/guard.py is missing, so this tool call is blocked. "
                          "Restore it by re-running the installer from the Manifold bundle "
                          "(install.py --apply; see INSTALL.md), or ask a human to.")
+GUARD_PYTHON_MISSING_MESSAGE = ("python3 was not found, so this tool call is blocked. Install Python 3.10 or newer, or "
+                                "put python3 on the PATH this client runs with; ask a human to.")
 GUARD_COMMAND = (
     'g="${CLAUDE_PROJECT_DIR}/.manifold/hooks/guard.py"; '
     "test -f \"$g\" || { echo '%s' >&2; exit 2; }; "
@@ -296,7 +300,7 @@ GUARD_COMMAND = (
     "trap 'c=$?; if [ $c -ne 0 ] && [ $c -ne 2 ]; then "
     "echo \"Manifold guard failed (exit code $c), so this tool call is blocked; tell a human.\" >&2; exit 2; fi' EXIT; "
     'python3 "${CLAUDE_PROJECT_DIR}/.manifold/hooks/guard.py" --client claude'
-) % (GUARD_MISSING_MESSAGE, GUARD_MISSING_MESSAGE)
+) % (GUARD_MISSING_MESSAGE, GUARD_PYTHON_MISSING_MESSAGE)
 # The hook the installer adds to .claude/settings.json, so the guard also runs for the main session (INT-31).
 # It does nothing where the client does not say where the project is: other clients may read that file too,
 # and the fail-closed command above would then block every tool call there (INT-31_PLAN, Open question 1).

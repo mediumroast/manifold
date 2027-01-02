@@ -3415,3 +3415,229 @@ def test_int31_repair_bad_brief():
 
 def test_int31_repair_exception_lines():
     assert "are one use of the exception" in _bundle_text("process", "BREACH_PROCEDURE.md")
+
+
+# ---- INT-32 CP1: the two read-only helpers
+
+_gspec = importlib.util.spec_from_file_location("manifold_guard_for_bundle", ROOT / "hooks" / "guard.py")
+guard_module = importlib.util.module_from_spec(_gspec)
+_gspec.loader.exec_module(guard_module)
+
+
+def _installed_and_uninstalled(bundle_dir, repo, profile, name):
+    installed = ".manifold/" + name
+    assert run(bundle_dir, repo, "--profile", profile, "--apply")[0] == 0
+    assert (repo / installed).read_bytes() == (ROOT / "scripts" / name).read_bytes()
+    assert run(bundle_dir, repo, "--uninstall", "--apply")[0] == 0
+    assert tree(repo) == []
+
+
+@pytest.mark.parametrize("profile", ["build", "quality", "single"])
+def test_int32_guard_log_is_installed_and_uninstalled_with_every_profile(bundle_dir, repo, profile):
+    _installed_and_uninstalled(bundle_dir, repo, profile, "guard_log.py")
+
+
+def _git(cwd, *args):
+    subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                    "-c", "commit.gpgsign=false", *args], cwd=str(cwd), check=True, capture_output=True)
+
+
+def test_int32_guard_log_finds_lines_in_every_checkout_from_a_linked_worktree(tmp_path):
+    main, one, two = tmp_path / "main", tmp_path / "one", tmp_path / "two"
+    main.mkdir()
+    _git(main, "init", "-q")
+    _git(main, "commit", "-q", "--allow-empty", "-m", "start")
+    _git(main, "worktree", "add", "-q", "-b", "one", str(one))
+    _git(main, "worktree", "add", "-q", "-b", "two", str(two))
+    for root, agent, command in ((main, "coder", "echo \u2026 > \"a\""), (two, "coder", "tee b"),
+                                 (two, "reviewer", "tee c")):
+        (root / ".manifold").mkdir(exist_ok=True)
+        with open(root / ".manifold" / "guard-log.jsonl", "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"agent_type": agent, "command": command}) + "\n")
+
+    def find(*texts):
+        p = subprocess.run([sys.executable, str(ROOT / "scripts" / "guard_log.py"), *texts], cwd=str(one),
+                           capture_output=True, text=True)
+        assert p.returncode == 0, p.stderr
+        return p.stdout.splitlines()
+
+    lines = find("coder")
+    assert [x.split(": {", 1)[0] for x in lines] == [os.path.realpath(main), os.path.realpath(two)]
+    assert len(find("coder", "tee")) == 1
+    assert len(find("echo \u2026 > \"a\"")) == 1
+    assert find("no such text") == []
+    assert len(find()) == 3
+
+
+def test_int32_guard_log_is_allowed_by_the_guard():
+    assert guard_module.classify_bash("python3 .manifold/guard_log.py coder") == (True, "")
+
+
+@pytest.mark.parametrize("profile", ["build", "quality", "single"])
+def test_int32_env_names_is_installed_and_uninstalled_with_every_profile(bundle_dir, repo, profile):
+    _installed_and_uninstalled(bundle_dir, repo, profile, "env_names.py")
+
+
+def _env_names(tmp_path, content):
+    path = tmp_path / "sample.env"
+    path.write_bytes(content if isinstance(content, bytes) else content.encode("utf-8"))
+    return subprocess.run([sys.executable, str(ROOT / "scripts" / "env_names.py"), str(path)],
+                          capture_output=True, text=True)
+
+
+MADE_UP = "Zq9xMadeUpSecret7"
+
+
+def test_int32_env_names_prints_names_only(tmp_path):
+    content = ("# comment %(s)s\nA=%(s)s\nexport B='%(s)s'\nC=\"%(s)s\nINNER=%(s)s\n%(s)s=\n\"\n"
+               "D=%(s)s\\\nMORE=%(s)s\nE=\"say \\\"%(s)s\\\"\"\n  F = %(s)s\nG=x # it's %(s)s\n"
+               "H=-----BEGIN KEY-----\n%(s)s=\n-----END KEY-----\nI=\nJ='a\n%(s)s=\nb'\n") % {"s": MADE_UP}
+    p = _env_names(tmp_path, content)
+    assert p.returncode == 0, p.stderr
+    assert p.stdout.split() == ["A", "B", "C", "D", "E", "G", "H", "I", "J"]
+    assert MADE_UP not in p.stdout + p.stderr
+
+
+@pytest.mark.parametrize("content", [
+    "A=1\nB=\"%s\nC=%s\n" % (MADE_UP, MADE_UP),
+    "B='%s\n" % MADE_UP,
+    "K=-----BEGIN KEY-----\n%s=\n" % MADE_UP,
+    b"A=1\nB=\xff" + MADE_UP.encode() + b"\n",
+])
+def test_int32_env_names_stops_without_content(tmp_path, content):
+    p = _env_names(tmp_path, content)
+    assert p.returncode == 2 and p.stdout == "" and p.stderr
+    assert MADE_UP not in p.stderr
+
+
+@pytest.mark.parametrize("first", [
+    'SPACED = "first', "SPACED ='first", 'export SPACED = "first', 'SPACED= "first', 'SPACED += "first',
+    'dotted.name="first', 'hyphen-name="first', 'dotted.name = "first', "SPACED = first\\",
+    "SPACED = -----BEGIN KEY-----",
+])
+def test_int32_env_names_follows_every_assignment_like_line(tmp_path, first):
+    end = "-----END KEY-----" if "BEGIN" in first else "" if first.endswith("\\") else first[first.index("first") - 1]
+    inner = "%s=\\\n" % MADE_UP if first.endswith("\\") else "%s=\n" % MADE_UP
+    p = _env_names(tmp_path, "A=1\n%s\n%s%s\nZ=2\n" % (first, inner, end))
+    assert p.returncode == 0, p.stderr
+    assert p.stdout.split() == (["A", "SPACED", "Z"] if first.startswith("SPACED=") else ["A", "Z"])
+    assert MADE_UP not in p.stdout + p.stderr
+
+
+@pytest.mark.parametrize("body", [
+    "K: |\n  @=\n", "K<<EOF\n@=\nEOF\n", "K=$(cat <<EOF\n@=\nEOF\n)\n", "K=\"$(cat <<EOF\n\"\n@=\nEOF\n)\"\n",
+    "K=<<EOF\n@=\nEOF\n", "K={\n@=\n}\n", "K = [\n@=\n]\n", "K=(\n@=\n)\n", "K=$(\n@=\n)\n", "K=`\n@=\n`\n",
+    "K='it\\'s\n@=\n'\n", "K=don't\nB='\n@=\n'\n", "K=#\"\n@=\n\"\n", "K=1; B=\"\n@=\n\"\n",
+    "K=\"a\" \"\n@=\n\"\n", "K='a\nb' '\n@=\n'\n", "K=x\\\n'\n@=\n'\n", "K=abc\ndef+ghi\n@=\n", "K=abc\n@==\n",
+    "-----BEGIN KEY-----\n@=\n-----END KEY-----\n",
+])
+def test_int32_env_names_stops_at_what_it_cannot_follow(tmp_path, body):
+    p = _env_names(tmp_path, "A=1\n" + body.replace("@", MADE_UP))
+    assert p.returncode == 2 and p.stdout == "" and p.stderr
+    assert MADE_UP not in p.stderr
+
+
+def test_int32_env_names_reads_ordinary_lines(tmp_path):
+    content = ("\n  # note\nexport A\nB={\"k\": \"}\"}\nC=${HOME}/x\nD=$(date)\nE=ab(cd\nF='<<'\n"
+               "my.key=1\nmy-key=2\nG =3\nH=\"a\" # it's\n")
+    p = _env_names(tmp_path, content)
+    assert p.returncode == 0, p.stderr
+    assert p.stdout.split() == ["B", "C", "D", "E", "F", "H"]
+
+
+def test_int32_python_missing(tmp_path):
+    _stub(tmp_path, 0)  # the guard file is there; only python3 is not
+    empty = tmp_path / "bin"
+    empty.mkdir()
+    p = subprocess.run(["/bin/sh", "-c", build.GUARD_COMMAND], input="{}", capture_output=True, text=True,
+                       env={"PATH": str(empty), "CLAUDE_PROJECT_DIR": str(tmp_path)}, cwd=str(tmp_path))
+    assert p.returncode == 2
+    assert build.GUARD_PYTHON_MISSING_MESSAGE in p.stderr and "script" not in p.stderr
+    assert p.stderr.startswith("python3 was not found, so this tool call is blocked")
+
+
+def test_int32_env_names_reports_a_missing_file(tmp_path):
+    p = subprocess.run([sys.executable, str(ROOT / "scripts" / "env_names.py"), str(tmp_path / "none.env")],
+                       capture_output=True, text=True)
+    assert p.returncode == 2 and "could not read" in p.stderr
+
+
+def _every_rendering():
+    """Every role's rendering in each format, and every instructions block."""
+    rules, agents, fragments = build.load_rules(ROOT), build.load_agents(ROOT), build.load_fragments(ROOT)
+    for role in build.ROLES:
+        yield build.render_agent(role, agents[role], "claude", fragments, rules)
+        yield build.render_agent(role, agents[role], "copilot", fragments, rules)
+        yield build.render_skill(role, agents[role], fragments, rules, "0")
+    for style in build.INSTRUCTION_STYLES:
+        for profile in build.PROFILES:
+            yield build.render_instructions_block(agents, rules, style, profile)
+
+
+def _rule_line(text, title):
+    (line,) = [x for x in text.splitlines() if x.startswith("- **%s.**" % title)]
+    return line
+
+
+def test_int32_rules_state_the_allowed_list():
+    for out in _every_rendering():
+        line = _rule_line(out, "Shell writes to files")
+        for needle in ("`/dev/null`", "`2>&1`", "`diff`", "`cmp`", "`git diff --no-index`", "scratchpad",
+                       "`cp`, `mv`, `mkdir`", "output option", "no redirects, heredocs or `tee`",
+                       "the rest of `/tmp` stays banned", "only files the task touched, each named on the command line",
+                       "A scratch script must not write project files"):
+            assert needle in line, needle
+
+
+def test_int32_rules_state_the_secret_rule():
+    rule = {r["id"]: r for r in build.load_rules(ROOT)}["secrets-in-output"]
+    assert rule["applies_to"] == ["all"]
+    for out in _every_rendering():
+        line = _rule_line(out, "Secrets in command output")
+        for needle in ("only lines or names you list in advance", "a count", ".manifold/env_names.py",
+                       "never filter out what looks secret", "never print a value to prove it exists"):
+            assert needle in line, needle
+
+
+def test_int32_refusal_text():
+    for out in _every_rendering():
+        refusal = _rule_line(out, "A refusal is final")
+        for needle in ("itself says to reissue it", "reissue it unchanged, once", "never reworded or by another route",
+                       "denies stays final"):
+            assert needle in refusal, needle
+        exceptions = _rule_line(out, "Rule exceptions")
+        for needle in ('the guard, the client or a person refused', 'marked "refused"', 'marked "held, reissued"'):
+            assert needle in exceptions, needle
+
+
+def test_int32_record_procedure_turns_a_third_breach_into_one_decision():
+    t = (ROOT / "process" / "BREACH_PROCEDURE.md").read_text()
+    for needle in ("counted over all agents together, reaches 3", "## D<n> — <rule>: decision needed",
+                   "listing the entry ids, the count and one proposed change", "also adds a line under it",
+                   "Only the owner decides: accept the proposed change, change the rule, or defer",
+                   "`Decision: <choice> (<who>, <date>)`", "with the entries it closes", "make a new item",
+                   "so is a correction, which is not a new entry", "Nothing earlier is edited"):
+        assert needle in t, needle
+
+
+def test_int32_record_procedure_compares_with_the_new_log_fields():
+    t = (ROOT / "process" / "BREACH_PROCEDURE.md").read_text()
+    for needle in ("`cwd`", "`reason`", "`session_id`", "`agent_id`", "`tool_use_id`", "`env-read`", "`shell-write`",
+                   "`python3 .manifold/guard_log.py <text>`", "From any checkout",
+                   "Lines with one `tool_use_id` are one refusal", "two identical guard-log lines at the same time"):
+        assert needle in t, needle
+    assert "first 80 characters" not in t
+
+
+def test_int32_record_template_has_the_decision_item():
+    t = (ROOT / "templates" / "AGENT_FAILURES_TEMPLATE.md").read_text()
+    for needle in ("decision needed", "**Entries:**", "**Proposed change:**", "Only the owner decides", "Decision: <"):
+        assert needle in t, needle
+
+
+@pytest.mark.parametrize("role", ["coordinator", "reviewer"])
+def test_int32_record_report_names_undecided_items(role):
+    for out in _both_flavors(role):
+        body = out.split("## Rules from experience")[0]
+        for needle in ("without being asked", "undecided", "reached 3 breaches without one"):
+            assert needle in body.lower(), needle
