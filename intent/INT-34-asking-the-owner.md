@@ -3,10 +3,10 @@ id: INT-34
 title: Ask the owner in chat, one clear question at a time
 author: Michael Hay
 created: 2026-12-29
-status: draft
+status: in progress
 affects: [bundles/base]
 drafted_with: [claude-sonnet-5-6]
-accepted_by: "<Insert Name of acceptor on Date of acceptance, ex. M. Kusanagi on Jan-01-2027>"
+accepted_by: Michael Hay on Jan 1, 2027
 # Instructions: read the intent, set status to accepted, then replace the whole quoted slug above (the quotes stay, the brackets go) with your name and the date. An agent leaves it as it is.
 ---
 
@@ -53,5 +53,7 @@ The owner; `planner`, `coordinator` and any agent that asks; the intent and plan
 
 ## Open questions
 
-- **Does one-at-a-time replace the coordinator's single batch?** Recommendation: yes, with "accept all" always offered. Who: the owner. Answer:
-- **May the owner grant a standing push permission for one pull request?** Recommendation: yes, recorded in the pull request. Who: the owner. Answer:
+- **Does one-at-a-time replace the coordinator's single batch?** Recommendation: yes, with "accept all" always offered. Who: the owner. Answer: accept all (Jan 1, 2027, in chat). As recommended in chat: yes, for questions asked in chat; the pull request's decision table stays as it is.
+- **May the owner grant a standing push permission for one pull request?** Recommendation: yes, recorded in the pull request. Who: the owner. Answer: accept all (Jan 1, 2027, in chat). As recommended in chat: one named pull request, recorded in it, can be withdrawn at any time, and never covers ticking, signing or merging.
+- **Does the standing permission cover commits as well as pushes?** Recommendation: yes, both, on that pull request's branch only. Who: the owner. Answer: Yes, both (Jan 1, 2027, in chat).
+- **Do status and "delivered by" changes leave a signature valid?** Recommendation: yes; status, "delivered by" and the signature lines do not count, and any change to the wording does. Who: the owner. Answer: Yes, keep it valid (Jan 1, 2027, in chat).

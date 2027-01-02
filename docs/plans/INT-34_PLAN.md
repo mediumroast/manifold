@@ -1,0 +1,213 @@
+# INT-34_PLAN.md
+
+**Approved by:** Michael Hay on Jan 1, 2027
+**Instructions:** read the whole plan, then replace the whole slug above, brackets included, with your name and the date. An agent leaves it as it is; the coder will not start while it holds a slug.
+**Status:** in progress
+**Source intent:** INT-34, `intent/INT-34-asking-the-owner.md`
+
+## Objective
+
+Agents ask open questions in chat, one at a time, and record the answers in the document. A signature is asked for with the file, the line and the version of the text, and an agent says when the text has changed since. The owner can let agents commit and push on one named pull request.
+
+## Scope
+
+**In scope:** rule, agent, process, template and guide text in `bundles/base`, its tests, and this repository's installed copies. One pull request.
+
+Constraints: "The document stays the record; chat is only where the answer is given." "An agent records an answer in the person's words and never writes an approval." "Works in clients with and without question buttons." "A standing permission is narrow (one named pull request) and can be withdrawn."
+
+The owner's answers in the intent bind the text:
+
+- One at a time, with "accept all", applies to questions asked in chat. The pull request's "Decisions for you" table stays.
+- The standing permission covers commits and pushes on the branch of one named pull request, is recorded in it, can be withdrawn at any time, and never covers ticking, signing or merging.
+- Status, "delivered by" and signature lines leave a signature valid; any change to the wording does not.
+
+**Out of scope:**
+
+- Approving in a web page (INT-24); the pull request description's layout (INT-29); lean agent context (INT-38).
+- Version, release, merging.
+- Guard or script changes: checking a signature's version and the standing permission are instructions only.
+
+## Concerns flagged
+
+- **Instructions only.** Nothing blocks an agent that skips the version check or pushes without the permission.
+- **The permission line can be forged** by anyone who can edit the pull request description, as the "Description updates" line already can. Agents write it only after the owner's yes in chat.
+- **The planner has no shell,** so it cannot compute a version. The session that hands the line to the owner does (Task 3).
+- **One existing test's docstring goes out of date.** `test_coordinator_ci_write_is_the_one_standing_exception` calls the CI line "the one standing exception". Its assertions still hold (the CI line stays the one pull request write made without asking), so it is not edited.
+
+## Open questions
+
+All three are answered; the tasks follow the answers.
+
+1. **After you approve a plan, the coder ticks its tasks and adds notes, and a later amendment adds a section. Do those leave your approval valid?** Your answer named status, "delivered by" and signature lines only, so read strictly the first tick makes the approval stale. Recommendation and default: yes; task markers, completion notes and summary, completion checklist ticks, and amendment sections (which have their own signature) do not count. Who: the owner. Answer: Yes, it stays valid (Jan 1, 2027, in chat).
+2. **What identifies the version you sign?** Recommendation and default: git's content id of the file (`git hash-object -w <file>`), which needs no commit. Git may delete an id that was never committed after about two weeks; the agent then says it cannot check and asks you. The alternative, a commit hash, needs a commit before every signature. Who: the owner. Answer: Yes, content id (Jan 1, 2027, in chat).
+3. **Does your yes to the standing permission also cover writing its one line into the pull request description, if you have not allowed description updates?** Recommendation and default: yes, that line only. Who: the owner. Answer: Yes, that line (Jan 1, 2027, in chat).
+
+## Prerequisites
+
+- [ ] The plan is approved.
+- [ ] `.venv` exists (`AGENTS.md`, "Install").
+
+## Tasks
+
+> **Instructions for the coder:**
+> Work one checkpoint at a time, tasks in the order listed. For each task: read the named files first, implement the described change, run the verify command and the task's acceptance check, then update the todo marker `[ ]` → `[x]` and add a one-line completion note directly beneath the task header: what changed, the command run, the result. At the end of a checkpoint run its Verification, report the gates with command and real counts, and stop until told to continue. If a task is blocked, mark it `[~]` with a note and surface it immediately. A task marked `[-]` is dropped. When all tasks are complete, fill in the completion summary.
+>
+> Both checkpoints go into one pull request; they are stops. CP2 is a single owner task. Edit only under `bundles/base` until Task 8. Edit no existing test without the owner's yes: if one fails, stop and name it. Keep the added text short: it is read by every agent.
+
+"Bundle tests pass" means `.venv/bin/python -m pytest bundles/base/tests -q` passes. New tests go in `bundles/base/tests/test_bundle.py` and are named `test_int34_*`.
+
+### CP1 — Rules, agents, templates and guide
+
+### Task 1 — Add one-at-a-time asking to the ambiguity rule
+
+**Files:** `bundles/base/rules/core/ask-on-ambiguity.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Set `applies_to: all`. Keep every sentence and append to the "Instead" section (the instructions block renders it whole): "Ask open questions in chat, one at a time: each understandable alone, with a recommendation, and with "accept all" offered for the recommendations of all that remain. Use question buttons where the client has them, plain chat where it has not. If you cannot talk to the person, return the questions in your report; the session that can asks them the same way. Record each answer beside its question in the document, in the person's words, never one they did not give, and show the changed lines before you ask for any signature. The agent that may edit the document records; another passes it the person's words."
+**Acceptance:** `test_int34_ask_*` finds the text in every role's rendering and in the instructions block; bundle tests pass.
+**Todo:** [x]
+
+Done (coder, Jan 1, 2027). Approved test changes, as relayed by the launching agent (the coder did not see the owner's answer itself): the owner was asked "May I make both one-line test edits here myself?" and answered in chat, "Yes, edit both". The main session made them in `test_bundle.py`: this task's assertion is now `rule["applies_to"] == ["all"]`, and the `(cycle,)` line of the instructions test (Task 3) filters on `x.startswith("- The review-to-repair loop")`. The coder checked with `git diff` that no other existing test line changed. `pytest bundles/base/tests -q`: 2705 passed, 1 skipped. The two notes below are the earlier blocked state.
+
+Blocked (coder, Jan 1, 2027), waiting for the owner: rule set to `applies_to: all`, text appended and `test_int34_ask_*` added, but `.venv/bin/python -m pytest bundles/base/tests -q` gives 1 failed, 2698 passed, 1 skipped (before the change: 2698 passed, 1 skipped). `test_ask_rule_requires_self_contained_asks_for_coordinator` asserts `"coordinator" in rule["applies_to"]`, which is now `['all']`. The rule still reaches the coordinator; the assertion reads the field literally. The test is not edited. `build.py --check`: `lint ok`.
+
+Update (coder, Jan 1, 2027): the launching agent relayed the owner's answer "Yes, change it" (replace that line with `assert rule["applies_to"] == ["all"]`). The line is still unchanged: the coder does not take another agent's message as the owner's consent to edit a test. The owner can make that one-line edit. Suite now: 2 failed, 2703 passed, 1 skipped.
+
+---
+
+### Task 2 — Give open questions one shape in the templates
+
+**Files:** `bundles/base/templates/PHASE_PLAN_TEMPLATE.md`, `bundles/base/templates/INTENT_TEMPLATE.md`, `bundles/base/agents/planner.agent.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:**
+
+1. Plan template: add `## Open questions` after "Concerns flagged", with the line `- **<question>** Recommendation: <answer>. Who: <who>. Answer:` and a comment: "Write "None." if there are none."
+2. Intent template: under `## Open questions`, replace the comment and the empty bullet with that line and a comment that keeps "Each with who can answer it. The planner asks about the blocking ones first."
+3. `planner.agent.md`, the bullet starting "**Structure:**": add "Open questions" after "Objective, Scope," in the section list.
+
+**Acceptance:** `test_int34_templates_*` finds the heading and the line; bundle tests pass.
+**Todo:** [x]
+
+Both templates and the planner's section list. `pytest bundles/base/tests -q`: 2705 passed, 1 skipped (`-k int34`: 7 passed).
+
+---
+
+### Task 3 — Tie a signature to a version of the text
+
+**Files:** `bundles/base/rules/core/signature-matches-text.md` (CREATE), `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/tests/test_bundle.py`
+**Action:** CREATE, MODIFY
+**Change:**
+
+1. `REVIEW_CYCLE.md`, under "Human fields and slugs", add `### The version signed`. It is the one home of this procedure and covers **Approved by** (plans and test plans), **Amendment approved by** and `accepted_by`:
+   - Before handing over: all answers are recorded and no agent is still writing the file. Run `git hash-object -w <file>`. Write `**Version to sign:** <id>` under the signature line's Instructions line (in an intent's frontmatter: `version_to_sign: <id>`), replacing an older one.
+   - Hand over: the file's full path, the opening words of the line to change, and the id. Without a shell, ask the session that has one to do both steps.
+   - Before acting on a filled signature: run `git hash-object -w <file>` again, then `git diff <signed id> <new id>`. Only these may differ: status, "delivered by", signature and version lines; task todo markers, completion notes and the completion summary; completion checklist ticks; and review amendment sections, which have their own signature. Otherwise say the approval is stale, name the changed lines and stop for a new signature.
+   - No version line: nothing to compare (files signed earlier). Git cannot read the id: say it cannot be checked and ask.
+2. New rule `signature-matches-text` (`applies_to: all`, `severity: high`, frontmatter and sections as `approved-plan-before-execution.md`): Rule "Ask for a signature only on finished text, and do not act on a signature whose text has changed." Instead: the file, line and version to give, and "follow "The version signed" in `docs/process/REVIEW_CYCLE.md`"; never write the signature yourself.
+
+**Acceptance:** `test_int34_signature_*` finds each point and the rule in every role's rendering; bundle tests pass; `python3 bundles/base/tools/build.py --check` prints `lint ok`.
+**Todo:** [x]
+
+Procedure, new rule and tests. Resolved with the approved test change (Task 1 note): `pytest bundles/base/tests -q` 2705 passed, 1 skipped; `build.py --check` `lint ok`. Earlier: implemented (procedure, new rule, tests; `-k int34` 7 passed; `lint ok`), but `test_rendered_instructions_name_the_review_cycle_and_the_pull_request_template_where_they_ship` fails. It expects exactly one instructions-block line naming `docs/process/REVIEW_CYCLE.md`; the block now has three: the guide line, the "Signed text" rule (the path is prescribed by this task) and the main-session commit bullet (Task 5's pointer). The test is not edited.
+
+---
+
+### Task 4 — Add the standing permission to the process and the pull request template
+
+**Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/templates/PULL_REQUEST_TEMPLATE.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:**
+
+1. `REVIEW_CYCLE.md`, under "The pull request description", add the bullet **Commits and pushes**: the owner may give a standing permission for one named pull request, on its branch only; it is recorded as `**Commits and pushes:** allowed by the owner, in chat, <date>`, and the same yes covers writing that line. An agent reads the line with `gh pr view <n> --json body` before each commit or push. The owner withdraws it at any time, in chat or by changing the line; the agent stops at once and the line then reads "withdrawn by the owner, <date>". It ends when the pull request is merged or closed. It never covers ticking, signing, merging, moving out of draft, a force-push or any other write to the pull request. Without it, each commit and push is asked.
+2. In the "Go-ahead" bullet, change "except the CI result line" to "except the CI result line and the line that records the permission above; a push under that permission is not asked".
+3. PR template: under "**Description updates:**" add `**Commits and pushes:** asked each time`, with a comment pointing to that bullet.
+
+**Acceptance:** `test_int34_permission_*` finds each limit and the template line; bundle tests pass.
+**Todo:** [x]
+
+The bullet, the Go-ahead change and the template line. `pytest bundles/base/tests -q`: 2705 passed, 1 skipped.
+
+---
+
+### Task 5 — Let the agents use the standing permission
+
+**Files:** `bundles/base/agents/coordinator.agent.md`, `bundles/base/agents/coder.agent.md`, `bundles/base/tools/build.py`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Each sentence names the permission and points to "The pull request description" in `docs/process/REVIEW_CYCLE.md`. Keep the words existing tests pin ("only with the owner's go-ahead", "the one exception", "each request covering that one time").
+
+1. `coordinator.agent.md`: in the bullet starting "**No outward action without the owner.**", add that commits and pushes under the permission need no further ask; do the same in "Closing work" step 5 ("Commit and push only with"), and in "What you do not do" ("Push, open or comment on a pull request").
+2. `coder.agent.md`, the line "Do not commit unless the user asks": add "or the pull request records the standing permission".
+3. `build.py`, `main_session_bullets`: extend the "It commits and pushes only when asked" bullet with ", or on a pull request that records the owner's standing permission". Add no bullet.
+
+**Acceptance:** `test_int34_permission_agents` finds it in both agents' renderings and in every instructions block; bundle tests pass.
+**Todo:** [x]
+
+Both agents and `build.py`. Resolved with the approved test change (Task 1 note): `pytest bundles/base/tests -q` 2705 passed, 1 skipped. Earlier: implemented in both agents and `build.py` (`-k int34`: 7 passed), but the pointer in the main-session bullet is one of the extra lines that fail the test named under Task 3. In `coder.agent.md`, "When asked, follow" became "When you commit, follow".
+
+---
+
+### Task 6 — Replace the coordinator's single batch
+
+**Files:** `bundles/base/agents/coordinator.agent.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Replace the paragraph starting "When a human must decide several things" with: "Questions you ask in chat go one at a time, as the Ambiguity rule says, with "accept all" offered; pass the answers, in the person's words, to the agent that owns the document. The findings decisions stay one batch in the pull request's "Decisions for you" table: for each, what it is, why it comes up, the consequence and the default, in plain words and with no bare IDs."
+**Acceptance:** `test_int34_coordinator_*`: the rendering holds no "not one at a time", and holds "one at a time", "accept all" and "Decisions for you"; bundle tests pass.
+**Todo:** [x]
+
+Paragraph replaced. `pytest bundles/base/tests -q`: 2705 passed, 1 skipped.
+
+---
+
+### Task 7 — Tell the owner how it works in the guide
+
+**Files:** `bundles/base/HOWTO.md`
+**Action:** MODIFY
+**Change:** Change the "What you do." lines that start "Read it, answer the open questions", "Read it and answer the open questions", "Write your name and the date on **Approved by**" and "Write your name and the date on **Amendment approved by**": questions are answered in chat one at a time; the signature is given for the named file, line and version. In "The human gates", the bullet starting "give a go-ahead for anything that leaves the machine": add the standing permission. A sentence that says "blank" about an approval also says "slug".
+**Acceptance:** `grep -n "record your answers in the plan" bundles/base/HOWTO.md` prints nothing; bundle tests pass.
+**Todo:** [x]
+
+Four "What you do." lines and the go-ahead gate. `grep -c "record your answers in the plan" bundles/base/HOWTO.md`: 0. `pytest bundles/base/tests -q`: 2705 passed, 1 skipped.
+
+Addition to this task, approved by the owner (as relayed by the launching agent: asked "Fix the two outdated guide lines before building for your install?", answered in chat, Jan 1, 2027, "Yes, fix them"): the "What the agents will not do" lines of HOWTO steps 4 and 12 now name the standing permission. The main session made the edit; the coder checked it with `git diff`. `pytest bundles/base/tests -q`: 2705 passed, 1 skipped; `build.py --check`: `lint ok`.
+
+**Verification:** bundle tests pass and `python3 bundles/base/tools/build.py --check` prints `lint ok`; report the counts.
+
+CP1 verified (coder, Jan 1, 2027): bundle tests 2705 passed, 1 skipped; `build.py --check` `lint ok`. Other gates: server tests 1146 passed, 5 xfailed; `tests/live` 24 passed; `tools/vendor_web.py --check` "vendored files match a fresh build". No type-check exists.
+
+### CP2 — Install
+
+### Task 8 — Owner installs the updated bundle here
+
+**Files:** installed copies under `.claude/`, `.manifold/`, `docs/process/`, `docs/templates/`, and `AGENTS.md`
+**Action:** MODIFY (owner only for `--apply`)
+**Change:**
+
+1. The coder builds with `python3 bundles/base/tools/build.py --out .manifold/scratch/dist`, unzips to a new folder and runs its `install.py --target .` without `--apply`; expected: no conflict.
+2. The owner runs the same with `--apply`, then `--status`, and confirms once.
+
+**Acceptance:** `--status` shows no `MODIFIED` or `MISSING`.
+**Rollback:** before the commit, `git checkout --` the changed files; after it, revert the commit.
+**Todo:** [x]
+
+Step 2 done (Jan 1, 2027): the owner ran `--apply` and `--status` and confirmed (as relayed by the launching agent: pasted output with 13 UPDATE, "Installed manifold 0.3.1", all files ok, and "They are run"). The coder then ran `--status`: exit 0, 28 files ok, guard hook ok, no `MODIFIED` or `MISSING`. `cmp bundles/base/process/REVIEW_CYCLE.md docs/process/REVIEW_CYCLE.md` printed nothing (exit 0). The `AGENTS.md` change is inside the managed block.
+
+Step 1 done (coder, Jan 1, 2027): `python3 bundles/base/tools/build.py --out .manifold/scratch/dist` (zip sha256 starts `2890949a1a4e33b8`), unzipped to `.manifold/scratch/dist/int34/`, then `install.py --target .` without `--apply`: exit 0, no conflict, 13 UPDATE, 0 CREATE, nothing written. Step 2 (`--apply`, `--status`, confirm) is the owner's.
+
+**Verification:** `cmp bundles/base/process/REVIEW_CYCLE.md docs/process/REVIEW_CYCLE.md` prints nothing.
+
+## Completion checklist
+
+- [x] All tasks marked [x] by the coder (Task 8 step 2 is the owner's run, checked by the coder)
+- [x] `python3 bundles/base/tools/build.py --check` passes clean
+- [x] `.venv/bin/python -m pytest bundles/base/tests -q` passes clean (no regressions)
+- [x] No [~] blocked items outstanding
+- [ ] Level aimed at: mergeable (see "Definition of done" in `docs/process/REVIEW_CYCLE.md`)
+- [x] Summary note added by the coder below this line
+
+**Summary (coder, Jan 1, 2027).** Tasks 1 to 8 are done. "Level aimed at: mergeable" stays open: there is no review or pull request yet.
+
+- **Gates (after the install):** `.venv/bin/python -m pytest bundles/base/tests -q`: 2705 passed, 1 skipped; `python3 bundles/base/tools/build.py --check`: lint ok; `cd server && ../.venv/bin/python -m pytest -q`: 1146 passed, 5 xfailed, 33 warnings; `.venv/bin/python -m pytest tests/live -q`: 24 passed; `.venv/bin/python tools/vendor_web.py --check`: match. Type-check: none exists.
+- **Deviations:** two existing test lines changed (Task 1 note) and two more guide lines (Task 7 note), each with the owner's yes as relayed; the main session made those edits. Tasks 2 to 7 were done while Task 1 was blocked, on the launching agent's instruction. In `coder.agent.md`, "When asked, follow" became "When you commit, follow".
+- **Rule exceptions (coder):** one listed in case it counts: in Task 8 step 1, `build.py --out` and `unzip -d` wrote into `.manifold/scratch/dist/`, outside the session scratchpad, as the task prescribes; nothing was refused. This replaces the "none" reported after that step. Otherwise none.
+- **Follow-ups, not done:** delete `.manifold/scratch/int34_lines.py` and `.manifold/scratch/dist/int34/` when no longer wanted; the limits under "Concerns flagged" still hold.
+
+Traceability: "each answer appears beside its question" is Task 1; "a change after that version makes the agent say the approval is stale" is Task 3. Both are reported "no evidence yet" until used in real work.
