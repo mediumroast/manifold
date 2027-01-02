@@ -2,7 +2,7 @@
   "name": "manifold",
   "bundle": "base",
   "version": "0.3.1",
-  "installed_at": "2027-01-02T02:25:16Z",
+  "installed_at": "2027-01-02T03:12:40Z",
   "formats": [
     "claude"
   ],
@@ -29,7 +29,7 @@
     "docs/process/ARTIFACT_LIFECYCLE.md": "5ca3637756e407675fd84ce5c17d199375daec4c9fc870b073592a164431787a",
     "docs/process/BREACH_PROCEDURE.md": "0bdb1bbd824770cd9c0ca772e9d5e83eb2b6a79aa91b47dfe6b937c184440411",
     "docs/process/HOWTO.md": "71b3e373ca50ff3bfadd310204895438ae60591928551e5700a28257810dd625",
-    "docs/process/REVIEW_CYCLE.md": "c042497a2744476a7a20630b3ce859308c3c7bc1545e7fedd7efb73d572966c4",
+    "docs/process/REVIEW_CYCLE.md": "198e0e64bbcb45e7ae84b1c01f6bcb807054dada958faa27910009df5b214baa",
     "docs/templates/AGENT_FAILURES_TEMPLATE.md": "c10d96d856667a02b11a1cb907a99d91d55b44769537c069ca40be6e769f9b9c",
     "docs/templates/INTENT_TEMPLATE.md": "6f0325981a831235bdb67093719a8dd3682934b6dcf93607e92fc1694d44490e",
     "docs/templates/PHASE_PLAN_TEMPLATE.md": "c7ae6f707d4e6dad7f5814a8fd7a1553cc11454425f3d4d8f22e7bebfeea330c",
