@@ -217,6 +217,14 @@ Step 1 done (coder, Jan 1, 2027): `python3 bundles/base/tools/build.py --out .ma
 - **Rule exceptions (coder):** one listed in case it counts: in Task 16 step 1, `build.py --out` and `unzip -d` wrote into `.manifold/scratch/dist/`, outside the session scratchpad, as the task prescribes; nothing was refused. Otherwise none.
 - **Follow-ups, not done:** the commit messages for these repairs state which check passed (`F7`); delete `.manifold/scratch/dist/int34-r1/` when no longer wanted.
 
+**Summary, review amendment round 2 (coder, Jan 1, 2027).** Tasks 17 and 18 are done. "Level aimed at: mergeable" stays open: the repairs are not committed or re-reviewed.
+
+- **Gates (after the reinstall):** `.venv/bin/python -m pytest bundles/base/tests -q`: 2712 passed, 1 skipped; `python3 bundles/base/tools/build.py --check`: lint ok; `cd server && ../.venv/bin/python -m pytest -q`: 1146 passed, 5 xfailed, 33 warnings; `.venv/bin/python -m pytest tests/live -q`: 24 passed; `.venv/bin/python tools/vendor_web.py --check`: match. Type-check: none exists.
+- **Deviations:** Task 17 and Task 18 step 1 were run in one go, on the launching agent's instruction.
+- **Rule exceptions (coder):** one listed in case it counts: in Task 18 step 1, `build.py --out` and `unzip -d` wrote into `.manifold/scratch/dist/`, outside the session scratchpad, as the task prescribes; nothing was refused. Otherwise none.
+- **Deferred:** none. `F10` is rejected (see the amendment).
+- **Follow-ups, not done:** the commit message for these repairs states which check passed (`F7`); delete `.manifold/scratch/dist/int34-r2/` when no longer wanted.
+
 Traceability: "each answer appears beside its question" is Task 1; "a change after that version makes the agent say the approval is stale" is Task 3. Both are reported "no evidence yet" until used in real work.
 
 ## Review amendment (round 1)
@@ -349,7 +357,7 @@ Gates with all repairs (coder): bundle tests 2711 passed, 1 skipped; `build.py -
 ## Review amendment (round 2)
 
 **Source:** `docs/plans/INT-34_REVIEW.md`, revision 2 (commit `3a916d0`)
-**Amendment approved by:** <Insert Name of approver on Date of approval, ex. M. Kusanagi on Jan-01-2027>
+**Amendment approved by:** Michael Hay on Jan 1, 2027
 **Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is; the coder will not run the repairs while it holds a slug.
 
 Asked "Repair the new Important finding before opening the pull request?", the owner answered "Repair it" (Jan 1, 2027, in chat, as relayed to the planner). Constraints and out of scope are as above. Edit only under `bundles/base` until Task 18. Edit no existing test.
@@ -363,7 +371,9 @@ Asked "Repair the new Important finding before opening the pull request?", the o
 **Action:** MODIFY
 **Change:** In the "Hand over" bullet of "The version signed", after "that session writes nothing.", add: ""Writes nothing" means no change to the document's text: before it takes the id, that session does the commit step of "Before handing over"." Keep every existing sentence as it is: `test_int34_repair_version_writer_is_the_documents_author` pins three of them, and `test_int34_signature_version_procedure` pins "Without a shell". Add `test_int34_repair_version_commit_is_made_by_the_helping_session`, which reads that bullet with `_cycle_bullet` and asserts the new sentence.
 **Acceptance:** the new test fails before the text change and passes after; `.venv/bin/python -m pytest bundles/base/tests -q` passes.
-**Todo:** [ ]
+**Todo:** [x]
+
+Done (coder, Jan 1, 2027): sentence added to "Hand over", existing sentences kept, no existing test edited. `.venv/bin/python -m pytest bundles/base/tests -q -k version_commit_is_made` before the text change: 1 failed; after: 1 passed. Gates: bundle tests 2712 passed, 1 skipped; `build.py --check` `lint ok`; server tests 1146 passed, 5 xfailed, 33 warnings; `tests/live` 24 passed; `tools/vendor_web.py --check` "vendored files match a fresh build". No type-check exists.
 
 **Verification:** `.venv/bin/python -m pytest bundles/base/tests -q` passes and `python3 bundles/base/tools/build.py --check` prints `lint ok`; report the counts.
 
@@ -381,14 +391,18 @@ Asked "Repair the new Important finding before opening the pull request?", the o
 
 **Acceptance:** `--status` shows no `MODIFIED` or `MISSING`.
 **Rollback:** before the commit, `git checkout --` the changed files; after it, revert the commit.
-**Todo:** [ ]
+**Todo:** [x]
+
+Step 2 done (Jan 1, 2027): asked "Have you run the apply and status commands?", the owner answered "I've run them" (as relayed by the launching agent; no output pasted). The coder then ran `python3 .manifold/scratch/dist/int34-r2/manifold-base-0.3.1/install.py --target . --status`: exit 0, 28 files ok, guard hook ok, no `MODIFIED` or `MISSING`. `cmp bundles/base/process/REVIEW_CYCLE.md docs/process/REVIEW_CYCLE.md` printed nothing (exit 0). `git status` shows `docs/process/REVIEW_CYCLE.md` and `.manifold/manifest.json` changed.
+
+Step 1 done (coder, Jan 1, 2027): `python3 bundles/base/tools/build.py --out .manifold/scratch/dist` (zip sha256 starts `abef22099bed632f`), unzipped to `.manifold/scratch/dist/int34-r2/`, then `manifold-base-0.3.1/install.py --target .` without `--apply`: exit 0, no conflict, 1 UPDATE (`docs/process/REVIEW_CYCLE.md`), 0 CREATE, all else SKIP, nothing written. Step 2 (`--apply`, `--status`, confirm) is the owner's.
 
 **Verification:** `cmp bundles/base/process/REVIEW_CYCLE.md docs/process/REVIEW_CYCLE.md` prints nothing.
 
 **Findings not repaired:**
 
-| Finding | End | Reason |
-|---|---|---|
+| Finding                                                                | End      | Reason                                                                                                                                                       |
+| ---------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `F10` (a completion checklist line was reworded after both signatures) | rejected | Left as recorded, as the owner was told. The line now also names Task 16, and the plan has no version line to compare. It is not reworded again for Task 18. |
 
 **Open questions:** None.

@@ -3759,6 +3759,12 @@ def test_int34_repair_version_writer_is_the_documents_author():
     assert "ask the session that has one to write" not in _review_cycle()
 
 
+def test_int34_repair_version_commit_is_made_by_the_helping_session():
+    bullet = _cycle_bullet("### The version signed", "- **Hand over.**")
+    assert ('"Writes nothing" means no change to the document\'s text: before it takes the id, that session does '
+            'the commit step of "Before handing over".') in bullet
+
+
 def test_int34_repair_reachable_signed_text_is_committed_first():
     bullet = _cycle_bullet("### The version signed", "- **Before handing over.**")
     for needle in ("Commit the finished file first, so the signed text stays in git",
