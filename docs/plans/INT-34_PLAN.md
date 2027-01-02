@@ -196,7 +196,7 @@ Step 1 done (coder, Jan 1, 2027): `python3 bundles/base/tools/build.py --out .ma
 
 ## Completion checklist
 
-- [x] All tasks marked [x] by the coder (Task 8 step 2 is the owner's run, checked by the coder)
+- [x] All tasks marked [x] by the coder (step 2 of Tasks 8 and 16 is the owner's run, checked by the coder)
 - [x] `python3 bundles/base/tools/build.py --check` passes clean
 - [x] `.venv/bin/python -m pytest bundles/base/tests -q` passes clean (no regressions)
 - [x] No [~] blocked items outstanding
@@ -210,11 +210,19 @@ Step 1 done (coder, Jan 1, 2027): `python3 bundles/base/tools/build.py --out .ma
 - **Rule exceptions (coder):** one listed in case it counts: in Task 8 step 1, `build.py --out` and `unzip -d` wrote into `.manifold/scratch/dist/`, outside the session scratchpad, as the task prescribes; nothing was refused. This replaces the "none" reported after that step. Otherwise none.
 - **Follow-ups, not done:** delete `.manifold/scratch/int34_lines.py` and `.manifold/scratch/dist/int34/` when no longer wanted; the limits under "Concerns flagged" still hold.
 
+**Summary, review amendment round 1 (coder, Jan 1, 2027).** Tasks 9 to 16 are done. "Level aimed at: mergeable" stays open: the repairs are not committed, not re-reviewed, and there is no pull request.
+
+- **Gates (after the reinstall):** `.venv/bin/python -m pytest bundles/base/tests -q`: 2711 passed, 1 skipped; `python3 bundles/base/tools/build.py --check`: lint ok; `cd server && ../.venv/bin/python -m pytest -q`: 1146 passed, 5 xfailed, 33 warnings; `.venv/bin/python -m pytest tests/live -q`: 24 passed; `.venv/bin/python tools/vendor_web.py --check`: match. Type-check: none exists.
+- **Deviations:** Task 14 part (1) uses the wording the owner chose after the amendment was signed (Task 14 note), so that no existing test changed. Task 14 was blocked until that answer.
+- **Rule exceptions (coder):** one listed in case it counts: in Task 16 step 1, `build.py --out` and `unzip -d` wrote into `.manifold/scratch/dist/`, outside the session scratchpad, as the task prescribes; nothing was refused. Otherwise none.
+- **Follow-ups, not done:** the commit messages for these repairs state which check passed (`F7`); delete `.manifold/scratch/dist/int34-r1/` when no longer wanted.
+
 Traceability: "each answer appears beside its question" is Task 1; "a change after that version makes the agent say the approval is stale" is Task 3. Both are reported "no evidence yet" until used in real work.
 
 ## Review amendment (round 1)
+
 **Source:** `docs/plans/INT-34_REVIEW.md`, revision 1 (commit `c934c87`)
-**Amendment approved by:** <Insert Name of approver on Date of approval, ex. M. Kusanagi on Jan-01-2027>
+**Amendment approved by:** Michael Hay on Jan 1, 2027
 **Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is; the coder will not run the repairs while it holds a slug.
 
 Asked "Repair all six Important findings and both minor ones?", the owner answered "Repair all" (Jan 1, 2027, in chat, as relayed to the planner). Constraints and out of scope are as above. Edit only under `bundles/base` until Task 16. For Tasks 9 to 14, add a `test_int34_repair_*` test in `bundles/base/tests/test_bundle.py`, show it failing before the change and passing after, and keep every phrase the existing tests pin. Edit no existing test except as Task 15 says. "Bullet" below means a bullet of "The version signed" or "The pull request description" in `bundles/base/process/REVIEW_CYCLE.md`.
@@ -222,66 +230,92 @@ Asked "Repair all six Important findings and both minor ones?", the owner answer
 ### Repairs to CP1
 
 ### Task 9 — Limit which amendment sections may differ
+
 **Source:** `INT-34_REVIEW.md F1`
 **Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/tests/test_bundle.py`
 **Action:** MODIFY
 **Change:** In the bullet "Before acting on a filled signature", replace "and review amendment sections, which have their own signature" with: "and, only when you check an **Approved by** line, review amendment sections, which have their own signature. When you check an **Amendment approved by** line, the section it signs may differ only in its signature and version lines, task todo markers and completion notes, and amendment sections of later rounds may be added."
 **Acceptance:** `test_int34_repair_amendment_*` finds both limits; bundle tests pass.
-**Todo:** [ ]
+**Todo:** [x]
+
+Both limits in "Before acting on a filled signature". `pytest bundles/base/tests -q -k int34_repair` before the change: 5 failed (Tasks 9 to 13); after: pass (`-k int34`: 12 passed); full suite 2710 passed, 1 skipped.
 
 ### Task 10 — Name a test plan's progress marks
+
 **Source:** `INT-34_REVIEW.md F2` (open question 2, answered)
 **Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/tests/test_bundle.py`
 **Action:** MODIFY
 **Change:** In the same bullet, add to the allowed list: "in a test plan, each case's **Todo** marker and one-line note, each manual case's **Result** and **Notes** lines, the quality gate ticks, and the tester's and `test-coder`'s summaries".
 **Acceptance:** `test_int34_repair_test_plan_*` finds each mark; bundle tests pass.
-**Todo:** [ ]
+**Todo:** [x]
+
+The test plan's marks added to the allowed list. Its test failed before, passes after; full suite 2710 passed, 1 skipped.
 
 ### Task 11 — Let the document's author write the version line
+
 **Source:** `INT-34_REVIEW.md F3`
 **Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/tests/test_bundle.py`
 **Action:** MODIFY
 **Change:** In the bullet "Hand over", replace "Without a shell, ask the session that has one to write the version line and give the id." with: "The agent that may edit the document writes the version line. Without a shell, it asks a session that has one for the id and writes the line itself; that session writes nothing. The `coordinator` passes the id to the agent that owns the document." No change to the guard or to the `coordinator`'s permissions.
 **Acceptance:** `test_int34_repair_version_writer_*` finds the three sentences and not "ask the session that has one to write"; bundle tests pass.
-**Todo:** [ ]
+**Todo:** [x]
+
+Sentence replaced in "Hand over"; guard and coordinator permissions unchanged. Its test failed before, passes after; full suite 2710 passed, 1 skipped.
 
 ### Task 12 — Keep the signed text reachable
+
 **Source:** `INT-34_REVIEW.md F4` (open question 1, answered: commit first)
 **Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/tests/test_bundle.py`
 **Action:** MODIFY
 **Change:** In the bullet "Before handing over", before "Run `git hash-object -w <file>`", add: "Commit the finished file first, so the signed text stays in git: ask for that commit unless a standing permission covers it. If the owner says no, say that the check works only in this copy and only until git cleans up, about two weeks. A squash merge or a deleted branch can also remove the text."
 **Acceptance:** `test_int34_repair_reachable_*` finds the commit-first wording and both limits; bundle tests pass.
-**Todo:** [ ]
+**Todo:** [x]
+
+Commit-first wording added before the `git hash-object` step. Its test failed before, passes after; full suite 2710 passed, 1 skipped.
 
 ### Task 13 — Make sure a withdrawal reaches the pull request
+
 **Source:** `INT-34_REVIEW.md F6` (open question 3, answered)
 **Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/tests/test_bundle.py`
 **Action:** MODIFY
 **Change:** In the bullet "Commits and pushes", after the sentence ending `"withdrawn by the owner, <date>".`, add: "A withdrawal covers writing that line. The agent that is told writes it if it may edit the description; otherwise it passes the owner's words to the `coordinator` or the main session. If the line cannot be written, it tells the owner at once that the pull request still reads "allowed" and asks them to change it."
 **Acceptance:** `test_int34_repair_withdrawal_*` finds who writes, the cover and the warning; bundle tests pass.
-**Todo:** [ ]
+**Todo:** [x]
+
+Three sentences added to "Commits and pushes". Its test failed before, passes after; full suite 2710 passed, 1 skipped.
 
 ### Task 14 — Name the standing permission in the coordinator's commit limits
+
 **Source:** `INT-34_REVIEW.md F5`
 **Files:** `bundles/base/agents/coordinator.agent.md`, `bundles/base/tests/test_bundle.py`
 **Action:** MODIFY
 **Change:** Under "Operating rules": (1) replace "you do not commit unless asked (the owner may ask)" with "you do not commit unless the owner asks or the pull request records the standing permission"; (2) replace "pushing, opening, commenting and posting an issue are asked for each time" with "pushing (unless the standing permission covers it), opening, commenting and posting an issue are asked for each time"; (3) replace "Nothing is exempt except the one exception: the CI result line that "CI of the exact commit" and "Ready check" name." with "Apart from the standing permission for commits and pushes below, nothing is exempt except the one exception: the CI result line that "CI of the exact commit" and "Ready check" name."
 **Acceptance:** `test_int34_repair_coordinator_*` finds the permission in all three sentences of both renderings; bundle tests pass.
-**Todo:** [ ]
+**Todo:** [x]
+
+Done (coder, Jan 1, 2027). Change to part (1), approved by the owner, as relayed by the launching agent (the coder did not see the answer itself): asked "Keep the old phrase and add the permission after it?", shown the wording below, the owner answered in chat, "Yes, keep the phrase". Part (1) therefore reads "you do not commit unless asked (the owner may ask) or the pull request records the standing permission", not the wording under **Change**. Parts (2) and (3) as written. No existing test edited for this. `test_int34_repair_coordinator_*` failed before (1 failed) and passes after; `pytest bundles/base/tests -q`: 2711 passed, 1 skipped.
+
+Earlier: blocked, nothing changed for this task: part (1) replaces "you do not commit unless asked (the owner may ask)", which removes the phrase "do not commit unless asked" that the existing test `test_t33_coordinator_carries_every_intent_duty_and_the_owner_decisions` requires (`COORDINATOR_DUTIES`, "does no one's work"). That contradicts this amendment's "keep every phrase the existing tests pin". Proposed, not applied: part (1) reads "you do not commit unless asked (the owner may ask) or the pull request records the standing permission", so no test changes. The other way is the planned wording plus the owner's yes to edit that test. Parts (2) and (3) have no conflict.
 
 ### Task 15 — Rename the CI exception test
+
 **Source:** `INT-34_REVIEW.md F8`
 **Files:** `bundles/base/tests/test_bundle.py`
 **Action:** MODIFY
 **Change:** Rename `test_coordinator_ci_write_is_the_one_standing_exception` to `test_coordinator_pull_request_write_statements_agree`. Replace the docstring's second sentence with: "The CI result line is the one pull request write made without a yes for that pull request; every other pull request write needs the go-ahead." Change no assertion. The owner's yes to this edit: they were told that changing the name and description counts as their yes, and answered "Repair all" (Jan 1, 2027, in chat, as relayed); their signature on this amendment confirms it.
 **Acceptance:** `git diff` of this task shows only the function name and docstring lines; bundle tests pass.
-**Todo:** [ ]
+**Todo:** [x]
+
+Renamed and docstring's second sentence replaced. The only removed lines in `git diff` of `test_bundle.py` are the old name and docstring; no assertion changed; full suite 2710 passed, 1 skipped.
+
+Repairs to CP1, gates (coder, Jan 1, 2027; Task 14 still open): bundle tests 2710 passed, 1 skipped; `build.py --check` `lint ok`; server tests 1146 passed, 5 xfailed, 33 warnings; `tests/live` 24 passed; `tools/vendor_web.py --check` "vendored files match a fresh build". No type-check exists.
 
 **Verification:** `.venv/bin/python -m pytest bundles/base/tests -q` passes and `python3 bundles/base/tools/build.py --check` prints `lint ok`; report the counts.
 
 ### Repairs to CP2
 
 ### Task 16 — Owner reinstalls the repaired bundle here
+
 **Source:** `INT-34_REVIEW.md F1` to `F6` (the installed copies carry the same text)
 **Files:** installed copies under `.claude/`, `.manifold/`, `docs/process/`, `docs/templates/`, and `AGENTS.md`
 **Action:** MODIFY (owner only for `--apply`)
@@ -292,7 +326,13 @@ Asked "Repair all six Important findings and both minor ones?", the owner answer
 
 **Acceptance:** `--status` shows no `MODIFIED` or `MISSING`.
 **Rollback:** before the commit, `git checkout --` the changed files; after it, revert the commit.
-**Todo:** [ ]
+**Todo:** [x]
+
+Step 2 done (Jan 1, 2027): the owner ran `--apply` and `--status` and pasted the output to the main session (as relayed by the launching agent: UPDATE for `.claude/agents/coordinator.md` and `docs/process/REVIEW_CYCLE.md` only, all else SKIP; every file ok, guard hook ok, no `MODIFIED` or `MISSING`). The coder then ran `--status` from `.manifold/scratch/dist/int34-r1/manifold-base-0.3.1/`: exit 0, 28 files ok, guard hook ok. `cmp bundles/base/process/REVIEW_CYCLE.md docs/process/REVIEW_CYCLE.md` printed nothing (exit 0). The install also updated `.manifold/manifest.json` (install time and the two hashes).
+
+Step 1 done (coder, Jan 1, 2027), after Task 14: `python3 bundles/base/tools/build.py --out .manifold/scratch/dist` (zip sha256 starts `33b7d2663de820fb`), unzipped to `.manifold/scratch/dist/int34-r1/`, then `manifold-base-0.3.1/install.py --target .` without `--apply`: exit 0, no conflict, 2 UPDATE (`.claude/agents/coordinator.md`, `docs/process/REVIEW_CYCLE.md`), 0 CREATE, nothing written. Step 2 (`--apply`, `--status`, confirm) is the owner's.
+
+Gates with all repairs (coder): bundle tests 2711 passed, 1 skipped; `build.py --check` `lint ok`; server tests 1146 passed, 5 xfailed, 33 warnings; `tests/live` 24 passed; `tools/vendor_web.py --check` "vendored files match a fresh build". No type-check exists.
 
 **Verification:** `cmp bundles/base/process/REVIEW_CYCLE.md docs/process/REVIEW_CYCLE.md` prints nothing.
 

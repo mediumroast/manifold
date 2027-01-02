@@ -2431,9 +2431,9 @@ def test_coordinator_reports_level_and_compares_branch_rules():
     assert ".github/workflows/" in branch and "required check" in branch
 
 
-def test_coordinator_ci_write_is_the_one_standing_exception():
-    """Phase 3 CP7 (review round 3, F11): the four statements about pull request writes agree. The CI result line
-    is the one write the coordinator makes without asking each time; every other pull request write needs the go-ahead."""
+def test_coordinator_pull_request_write_statements_agree():
+    """Phase 3 CP7 (review round 3, F11): the four statements about pull request writes agree. The CI result line is
+    the one pull request write made without a yes for that pull request; every other pull request write needs the go-ahead."""
     text = _agent_text("coordinator")
     ci = text.split("## CI of the exact commit")[1].split("\n## ")[0]
     assert "without asking each time" in ci and "the one write" in ci
@@ -3726,3 +3726,64 @@ def test_int34_coordinator_asks_one_at_a_time_and_keeps_the_findings_table():
         assert "not one at a time" not in out
         for needle in ("one at a time", '"accept all"', '"Decisions for you"'):
             assert needle in out, needle
+
+
+def _cycle_bullet(heading, start):
+    section = _review_cycle().split(f"\n{heading}\n")[1].split("\n## ")[0]
+    (bullet,) = [x for x in section.splitlines() if x.startswith(start)]
+    return bullet
+
+
+def test_int34_repair_amendment_sections_are_limited():
+    bullet = _cycle_bullet("### The version signed", "- **Before acting on a filled signature.**")
+    for needle in ("only when you check an **Approved by** line, review amendment sections",
+                   "When you check an **Amendment approved by** line, the section it signs may differ only in its "
+                   "signature and version lines, task todo markers and completion notes",
+                   "amendment sections of later rounds may be added"):
+        assert needle in bullet, needle
+
+
+def test_int34_repair_test_plan_progress_marks_are_named():
+    bullet = _cycle_bullet("### The version signed", "- **Before acting on a filled signature.**")
+    assert ("in a test plan, each case's **Todo** marker and one-line note, each manual case's **Result** and "
+            "**Notes** lines, the quality gate ticks, and the tester's and `test-coder`'s summaries") in bullet
+
+
+def test_int34_repair_version_writer_is_the_documents_author():
+    bullet = _cycle_bullet("### The version signed", "- **Hand over.**")
+    for needle in ("The agent that may edit the document writes the version line.",
+                   "Without a shell, it asks a session that has one for the id and writes the line itself; "
+                   "that session writes nothing.",
+                   "The `coordinator` passes the id to the agent that owns the document."):
+        assert needle in bullet, needle
+    assert "ask the session that has one to write" not in _review_cycle()
+
+
+def test_int34_repair_reachable_signed_text_is_committed_first():
+    bullet = _cycle_bullet("### The version signed", "- **Before handing over.**")
+    for needle in ("Commit the finished file first, so the signed text stays in git",
+                   "ask for that commit unless a standing permission covers it",
+                   "only in this copy and only until git cleans up, about two weeks",
+                   "A squash merge or a deleted branch can also remove the text."):
+        assert needle in bullet, needle
+    assert bullet.index("Commit the finished file first") < bullet.index("`git hash-object -w <file>`")
+
+
+def test_int34_repair_coordinator_limits_name_the_standing_permission():
+    for out in _both_flavors("coordinator"):
+        for needle in ("you do not commit unless asked (the owner may ask) or the pull request records the standing "
+                       "permission",
+                       "pushing (unless the standing permission covers it), opening, commenting and posting an issue "
+                       "are asked for each time",
+                       "Apart from the standing permission for commits and pushes below, nothing is exempt except the "
+                       "one exception: the CI result line"):
+            assert needle in out, needle
+
+
+def test_int34_repair_withdrawal_reaches_the_pull_request():
+    bullet = _cycle_bullet("## The pull request description", "- **Commits and pushes.**")
+    for needle in ("A withdrawal covers writing that line.",
+                   "The agent that is told writes it if it may edit the description; otherwise it passes the "
+                   "owner's words to the `coordinator` or the main session.",
+                   "it tells the owner at once that the pull request still reads \"allowed\" and asks them to change it"):
+        assert needle in bullet, needle
