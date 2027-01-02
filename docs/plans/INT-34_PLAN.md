@@ -211,3 +211,97 @@ Step 1 done (coder, Jan 1, 2027): `python3 bundles/base/tools/build.py --out .ma
 - **Follow-ups, not done:** delete `.manifold/scratch/int34_lines.py` and `.manifold/scratch/dist/int34/` when no longer wanted; the limits under "Concerns flagged" still hold.
 
 Traceability: "each answer appears beside its question" is Task 1; "a change after that version makes the agent say the approval is stale" is Task 3. Both are reported "no evidence yet" until used in real work.
+
+## Review amendment (round 1)
+**Source:** `docs/plans/INT-34_REVIEW.md`, revision 1 (commit `c934c87`)
+**Amendment approved by:** <Insert Name of approver on Date of approval, ex. M. Kusanagi on Jan-01-2027>
+**Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is; the coder will not run the repairs while it holds a slug.
+
+Asked "Repair all six Important findings and both minor ones?", the owner answered "Repair all" (Jan 1, 2027, in chat, as relayed to the planner). Constraints and out of scope are as above. Edit only under `bundles/base` until Task 16. For Tasks 9 to 14, add a `test_int34_repair_*` test in `bundles/base/tests/test_bundle.py`, show it failing before the change and passing after, and keep every phrase the existing tests pin. Edit no existing test except as Task 15 says. "Bullet" below means a bullet of "The version signed" or "The pull request description" in `bundles/base/process/REVIEW_CYCLE.md`.
+
+### Repairs to CP1
+
+### Task 9 — Limit which amendment sections may differ
+**Source:** `INT-34_REVIEW.md F1`
+**Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** In the bullet "Before acting on a filled signature", replace "and review amendment sections, which have their own signature" with: "and, only when you check an **Approved by** line, review amendment sections, which have their own signature. When you check an **Amendment approved by** line, the section it signs may differ only in its signature and version lines, task todo markers and completion notes, and amendment sections of later rounds may be added."
+**Acceptance:** `test_int34_repair_amendment_*` finds both limits; bundle tests pass.
+**Todo:** [ ]
+
+### Task 10 — Name a test plan's progress marks
+**Source:** `INT-34_REVIEW.md F2` (open question 2, answered)
+**Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** In the same bullet, add to the allowed list: "in a test plan, each case's **Todo** marker and one-line note, each manual case's **Result** and **Notes** lines, the quality gate ticks, and the tester's and `test-coder`'s summaries".
+**Acceptance:** `test_int34_repair_test_plan_*` finds each mark; bundle tests pass.
+**Todo:** [ ]
+
+### Task 11 — Let the document's author write the version line
+**Source:** `INT-34_REVIEW.md F3`
+**Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** In the bullet "Hand over", replace "Without a shell, ask the session that has one to write the version line and give the id." with: "The agent that may edit the document writes the version line. Without a shell, it asks a session that has one for the id and writes the line itself; that session writes nothing. The `coordinator` passes the id to the agent that owns the document." No change to the guard or to the `coordinator`'s permissions.
+**Acceptance:** `test_int34_repair_version_writer_*` finds the three sentences and not "ask the session that has one to write"; bundle tests pass.
+**Todo:** [ ]
+
+### Task 12 — Keep the signed text reachable
+**Source:** `INT-34_REVIEW.md F4` (open question 1, answered: commit first)
+**Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** In the bullet "Before handing over", before "Run `git hash-object -w <file>`", add: "Commit the finished file first, so the signed text stays in git: ask for that commit unless a standing permission covers it. If the owner says no, say that the check works only in this copy and only until git cleans up, about two weeks. A squash merge or a deleted branch can also remove the text."
+**Acceptance:** `test_int34_repair_reachable_*` finds the commit-first wording and both limits; bundle tests pass.
+**Todo:** [ ]
+
+### Task 13 — Make sure a withdrawal reaches the pull request
+**Source:** `INT-34_REVIEW.md F6` (open question 3, answered)
+**Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** In the bullet "Commits and pushes", after the sentence ending `"withdrawn by the owner, <date>".`, add: "A withdrawal covers writing that line. The agent that is told writes it if it may edit the description; otherwise it passes the owner's words to the `coordinator` or the main session. If the line cannot be written, it tells the owner at once that the pull request still reads "allowed" and asks them to change it."
+**Acceptance:** `test_int34_repair_withdrawal_*` finds who writes, the cover and the warning; bundle tests pass.
+**Todo:** [ ]
+
+### Task 14 — Name the standing permission in the coordinator's commit limits
+**Source:** `INT-34_REVIEW.md F5`
+**Files:** `bundles/base/agents/coordinator.agent.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Under "Operating rules": (1) replace "you do not commit unless asked (the owner may ask)" with "you do not commit unless the owner asks or the pull request records the standing permission"; (2) replace "pushing, opening, commenting and posting an issue are asked for each time" with "pushing (unless the standing permission covers it), opening, commenting and posting an issue are asked for each time"; (3) replace "Nothing is exempt except the one exception: the CI result line that "CI of the exact commit" and "Ready check" name." with "Apart from the standing permission for commits and pushes below, nothing is exempt except the one exception: the CI result line that "CI of the exact commit" and "Ready check" name."
+**Acceptance:** `test_int34_repair_coordinator_*` finds the permission in all three sentences of both renderings; bundle tests pass.
+**Todo:** [ ]
+
+### Task 15 — Rename the CI exception test
+**Source:** `INT-34_REVIEW.md F8`
+**Files:** `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** Rename `test_coordinator_ci_write_is_the_one_standing_exception` to `test_coordinator_pull_request_write_statements_agree`. Replace the docstring's second sentence with: "The CI result line is the one pull request write made without a yes for that pull request; every other pull request write needs the go-ahead." Change no assertion. The owner's yes to this edit: they were told that changing the name and description counts as their yes, and answered "Repair all" (Jan 1, 2027, in chat, as relayed); their signature on this amendment confirms it.
+**Acceptance:** `git diff` of this task shows only the function name and docstring lines; bundle tests pass.
+**Todo:** [ ]
+
+**Verification:** `.venv/bin/python -m pytest bundles/base/tests -q` passes and `python3 bundles/base/tools/build.py --check` prints `lint ok`; report the counts.
+
+### Repairs to CP2
+
+### Task 16 — Owner reinstalls the repaired bundle here
+**Source:** `INT-34_REVIEW.md F1` to `F6` (the installed copies carry the same text)
+**Files:** installed copies under `.claude/`, `.manifold/`, `docs/process/`, `docs/templates/`, and `AGENTS.md`
+**Action:** MODIFY (owner only for `--apply`)
+**Change:**
+
+1. The coder builds with `python3 bundles/base/tools/build.py --out .manifold/scratch/dist`, unzips to the new folder `.manifold/scratch/dist/int34-r1/` and runs its `install.py --target .` without `--apply`; expected: no conflict.
+2. The owner runs the same with `--apply`, then `--status`, and confirms once.
+
+**Acceptance:** `--status` shows no `MODIFIED` or `MISSING`.
+**Rollback:** before the commit, `git checkout --` the changed files; after it, revert the commit.
+**Todo:** [ ]
+
+**Verification:** `cmp bundles/base/process/REVIEW_CYCLE.md docs/process/REVIEW_CYCLE.md` prints nothing.
+
+**The commit messages (`F7`):** only new commits can satisfy it, so it has no task. Whoever commits these repairs states in each message which check passed. The three existing commits are not rewritten; the pull request records that.
+
+**Findings not repaired:** none. `F7` is met from the repair commits on, as above.
+
+**Open questions:** all three are answered; the tasks follow the answers (as relayed to the planner).
+
+1. **The text you sign is normally never saved in git's history, so after git's cleanup (about two weeks), or on another copy of the repository, an agent cannot tell whether it changed. Should the agent commit the finished file before asking you to sign?** This reopens your answer "Yes, content id": the content id stays, and one commit is added. Recommendation and default: yes, ask for that commit (or use the standing permission). If no, the text says plainly that the check is short-lived and local. Who: the owner. Answer: Yes, commit first (Jan 1, 2027, in chat).
+2. **After you approve a test plan, testing writes ticks, results, notes and summaries into it. Do those leave your approval valid?** Your earlier answer was about plans. Recommendation and default: yes; any change to a case's wording, expected result or an answered question still makes it stale. The other choice is to leave test plans out of the version check. Who: the owner. Answer: Yes, keep it valid (Jan 1, 2027, in chat).
+3. **When you withdraw the permission to commit and push, may the agent write "withdrawn" into the pull request description without asking again?** Your earlier yes covered writing the line that grants it. Recommendation and default: yes, that line only; it only takes permission away. Who: the owner. Answer: Yes, write it (Jan 1, 2027, in chat).
