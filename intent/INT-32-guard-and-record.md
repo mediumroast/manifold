@@ -3,7 +3,8 @@ id: INT-32
 title: A guard, secret rules and breach record that hold up in daily use
 author: Michael Hay
 created: 2026-12-29
-status: in progress
+status: implemented
+delivered_by: "#50"
 affects: [bundles/base, docs/process, docs/templates, .manifold/hooks/guard.py]
 drafted_with: [claude-sonnet-5-6]
 accepted_by: Michael Hay on Dec 31, 2026

@@ -2,7 +2,8 @@
 
 **Approved by:** Michael Hay on Dec 31, 2026
 **Instructions:** read the whole plan, then replace the whole slug above, brackets included, with your name and the date. An agent leaves it as it is; the coder will not start while it holds a slug.
-**Status:** in progress
+**Status:** implemented
+**Delivered by:** #50
 **Source intent:** INT-32, `intent/INT-32-guard-and-record.md`
 
 ## Objective
