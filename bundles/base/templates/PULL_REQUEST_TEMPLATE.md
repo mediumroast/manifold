@@ -19,6 +19,8 @@
 **Intent:** <!-- INT-<n> and its path, or "none" -->
 **Description updates:** not yet allowed
 <!-- The coordinator asks the owner once per pull request; after a yes this line reads "allowed by the owner, in chat, <date>". It covers the body only. -->
+**Commits and pushes:** asked each time
+<!-- The owner may give a standing permission for this pull request's branch: see "Commits and pushes" under "The pull request description" in docs/process/REVIEW_CYCLE.md. -->
 
 ## Final commit
 <!-- Written once, when the final commit is known, not on every push. -->

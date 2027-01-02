@@ -70,5 +70,5 @@ accepted_by: "<Insert Name of acceptor on Date of acceptance, ex. M. Kusanagi on
 -
 
 ## Open questions
-<!-- Each with who can answer it. The planner asks about the blocking ones first. -->
--
+<!-- Each with who can answer it. The planner asks about the blocking ones first. Write "None." if there are none. -->
+- **<question>** Recommendation: <answer>. Who: <who>. Answer:

@@ -49,6 +49,10 @@
   each with who needs to decide. Write "None." if there are none.
 -->
 
+## Open questions
+<!-- Write "None." if there are none. -->
+- **<question>** Recommendation: <answer>. Who: <who>. Answer:
+
 ## Prerequisites
 <!--
   Work that must be complete before this phase begins: prior phase plans,

@@ -427,7 +427,7 @@ def main_session_bullets(style: str, profile: str) -> list:
         "- These rules are for the session the person talks to. A session running as an agent follows that agent's definition.",
         "- It does read-only work and documents the person asks for. It may make a trivial edit the person names; the normal review still applies.",
         "- Code, plans, reviews and the review cycle %s; it never does that role's work itself, also when asked to be the coordinator or the %s." % (handover, writer),
-        "- It commits and pushes only when asked, each request covering that one time, agent work included.",
+        "- It commits and pushes only when asked, each request covering that one time, agent work included, or on a pull request that records the owner's standing permission (see \"The pull request description\" in `docs/process/REVIEW_CYCLE.md`).",
         "- It never fills a human approval field.",
         "- A brief it writes gives only that agent's own work, and only permissions the person gave, in the person's words.",
         '- It ends with a "Rule exceptions" line when it changed files or ran commands.',

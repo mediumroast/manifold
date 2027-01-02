@@ -1961,7 +1961,7 @@ def test_rendered_instructions_name_the_review_cycle_and_the_pull_request_templa
         for profile in build.PROFILES:
             block = build.render_instructions_block(agents, rules, style, profile)
             assert _unshipped_paths(block, profile) == [], (style, profile)
-            (cycle,) = [x for x in block.splitlines() if "docs/process/REVIEW_CYCLE.md" in x]
+            (cycle,) = [x for x in block.splitlines() if x.startswith("- The review-to-repair loop")]
             assert cycle.startswith("- ") and "review" in cycle.lower()
             pr = [x for x in block.splitlines() if "docs/templates/PULL_REQUEST_TEMPLATE.md" in x]
             assert len(pr) == (1 if profile in ("build", "single") else 0), (profile, pr)
@@ -2431,9 +2431,9 @@ def test_coordinator_reports_level_and_compares_branch_rules():
     assert ".github/workflows/" in branch and "required check" in branch
 
 
-def test_coordinator_ci_write_is_the_one_standing_exception():
-    """Phase 3 CP7 (review round 3, F11): the four statements about pull request writes agree. The CI result line
-    is the one write the coordinator makes without asking each time; every other pull request write needs the go-ahead."""
+def test_coordinator_pull_request_write_statements_agree():
+    """Phase 3 CP7 (review round 3, F11): the four statements about pull request writes agree. The CI result line is
+    the one pull request write made without a yes for that pull request; every other pull request write needs the go-ahead."""
     text = _agent_text("coordinator")
     ci = text.split("## CI of the exact commit")[1].split("\n## ")[0]
     assert "without asking each time" in ci and "the one write" in ci
@@ -2452,7 +2452,7 @@ def test_ask_rule_requires_self_contained_asks_for_coordinator():
     rule reaches the coordinator."""
     rules = build.load_rules(ROOT)
     rule = [r for r in rules if r["id"] == "ask-on-ambiguity"][0]
-    assert "coordinator" in rule["applies_to"]
+    assert rule["applies_to"] == ["all"]
     for needle in ("internal ID", "the consequence", "the default"):
         assert needle in rule["instead"], needle
     fragments = build.load_fragments(ROOT)
@@ -3641,3 +3641,155 @@ def test_int32_record_report_names_undecided_items(role):
         body = out.split("## Rules from experience")[0]
         for needle in ("without being asked", "undecided", "reached 3 breaches without one"):
             assert needle in body.lower(), needle
+
+
+# ------------------------------------------------- INT-34: asking the owner
+
+def test_int34_ask_one_at_a_time_reaches_every_role_and_instructions_block():
+    for out in _every_rendering():
+        line = _rule_line(out, "Ambiguity")
+        for needle in ("one at a time", "understandable alone, with a recommendation", '"accept all"',
+                       "question buttons", "plain chat", "return the questions in your report",
+                       "in the person's words, never one they did not give", "before you ask for any signature",
+                       "another passes it the person's words"):
+            assert needle in line, needle
+
+
+def test_int34_templates_give_open_questions_one_shape():
+    shape = "- **<question>** Recommendation: <answer>. Who: <who>. Answer:"
+    plan = _bundle_text("templates", "PHASE_PLAN_TEMPLATE.md")
+    assert plan.index("## Concerns flagged") < plan.index("## Open questions") < plan.index("## Prerequisites")
+    intent = _bundle_text("templates", "INTENT_TEMPLATE.md")
+    for text in (plan, intent):
+        section = text.split("\n## Open questions\n")[1].split("\n## ")[0]
+        assert shape in section and 'Write "None." if there are none.' in section
+    assert "Each with who can answer it. The planner asks about the blocking ones first." in intent
+    for out in _both_flavors("planner"):
+        assert "Objective, Scope, Open questions," in out
+
+
+def test_int34_signature_version_procedure():
+    cycle = _review_cycle()
+    section = cycle.split("\n### The version signed\n")[1].split("\n## ")[0]
+    for needle in ("**Approved by**", "**Amendment approved by**", "`accepted_by`", "no agent is still writing",
+                   "`git hash-object -w <file>`", "**Version to sign:** <id>", "version_to_sign: <id>",
+                   "full path", "opening words", "Without a shell", "`git diff <signed id> <new id>`",
+                   "status, \"delivered by\", signature and version lines", "todo markers", "completion notes",
+                   "completion summary", "completion checklist ticks", "review amendment sections",
+                   "approval is stale", "name the changed lines", "No version line", "cannot be checked"):
+        assert needle in section, needle
+
+
+def test_int34_signature_rule_reaches_every_role():
+    rule = {r["id"]: r for r in build.load_rules(ROOT)}["signature-matches-text"]
+    assert rule["applies_to"] == ["all"] and rule["severity"] == "high"
+    for out in _every_rendering():
+        line = _rule_line(out, "Signed text")
+        for needle in ("only on finished text", "signature whose text has changed", "the file, the line and the version",
+                       '"The version signed"', "docs/process/REVIEW_CYCLE.md", "Never write the signature yourself"):
+            assert needle in line, needle
+
+
+def test_int34_permission_limits_and_template_line():
+    section = _review_cycle().split("\n## The pull request description\n")[1].split("\n## ")[0]
+    (bullet,) = [x for x in section.splitlines() if x.startswith("- **Commits and pushes.**")]
+    for needle in ("one named pull request", "on its branch only",
+                   "**Commits and pushes:** allowed by the owner, in chat, <date>", "covers writing that line",
+                   "`gh pr view <n> --json body` before each commit or push", "withdraws it at any time",
+                   "stops at once", "withdrawn by the owner, <date>", "merged or closed",
+                   "never covers ticking, signing, merging, moving out of draft, a force-push or any other write",
+                   "each commit and push is asked"):
+        assert needle in bullet, needle
+    assert "except the CI result line and the line that records the permission above" in section
+    assert "a push under that permission is not asked" in section
+    template = _bundle_text("templates", "PULL_REQUEST_TEMPLATE.md")
+    assert "**Description updates:** not yet allowed" in template
+    assert "**Commits and pushes:** asked each time" in template
+
+
+def test_int34_permission_agents():
+    pointer = '"The pull request description" in `docs/process/REVIEW_CYCLE.md`'
+    for role in ("coordinator", "coder"):
+        for out in _both_flavors(role):
+            body = out.split("## Rules from experience")[0]
+            assert "standing permission" in body and pointer in body, role
+    agents, rules = build.load_agents(ROOT), build.load_rules(ROOT)
+    for profile in build.PROFILES:
+        for style in build.INSTRUCTION_STYLES:
+            section = _main_session_section(build.render_instructions_block(agents, rules, style, profile))
+            (bullet,) = [x for x in section.splitlines() if x.startswith("- It commits and pushes only when asked")]
+            assert "standing permission" in bullet and pointer in bullet, (profile, style)
+
+
+def test_int34_coordinator_asks_one_at_a_time_and_keeps_the_findings_table():
+    for out in _both_flavors("coordinator"):
+        assert "not one at a time" not in out
+        for needle in ("one at a time", '"accept all"', '"Decisions for you"'):
+            assert needle in out, needle
+
+
+def _cycle_bullet(heading, start):
+    section = _review_cycle().split(f"\n{heading}\n")[1].split("\n## ")[0]
+    (bullet,) = [x for x in section.splitlines() if x.startswith(start)]
+    return bullet
+
+
+def test_int34_repair_amendment_sections_are_limited():
+    bullet = _cycle_bullet("### The version signed", "- **Before acting on a filled signature.**")
+    for needle in ("only when you check an **Approved by** line, review amendment sections",
+                   "When you check an **Amendment approved by** line, the section it signs may differ only in its "
+                   "signature and version lines, task todo markers and completion notes",
+                   "amendment sections of later rounds may be added"):
+        assert needle in bullet, needle
+
+
+def test_int34_repair_test_plan_progress_marks_are_named():
+    bullet = _cycle_bullet("### The version signed", "- **Before acting on a filled signature.**")
+    assert ("in a test plan, each case's **Todo** marker and one-line note, each manual case's **Result** and "
+            "**Notes** lines, the quality gate ticks, and the tester's and `test-coder`'s summaries") in bullet
+
+
+def test_int34_repair_version_writer_is_the_documents_author():
+    bullet = _cycle_bullet("### The version signed", "- **Hand over.**")
+    for needle in ("The agent that may edit the document writes the version line.",
+                   "Without a shell, it asks a session that has one for the id and writes the line itself; "
+                   "that session writes nothing.",
+                   "The `coordinator` passes the id to the agent that owns the document."):
+        assert needle in bullet, needle
+    assert "ask the session that has one to write" not in _review_cycle()
+
+
+def test_int34_repair_version_commit_is_made_by_the_helping_session():
+    bullet = _cycle_bullet("### The version signed", "- **Hand over.**")
+    assert ('"Writes nothing" means no change to the document\'s text: before it takes the id, that session does '
+            'the commit step of "Before handing over".') in bullet
+
+
+def test_int34_repair_reachable_signed_text_is_committed_first():
+    bullet = _cycle_bullet("### The version signed", "- **Before handing over.**")
+    for needle in ("Commit the finished file first, so the signed text stays in git",
+                   "ask for that commit unless a standing permission covers it",
+                   "only in this copy and only until git cleans up, about two weeks",
+                   "A squash merge or a deleted branch can also remove the text."):
+        assert needle in bullet, needle
+    assert bullet.index("Commit the finished file first") < bullet.index("`git hash-object -w <file>`")
+
+
+def test_int34_repair_coordinator_limits_name_the_standing_permission():
+    for out in _both_flavors("coordinator"):
+        for needle in ("you do not commit unless asked (the owner may ask) or the pull request records the standing "
+                       "permission",
+                       "pushing (unless the standing permission covers it), opening, commenting and posting an issue "
+                       "are asked for each time",
+                       "Apart from the standing permission for commits and pushes below, nothing is exempt except the "
+                       "one exception: the CI result line"):
+            assert needle in out, needle
+
+
+def test_int34_repair_withdrawal_reaches_the_pull_request():
+    bullet = _cycle_bullet("## The pull request description", "- **Commits and pushes.**")
+    for needle in ("A withdrawal covers writing that line.",
+                   "The agent that is told writes it if it may edit the description; otherwise it passes the "
+                   "owner's words to the `coordinator` or the main session.",
+                   "it tells the owner at once that the pull request still reads \"allowed\" and asks them to change it"):
+        assert needle in bullet, needle

@@ -73,6 +73,15 @@ Every place where a human writes a name and a date (an **Approved by** line, an 
 2. An agent never replaces a slug, writes a name or date in a human field, or ticks a box for a human.
 3. A human field that still holds a slug is missing, never met. A slug counts as a blank approval.
 
+### The version signed
+
+A signature covers one version of the text. This applies to **Approved by** (plans and test plans), **Amendment approved by** and an intent's `accepted_by`.
+
+- **Before handing over.** All answers are recorded and no agent is still writing the file. Commit the finished file first, so the signed text stays in git: ask for that commit unless a standing permission covers it. If the owner says no, say that the check works only in this copy and only until git cleans up, about two weeks. A squash merge or a deleted branch can also remove the text. Run `git hash-object -w <file>`. Write `**Version to sign:** <id>` under the signature line's Instructions line (in an intent's frontmatter: `version_to_sign: <id>`), replacing an older one.
+- **Hand over.** Give the file's full path, the opening words of the line to change, and the id. The agent that may edit the document writes the version line. Without a shell, it asks a session that has one for the id and writes the line itself; that session writes nothing. "Writes nothing" means no change to the document's text: before it takes the id, that session does the commit step of "Before handing over". The `coordinator` passes the id to the agent that owns the document.
+- **Before acting on a filled signature.** Run `git hash-object -w <file>` again, then `git diff <signed id> <new id>`. Only these may differ: status, "delivered by", signature and version lines; task todo markers, completion notes and the completion summary; completion checklist ticks; in a test plan, each case's **Todo** marker and one-line note, each manual case's **Result** and **Notes** lines, the quality gate ticks, and the tester's and `test-coder`'s summaries; and, only when you check an **Approved by** line, review amendment sections, which have their own signature. When you check an **Amendment approved by** line, the section it signs may differ only in its signature and version lines, task todo markers and completion notes, and amendment sections of later rounds may be added. Otherwise say the approval is stale, name the changed lines and stop for a new signature.
+- **No version line:** there is nothing to compare (files signed earlier). If git cannot read the id, say it cannot be checked and ask.
+
 ## The ready check
 
 Before a pull request is called ready, the `coordinator` writes, in the pull request, what exists and what is missing. It refuses to say "ready" while any line is missing:
@@ -88,7 +97,8 @@ Then a human decides. The `coordinator` does not move a pull request out of draf
 ## The pull request description
 
 - **Route.** The `coordinator` writes the description body to `.manifold/scratch/pr-body-<n>.md` (`<n>` is the pull request number) and runs `gh pr edit <n> --body-file` on that file. Every human tick and human field is kept exactly as read, and none is added.
-- **Go-ahead.** It asks the owner once per pull request and records `**Description updates:** allowed by the owner, in chat, <date>` in the description. A later session may rely on that line. The go-ahead covers the body only, in solo and team repositories alike; every other write to the pull request is asked each time, except the CI result line.
+- **Go-ahead.** It asks the owner once per pull request and records `**Description updates:** allowed by the owner, in chat, <date>` in the description. A later session may rely on that line. The go-ahead covers the body only, in solo and team repositories alike; every other write to the pull request is asked each time, except the CI result line and the line that records the permission above; a push under that permission is not asked.
+- **Commits and pushes.** The owner may give a standing permission for one named pull request, on its branch only. It is recorded as `**Commits and pushes:** allowed by the owner, in chat, <date>`, and the same yes covers writing that line. An agent reads the line with `gh pr view <n> --json body` before each commit or push. The owner withdraws it at any time, in chat or by changing the line; the agent stops at once and the line then reads "withdrawn by the owner, <date>". A withdrawal covers writing that line. The agent that is told writes it if it may edit the description; otherwise it passes the owner's words to the `coordinator` or the main session. If the line cannot be written, it tells the owner at once that the pull request still reads "allowed" and asks them to change it. It ends when the pull request is merged or closed. It never covers ticking, signing, merging, moving out of draft, a force-push or any other write to the pull request. Without it, each commit and push is asked.
 - **Commit facts.** The hash, the gates, the CI runs and the ready check are written for the final commit, not on every push.
 
 ## Definition of done
