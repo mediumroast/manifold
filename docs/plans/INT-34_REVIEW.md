@@ -1,30 +1,31 @@
 # INT-34_REVIEW.md
 
-**Phase:** `INT-34_PLAN.md`, whole plan (CP1 and CP2)
+**Phase:** `INT-34_PLAN.md`, whole plan (CP1, CP2 and review amendment round 1)
 **Intent:** INT-34, `intent/INT-34-asking-the-owner.md`
-**Commit reviewed:** `c934c871f09f64489986e6aa732142856d83cf36` on `claude/int-34-asking-the-owner` (range `9426e31..c934c87`; no pull request is open)
-**Plan version:** **Approved by:** Michael Hay on Jan 1, 2027; no amendment
+**Commit reviewed:** `3a916d02d3c719e6650589a0bace31015ec24c9b` on `claude/int-34-asking-the-owner` (this revision: `c934c87..3a916d0`; whole change: `9426e31..3a916d0`; no pull request is open)
+**Plan version:** **Approved by:** Michael Hay on Jan 1, 2027; **Amendment approved by:** Michael Hay on Jan 1, 2027 (round 1)
 **Policy used:** `REVIEW.md`, with the prose standard of `docs/process/REVIEW_CYCLE.md`. The second-approver rule in `AGENTS.md` "Review process" does not apply (solo repository).
-**Revision:** 1, 2027-01-01 17:59
+**Revision:** 2, 2027-01-01 18:43
 
 ## Revision log
 
 | Revision | Timestamp | Commit reviewed | What this revision did |
 |---|---|---|---|
 | 1 | 2027-01-01 17:59 | `c934c87` | First review (run 1) |
+| 2 | 2027-01-01 18:43 | `3a916d0` | Re-review (run 2): F1 to F8 repaired; new F9 (Important) and F10 (Nit) |
 
 ## Counts by severity
 
 | Severity | Open | Repaired |
 |---|---|---|
-| Important | 6 | 0 |
-| Nit | 2 | 0 |
+| Important | 1 | 6 |
+| Nit | 1 | 2 |
 
 Deferred and rejected findings are a human's decision and are counted in the pull request, not here.
 
 ## Findings
 
-Line numbers are in `bundles/base`. The installed copies carry the same text, so each finding applies to them too.
+Line numbers are in `bundles/base` unless a path says otherwise. The installed copies carry the same text, so each finding in `bundles/base` applies to them too. The "Location", "Evidence" and "Direction" of F1 to F8 are as written in revision 1, against `c934c87`.
 
 ### Bugs
 
@@ -32,80 +33,92 @@ Line numbers are in `bundles/base`. The installed copies carry the same text, so
 - **Location:** `bundles/base/process/REVIEW_CYCLE.md:82` (with line 78).
 - **Evidence:** line 78 applies the check to **Amendment approved by**. Line 82 lets "review amendment sections, which have their own signature" differ, with no limit to which signature is being checked. So the text an amendment signature covers can be rewritten afterwards and the check still passes. The plan's first open question gave that reason for the plan's own **Approved by** only. This breaks scenario S2 and "any change to the wording does not" leave a signature valid (plan, Scope).
 - **Direction:** say that amendment sections are left out only when checking an approval that does not cover them, and say what may differ inside the amendment being checked.
-- **State:** `open`
+- **State:** `repaired`. Line 82 now leaves amendment sections out "only when you check an **Approved by** line" and limits what may differ in the section an amendment signature covers (Task 9; `test_int34_repair_amendment_sections_are_limited` passes).
 
 **F2 (Important): a test plan approval goes stale when testing starts, or the reader has to guess**
 - **Location:** `bundles/base/process/REVIEW_CYCLE.md:78` and `:82`.
-- **Evidence:** the procedure covers test plans, but the list of allowed changes is written in plan terms ("task todo markers", "completion checklist ticks"). A test plan changes in other places after approval: the **Todo** line of each case (`templates/PHASE_TEST_PLAN_TEMPLATE.md:110`), its one-line note (`agents/test-coder.agent.md:48`), each manual **Result** line (template line 88), the quality gate ticks and the tester's summary (template lines 128-134). None of these is named. Read strictly, the first tick makes the approval stale, which is what the owner answered should not happen for plans.
+- **Evidence:** the procedure covers test plans, but the list of allowed changes is written in plan terms. A test plan changes in other places after approval: the **Todo** line of each case, its one-line note, each manual **Result** line, the quality gate ticks and the summaries. None of these is named.
 - **Direction:** name the test plan's progress marks in the list, or take test plans out of the procedure until the owner decides.
-- **State:** `open`
+- **State:** `repaired`. Line 82 names each of these. Compared with `templates/PHASE_TEST_PLAN_TEMPLATE.md` and the progress writes in `agents/test-coder.agent.md`: all are covered (Task 10; test passes).
 
 **F3 (Important): the coordinator is told to write the version line and is not allowed to**
 - **Location:** `bundles/base/process/REVIEW_CYCLE.md:80-81`; `bundles/base/agents/coordinator.agent.md:16`.
-- **Evidence:** line 81 sends an agent without a shell (the `planner`) to "the session that has one to write the version line". In the cycle that is often the `coordinator`. Its definition limits its edit tool to four things and says "never edit a plan"; `.manifold/hooks/guard.py` (the `coordinator` branch of `classify_write`, lines 1330-1341) refuses a plan write or an edit of an existing intent other than the delivered status. The version line is none of these.
-- **Direction:** decide who writes the line (for example, the shell session only computes the id and the document's author writes it), and say so in one place.
-- **State:** `open`
+- **Evidence:** an agent without a shell was sent to "the session that has one to write the version line", often the `coordinator`, which may not edit a plan or an intent.
+- **Direction:** decide who writes the line, and say so in one place.
+- **State:** `repaired`. Line 81: the agent that may edit the document writes the line, the helping session writes nothing, and the `coordinator` only passes the id (Task 11; test passes). What this leaves unsaid about the commit is F9.
 
 **F4 (Important): the signed version is normally never committed, so the check stops working after cleanup or on another copy**
 - **Location:** `bundles/base/process/REVIEW_CYCLE.md:80` and `:82-83`.
-- **Evidence:** the id is taken first and the version line is added to the file afterwards. The text with that id is therefore not the text that gets committed, unless the same text happened to be committed before the line was added. The stored object is unreachable: git can delete it after about two weeks, and a clone or another machine never has it. The agent then cannot name changed lines or say the approval is stale, only "cannot be checked" (line 83). The owner accepted the plan's second open question on the wording "an id that was never committed", as if that were the unusual case. It is the usual one.
-- **Direction:** keep the signed text reachable (for example, commit it before asking, or record something that a committed file can be compared with), or tell the owner plainly that the check is short-lived and local and ask again.
+- **Evidence:** the id was taken of text that was never committed, so git could delete it and another copy never had it.
+- **Direction:** keep the signed text reachable, or tell the owner plainly that the check is short-lived and local.
+- **State:** `repaired`. Line 80 commits the finished file first and states the limits when the owner says no (Task 12; test passes). The order works: the id is of the committed text, and the version line added afterwards is an allowed difference. Until that commit is pushed, another copy still cannot read it; line 83 then says to report it cannot be checked.
+
+**F9 (Important): for an author without a shell, the text does not say who makes the new commit, and seems to tell the helper not to**
+- **Location:** `bundles/base/process/REVIEW_CYCLE.md:80-81`.
+- **Evidence:** line 80 says to commit the finished file before taking the id. Line 81 says an agent without a shell (the `planner`, whose tools hold no shell: `agents/planner.agent.md:5`) "asks a session that has one for the id and writes the line itself; that session writes nothing". It asks for the id only, and "writes nothing" can be read as "does not commit". The `planner` writes most plans, amendments and intents, so in the common case the signed text may again go uncommitted, which is what F4 was about. The two repairs (Tasks 11 and 12) were written separately and their tests check each sentence alone.
+- **Direction:** say that the session asked for the id first asks for and makes the commit, and limit "writes nothing" to the document's text.
 - **State:** `open`
 
 ### Security
 
 **F6 (Important): a withdrawal given in chat may never reach the only record later sessions read**
 - **Location:** `bundles/base/process/REVIEW_CYCLE.md:101` (with line 100).
-- **Evidence:** the grant says "the same yes covers writing that line". For a withdrawal it says only that the line "then reads" withdrawn: not who writes it, nor that the withdrawal covers that write. Line 100 says every other pull request write is asked. If the write is not made (no description go-ahead, or a session without `gh`), the line still reads "allowed", and a later session reads it and pushes.
+- **Evidence:** the text did not say who writes the withdrawal, nor that the withdrawal covers that write. The line could go on reading "allowed".
 - **Direction:** say that the withdrawal covers writing the line, who writes it, and what the owner is told if it could not be written.
-- **State:** `open`
+- **State:** `repaired`. Line 101 says all three (Task 13; test passes).
 
 ### Compliance
 
 **F5 (Important): the coordinator's definition now says two things about committing**
 - **Location:** `bundles/base/agents/coordinator.agent.md:16` and `:17`.
-- **Evidence:** line 16 still reads "you do not commit unless asked (the owner may ask)". Line 17 reads "pushing ... [is] asked for each time" and "Nothing is exempt except the one exception: the CI result line", then ends by exempting commits and pushes under the standing permission. The plan kept the words "the one exception" (Task 5), but the surrounding sentences were not adjusted. An agent could go either way.
-- **Direction:** name the standing permission where each of those sentences states its limit.
-- **State:** `open`
+- **Evidence:** both sentences stated a limit without the standing permission.
+- **Direction:** name the standing permission where each sentence states its limit.
+- **State:** `repaired`. Both lines name it, in the source and the installed copy (Task 14; `test_int34_repair_coordinator_limits_name_the_standing_permission` passes). Part (1) differs from the signed **Change** text: it keeps "you do not commit unless asked (the owner may ask)" and adds "or the pull request records the standing permission", because `test_t33_coordinator_carries_every_intent_duty_and_the_owner_decisions` pins the old phrase. The task note records the owner's answer "Yes, keep the phrase" (as relayed to the coder), and the summary lists the deviation. The meaning matches the signed wording, and the signed **Change** line was not rewritten. Not a finding.
 
 **F7 (Nit): the three commit messages do not say which check passed**
 - **Location:** commits `697d3a2`, `b7043b0`, `c934c87`.
-- **Evidence:** `git log --format=%B 9426e31..c934c87` shows subject lines and attribution only. The "Commit structure" rule in `AGENTS.md` asks each message to say which check passed.
+- **Evidence:** subject lines and attribution only.
 - **Direction:** record it in the pull request, or follow the rule on the repair commits.
+- **State:** `repaired`, by the second direction, as the signed amendment says. `d5bef2a` and `3a916d0` name their checks; `ac89829` says documents only, no check run. The three earlier commits are not rewritten; the amendment says the pull request records that.
+
+**F10 (Nit): a line of the signed plan was reworded after both signatures**
+- **Location:** `docs/plans/INT-34_PLAN.md:199`, completion checklist.
+- **Evidence:** `git diff ac89829..HEAD -- docs/plans/INT-34_PLAN.md` shows "(Task 8 step 2 is the owner's run, ...)" changed to "(step 2 of Tasks 8 and 16 is the owner's run, ...)". The line is outside the amendment section and this is not a tick. Under the new procedure (`REVIEW_CYCLE.md:82`) it would make the plan's approval stale. The plan has no version line, so nothing compares it, and the meaning is only widened to Task 16.
+- **Direction:** restore the line and say it in a completion note, or have the owner accept it.
 - **State:** `open`
 
 ### Tests
 
 **F8 (Nit): one existing test's description is now out of date**
 - **Location:** `test_coordinator_ci_write_is_the_one_standing_exception` in `bundles/base/tests/test_bundle.py`.
-- **Evidence:** the plan records this under "Concerns flagged": the name and docstring call the CI line the one standing exception, and there are now two. Its assertions pass.
+- **Evidence:** the name and docstring called the CI line the one standing exception.
 - **Direction:** change the wording with the owner's yes, or leave it and say so.
-- **State:** `open`
+- **State:** `repaired`. Renamed to `test_coordinator_pull_request_write_statements_agree` with a new docstring; no assertion changed (Task 15).
 
-The seven new `test_int34_*` tests check that wording is present. They cannot catch F1 to F6. No test plan is part of this change.
+The six `test_int34_repair_*` tests check that wording is present. They cannot catch F9. No test plan is part of this change.
 
 ### Context files
 
-No finding. `AGENTS.md` carries the new rules and main-session line in its managed block.
+No finding. This revision changes no rule, so `AGENTS.md` needs no change.
 
 ## Traceability and real-use evidence
 
 | "We will know when" | Where | Real use |
 |---|---|---|
 | S1: each answer appears beside its question and the owner saw the change | `bundles/base/rules/core/ask-on-ambiguity.md`, "Instead" | no evidence yet |
-| S2: a later change makes the agent say the approval is stale | `REVIEW_CYCLE.md`, "The version signed"; `rules/core/signature-matches-text.md` (see F1, F2, F4) | no evidence yet |
+| S2: a later change makes the agent say the approval is stale | `REVIEW_CYCLE.md`, "The version signed"; `rules/core/signature-matches-text.md` (see F9) | no evidence yet |
 
-S1's "Must never" (an answer the owner did not give) and S2's (a line to sign during a revision) both have matching sentences.
+The amendment was signed with no **Version to sign** line, so this change has not yet exercised the check. It is not counted as a finding: I could not tell which definitions the signing session had loaded.
 
 ## Rule exceptions compared
 
 | Line | Compared with | Result |
 |---|---|---|
-| `coder` (plan summary): `build.py --out` and `unzip -d` wrote into `.manifold/scratch/dist/`; nothing refused; otherwise none | diff, `.manifold/scratch/`, guard log | Matches: the folder holds the `int34` build and nothing from it is committed. The coder's other scratch file, `int34_lines.py`, only reads and prints. |
-| Main session: none (given in the review brief) | diff, commit log, guard log, plan notes | No mismatch found. The plan records that it edited two test lines and two guide lines after the owner's yes, as relayed. |
-| `planner`, and any `coordinator` run | not compared | No line was given to this review and the plan holds none. |
+| `coder` (round 1 summary): `build.py --out` and `unzip -d` wrote into `.manifold/scratch/dist/`; nothing refused; otherwise none | diff, `.manifold/scratch/dist/`, guard log | Matches: `int34-r1` is there and nothing from it is committed. The only removed test lines are the ones Task 15 allows. |
+| Main session: none (given in the review brief) | commit log (`ac89829`, `d5bef2a`, `3a916d0`), guard log, plan notes | No mismatch found. |
+| `planner` (amendment), and any `coordinator` run | not compared | No line was given to this review and the plan holds none. This also covers who made the F10 edit. |
 
-- **Guard log:** 6 lines. The last two (2027-01-01 20:08Z, main session, this worktree) are refusals: a redirect into a scratchpad file and a `cat` of a probe `.env` file. They are earlier than the base commit (00:28Z on Jan 2) and look like probes from INT-32 work, so I did not count them against INT-34. I could not confirm which task that session was on.
+- **Guard log:** 6 lines, the same as at revision 1; nothing new.
 - **`.manifold/guard-allow.json`:** does not exist.
 
 ## Gates run
@@ -113,12 +126,12 @@ S1's "Must never" (an answer the owner did not give) and S2's (a line to sign du
 | Command | Counts | Result |
 |---|---|---|
 | `python3 bundles/base/tools/build.py --check` | | `lint ok` |
-| `.venv/bin/python -m pytest bundles/base/tests -q` | 2705 passed, 1 skipped | matches the plan's summary |
-| `cd server && ../.venv/bin/python -m pytest -q` | 1146 passed, 5 xfailed, 33 warnings | matches |
-| `.venv/bin/python -m pytest tests/live -q` | 24 passed | matches |
+| `.venv/bin/python -m pytest bundles/base/tests -q -p no:cacheprovider` | 2711 passed, 1 skipped | matches the plan's summary |
+| `cd server && ../.venv/bin/python -m pytest -q -p no:cacheprovider` | 1146 passed, 5 xfailed, 33 warnings | matches |
+| `.venv/bin/python -m pytest tests/live -q -p no:cacheprovider` | 24 passed | matches |
 | `.venv/bin/python tools/vendor_web.py --check` | | "vendored files match a fresh build" |
-| `install.py --status --target .` (from `.manifold/scratch/dist/int34/`) | 28 ok, 0 MODIFIED or MISSING | Task 8 acceptance holds |
-| `cmp` of the five changed guide, process and template files with their `docs/` copies | 5 identical | |
+| `install.py --status --target .` (from `.manifold/scratch/dist/int34-r1/manifold-base-0.3.1/`) | files shown ok, guard hook ok (last 8 lines read) | no problem seen |
+| `cmp bundles/base/process/REVIEW_CYCLE.md docs/process/REVIEW_CYCLE.md` | | identical |
 | Type-check | | not run: none exists |
 
 ## CI on the pushed commit
@@ -127,20 +140,17 @@ Not checked: no pull request is open and this review did not look for a pushed r
 
 ## Tests run and changed
 
-No bug fix, so no failing-first evidence is due. Two existing lines in `bundles/base/tests/test_bundle.py` changed:
+Six tests were added. The plan notes record them failing before the change and passing after. I did not rerun them against `c934c87`; `git grep` shows that the new wording they look for is not in that commit's process or agent files.
 
-- `test_ask_rule_requires_self_contained_asks_for_coordinator`: `"coordinator" in rule["applies_to"]` became `rule["applies_to"] == ["all"]`. Needed by Task 1; the new assertion is stricter.
-- `test_rendered_instructions_name_the_review_cycle_and_the_pull_request_template_where_they_ship`: the review-loop line is now picked by how it starts, not by being the only line naming `REVIEW_CYCLE.md`. Needed because Tasks 3 and 5 add such lines; the later assertions on that line are unchanged.
-
-The approval is recorded in the Task 1 note: the owner was asked "May I make both one-line test edits here myself?" and answered "Yes, edit both", as relayed to the coder.
+One existing test changed: Task 15's rename and docstring. The owner's yes is recorded in Task 15 and covered by the amendment signature. No assertion in an existing test changed.
 
 ## Could not check
 
-- The owner's own words in chat: the approvals for the test edits, the guide lines and the install, and the answers recorded in the intent and plan.
-- Who typed the intent's `accepted_by`. It is filled without the quotes its instruction says to keep; it still reads as a plain string.
+- The owner's own words in chat: the answer on Task 14's wording, the amendment's answers and the install confirmation.
 - Whether each of the three commits was asked for.
 - Behavior in real use (both rows above).
+- Revision 1's other open points (who typed the intent's `accepted_by`) are unchanged.
 
 ## A human decides
 
-This review does not approve or block the change. A human approves, informed by the findings above.
+This review does not approve or block the change. A human approves, informed by the findings above. This was run 2 of the three-run limit.

@@ -345,3 +345,50 @@ Gates with all repairs (coder): bundle tests 2711 passed, 1 skipped; `build.py -
 1. **The text you sign is normally never saved in git's history, so after git's cleanup (about two weeks), or on another copy of the repository, an agent cannot tell whether it changed. Should the agent commit the finished file before asking you to sign?** This reopens your answer "Yes, content id": the content id stays, and one commit is added. Recommendation and default: yes, ask for that commit (or use the standing permission). If no, the text says plainly that the check is short-lived and local. Who: the owner. Answer: Yes, commit first (Jan 1, 2027, in chat).
 2. **After you approve a test plan, testing writes ticks, results, notes and summaries into it. Do those leave your approval valid?** Your earlier answer was about plans. Recommendation and default: yes; any change to a case's wording, expected result or an answered question still makes it stale. The other choice is to leave test plans out of the version check. Who: the owner. Answer: Yes, keep it valid (Jan 1, 2027, in chat).
 3. **When you withdraw the permission to commit and push, may the agent write "withdrawn" into the pull request description without asking again?** Your earlier yes covered writing the line that grants it. Recommendation and default: yes, that line only; it only takes permission away. Who: the owner. Answer: Yes, write it (Jan 1, 2027, in chat).
+
+## Review amendment (round 2)
+
+**Source:** `docs/plans/INT-34_REVIEW.md`, revision 2 (commit `3a916d0`)
+**Amendment approved by:** <Insert Name of approver on Date of approval, ex. M. Kusanagi on Jan-01-2027>
+**Instructions:** read this amendment, then replace the whole slug above, brackets included, with your name and the date. The planner and every other agent leave it as it is; the coder will not run the repairs while it holds a slug.
+
+Asked "Repair the new Important finding before opening the pull request?", the owner answered "Repair it" (Jan 1, 2027, in chat, as relayed to the planner). Constraints and out of scope are as above. Edit only under `bundles/base` until Task 18. Edit no existing test.
+
+### Repairs to CP1
+
+### Task 17 — Say who commits when the author has no shell
+
+**Source:** `INT-34_REVIEW.md F9`
+**Files:** `bundles/base/process/REVIEW_CYCLE.md`, `bundles/base/tests/test_bundle.py`
+**Action:** MODIFY
+**Change:** In the "Hand over" bullet of "The version signed", after "that session writes nothing.", add: ""Writes nothing" means no change to the document's text: before it takes the id, that session does the commit step of "Before handing over"." Keep every existing sentence as it is: `test_int34_repair_version_writer_is_the_documents_author` pins three of them, and `test_int34_signature_version_procedure` pins "Without a shell". Add `test_int34_repair_version_commit_is_made_by_the_helping_session`, which reads that bullet with `_cycle_bullet` and asserts the new sentence.
+**Acceptance:** the new test fails before the text change and passes after; `.venv/bin/python -m pytest bundles/base/tests -q` passes.
+**Todo:** [ ]
+
+**Verification:** `.venv/bin/python -m pytest bundles/base/tests -q` passes and `python3 bundles/base/tools/build.py --check` prints `lint ok`; report the counts.
+
+### Repairs to CP2
+
+### Task 18 — Owner reinstalls the repaired bundle here
+
+**Source:** `INT-34_REVIEW.md F9` (the installed copy carries the same text)
+**Files:** `docs/process/REVIEW_CYCLE.md`, `.manifold/manifest.json`
+**Action:** MODIFY (owner only for `--apply`)
+**Change:**
+
+1. The coder builds with `python3 bundles/base/tools/build.py --out .manifold/scratch/dist`, unzips to the new folder `.manifold/scratch/dist/int34-r2/` and runs its `install.py --target .` without `--apply`; expected: no conflict, and an update of `docs/process/REVIEW_CYCLE.md` only.
+2. The owner runs the same with `--apply`, then `--status`, and confirms once.
+
+**Acceptance:** `--status` shows no `MODIFIED` or `MISSING`.
+**Rollback:** before the commit, `git checkout --` the changed files; after it, revert the commit.
+**Todo:** [ ]
+
+**Verification:** `cmp bundles/base/process/REVIEW_CYCLE.md docs/process/REVIEW_CYCLE.md` prints nothing.
+
+**Findings not repaired:**
+
+| Finding | End | Reason |
+|---|---|---|
+| `F10` (a completion checklist line was reworded after both signatures) | rejected | Left as recorded, as the owner was told. The line now also names Task 16, and the plan has no version line to compare. It is not reworded again for Task 18. |
+
+**Open questions:** None.
